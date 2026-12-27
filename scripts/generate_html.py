@@ -271,8 +271,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       pointer-events: none;
     }
 
-    /* 全螢幕沈浸式答題層 */
-    #view-game {
+    .char-glyph-xl {
+      font-size: clamp(2.4rem, 7vw, 3.6rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+    }
+
+    /* 全螢幕沈浸式預習層與答題層 */
+    #view-game, #view-preview {
       position: fixed;
       inset: 0;
       z-index: 40;
@@ -349,9 +356,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <!-- 畫面零（預設首頁）：直接開始遊玩（四大寶可夢難度）＋ 進階自訂入口           -->
     <!-- =================================================================== -->
     <section id="view-home" aria-label="直接開始遊玩" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-      <div class="text-center space-y-1.5">
+      <div class="text-center space-y-2">
         <h2 class="text-xl sm:text-2xl font-black tracking-tight">選擇挑戰難度，馬上全螢幕開玩！</h2>
         <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">點擊下方任一寶可夢等級立即進入挑戰，答題結束依分數頒發 🔴精靈球 → 🔵超級球 → 🟡高級球 → 🟣大師球</p>
+        <div class="pt-1 flex justify-center">
+          <button id="btn-toggle-preview" type="button"
+            class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+            <span>🃏 考前閃卡預習</span>
+            <span id="preview-toggle-badge" class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs">開</span>
+            <span class="text-xs font-semibold text-[var(--muted-foreground)]">預習開注音 ➔ 考試關注音</span>
+          </button>
+        </div>
       </div>
 
       <!-- 四大寶可夢難度卡片 -->
@@ -598,6 +613,67 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </section>
   </div>
+
+  <!-- ===================================================================== -->
+  <!-- 畫面一之五：考前全螢幕閃卡預習（開注音、聽發音、記國字長相）                 -->
+  <!-- ===================================================================== -->
+  <section id="view-preview" aria-label="考前閃卡預習" class="hidden flex flex-col justify-between px-4 sm:px-8 py-4 sm:py-6">
+    <!-- 頂部極簡進度與跳過鈕 -->
+    <div class="max-w-3xl w-full mx-auto flex items-center gap-3 shrink-0">
+      <button id="btn-preview-exit" type="button" title="離開預習" aria-label="離開預習"
+        class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-85 flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shadow-xs shrink-0">
+        ✕
+      </button>
+      <div class="flex-1 flex items-center gap-2.5 min-w-0">
+        <span class="px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold shrink-0">🃏 考前預習</span>
+        <div class="flex-1 h-3 rounded-full bg-[var(--card)]/90 overflow-hidden border border-[var(--border)]">
+          <div id="preview-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
+        </div>
+        <span id="preview-counter" class="text-xs sm:text-sm font-black tabular-nums shrink-0">1 / 10</span>
+      </div>
+      <button id="btn-preview-skip" type="button"
+        class="px-3.5 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 shadow-xs">
+        ⏭️ 跳過直接考
+      </button>
+    </div>
+
+    <!-- 中央大閃卡舞台 -->
+    <div class="max-w-xl w-full mx-auto flex-1 flex flex-col items-center justify-center py-4">
+      <div id="preview-card" role="button" tabindex="0" title="點擊聽發音"
+        class="w-full rounded-3xl border-2 border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 shadow-lg flex flex-col items-center gap-5 cursor-pointer transition hover:scale-[1.01]">
+        <div class="w-full flex items-center justify-between text-xs font-bold">
+          <span id="preview-code" class="font-mono text-[var(--muted-foreground)] text-sm">#025</span>
+          <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-[var(--primary)]">
+            📖 預習開注音・考試會藏起來喔！
+          </span>
+        </div>
+
+        <div class="flex items-center justify-center py-1">
+          <img id="preview-img" src="" alt="" class="poke-img anim-float w-40 h-40 sm:w-48 sm:h-48 object-contain" />
+        </div>
+
+        <div id="preview-word" class="flex items-center justify-center flex-wrap py-1"></div>
+
+        <button id="btn-preview-speak" type="button"
+          class="px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:opacity-85 text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center gap-1.5">
+          <span>🔊</span>
+          <span>再聽一次發音</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部上下張與開始考試鈕 -->
+    <div class="max-w-xl w-full mx-auto flex items-center justify-between gap-3 shrink-0 pb-1">
+      <button id="btn-preview-prev" type="button"
+        class="px-5 py-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-extrabold transition cursor-pointer">
+        ⬅️ 上一張
+      </button>
+      <button id="btn-preview-next" type="button"
+        class="flex-1 px-6 py-3.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base font-black transition cursor-pointer shadow-md">
+        下一張 ➡️
+      </button>
+    </div>
+  </section>
 
   <!-- ===================================================================== -->
   <!-- 畫面二：真・全螢幕沈浸式答題舞台（100vw × 100dvh 零雜訊覆蓋層）            -->
@@ -974,9 +1050,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 5. 應用程式狀態
     // =========================================================================
     const state = {
-      screen: 'home', // 'home' | 'setup' | 'game' | 'result'
+      screen: 'home', // 'home' | 'setup' | 'preview' | 'game' | 'result'
       entrySource: 'home', // 'home' | 'setup'（離開遊戲時回到哪一頁）
       activeTier: null, // 若從四大寶可夢難度開玩，存對應 tier 物件
+      previewEnabled: true, // 預設開啟：考前閃卡預習（預習開注音 ➔ 考試關注音）
+      previewList: [],
+      previewIndex: 0,
       setupStep: 1,
       appMode: 'challenge',
       challengeCountSetting: 10,
@@ -1015,6 +1094,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         mistakeCount: 0,
         wrongMap: new Map(),
         retryQueue: [],
+        roundQueue: [],
         startTime: 0
       }
     };
@@ -1199,8 +1279,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `本題皆為 ${chosenLen} 個字` };
     }
 
-    function renderWordWithZhuyin(pokemon, compact = false) {
-      const glyphCls = (compact || pokemon.len >= 4) ? 'char-glyph-sm' : 'char-glyph';
+    function renderWordWithZhuyin(pokemon, mode = false) {
+      let glyphCls = (mode === true || pokemon.len >= 4) ? 'char-glyph-sm' : 'char-glyph';
+      if (mode === 'xl') glyphCls = 'char-glyph-xl';
       return pokemon.chars.map(c => {
         const isNeutral = c.tone === '˙';
         const toneSpan = (!isNeutral && c.tone) ? `<span class="zhuyin-tone">${c.tone}</span>` : '';
@@ -1308,6 +1389,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       soundState: document.getElementById('sound-state'),
       btnOpenDex: document.getElementById('btn-open-dex'),
       btnCloseDex: document.getElementById('btn-close-dex'),
+      btnTogglePreview: document.getElementById('btn-toggle-preview'),
+      previewToggleBadge: document.getElementById('preview-toggle-badge'),
+      viewPreview: document.getElementById('view-preview'),
+      btnPreviewExit: document.getElementById('btn-preview-exit'),
+      btnPreviewSkip: document.getElementById('btn-preview-skip'),
+      previewProgressBar: document.getElementById('preview-progress-bar'),
+      previewCounter: document.getElementById('preview-counter'),
+      previewCard: document.getElementById('preview-card'),
+      previewCode: document.getElementById('preview-code'),
+      previewImg: document.getElementById('preview-img'),
+      previewWord: document.getElementById('preview-word'),
+      btnPreviewSpeak: document.getElementById('btn-preview-speak'),
+      btnPreviewPrev: document.getElementById('btn-preview-prev'),
+      btnPreviewNext: document.getElementById('btn-preview-next'),
       dexModal: document.getElementById('dex-modal'),
       dexGrid: document.getElementById('dex-grid'),
       dexSummary: document.getElementById('dex-summary'),
@@ -1331,17 +1426,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       } catch (e) {}
     }
 
+    function setZhuyin(enabled) {
+      state.showZhuyin = Boolean(enabled);
+      els.zhuyinState.textContent = state.showZhuyin ? '開' : '關';
+      els.btnGameZhuyin.className = `w-10 h-10 rounded-full border border-[var(--border)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer shadow-xs ${state.showZhuyin ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)]/90 text-[var(--muted-foreground)]'}`;
+      if (state.screen === 'game') {
+        renderBoard();
+        requestAnimationFrame(drawAllLines);
+      }
+      els.wrongReviewGrid.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('hide-zhuyin', !state.showZhuyin);
+      });
+    }
+
     function showScreen(screenName, direction = 'right') {
       cancelAutoAdvance();
       state.screen = screenName;
-      const isGame = screenName === 'game';
+      const isFullscreenOverlay = (screenName === 'game' || screenName === 'preview');
 
-      // 全螢幕答題時隱藏底層容器與頁面捲軸
-      els.appContainer.classList.toggle('hidden', isGame);
-      document.body.style.overflow = isGame ? 'hidden' : '';
-      if (!isGame) exitBrowserFullscreenIfActive();
+      // 全螢幕預習與答題時隱藏底層容器與頁面捲軸
+      els.appContainer.classList.toggle('hidden', isFullscreenOverlay);
+      document.body.style.overflow = isFullscreenOverlay ? 'hidden' : '';
+      if (!isFullscreenOverlay) exitBrowserFullscreenIfActive();
 
-      const map = { home: els.viewHome, setup: els.viewSetup, game: els.viewGame, result: els.viewResult };
+      const map = {
+        home: els.viewHome,
+        setup: els.viewSetup,
+        preview: els.viewPreview,
+        game: els.viewGame,
+        result: els.viewResult
+      };
       Object.entries(map).forEach(([name, el]) => {
         if (name === screenName) {
           el.classList.remove('hidden', 'anim-slide-right', 'anim-slide-left');
@@ -1352,9 +1466,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       });
 
-      if (isGame) {
-        // 依目前難度套用專屬氛圍背景光暈
-        els.viewGame.style.backgroundImage = state.activeTier ? state.activeTier.arenaBg : 'none';
+      const bg = state.activeTier ? state.activeTier.arenaBg : 'none';
+      if (screenName === 'preview') {
+        els.viewPreview.style.backgroundImage = bg;
+      }
+      if (screenName === 'game') {
+        els.viewGame.style.backgroundImage = bg;
         if (state.activeTier) {
           els.gameTierBadge.textContent = state.activeTier.name;
           els.gameTierBadge.classList.remove('hidden');
@@ -1363,6 +1480,55 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           els.gameTierBadge.classList.add('hidden');
           els.gameTierBadge.classList.remove('sm:inline-flex');
         }
+      }
+    }
+
+    function renderPreviewCard(direction = 'right') {
+      const list = state.previewList;
+      if (!list.length) {
+        beginExamFromPreview();
+        return;
+      }
+      const idx = state.previewIndex;
+      const p = list[idx];
+      const total = list.length;
+
+      els.previewCounter.textContent = `${idx + 1} / ${total}`;
+      els.previewProgressBar.style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+      els.previewCode.textContent = p.code;
+      els.previewImg.src = p.img;
+      els.previewImg.alt = p.name;
+      els.previewWord.innerHTML = renderWordWithZhuyin(p, 'xl');
+      els.previewCard.style.backgroundImage = `linear-gradient(165deg, ${p.bgTint}, transparent 68%)`;
+
+      els.btnPreviewPrev.disabled = (idx === 0);
+      els.btnPreviewNext.textContent = (idx >= total - 1) ? '🚀 記住了！開始考試！' : '下一張 ➡️';
+
+      els.previewCard.classList.remove('anim-slide-right', 'anim-slide-left');
+      void els.previewCard.offsetWidth;
+      els.previewCard.classList.add(direction === 'left' ? 'anim-slide-left' : 'anim-slide-right');
+
+      // 自動朗讀幫助記憶音形結合
+      setTimeout(() => {
+        if (state.screen === 'preview' && state.previewIndex === idx) {
+          speakText(p.name);
+        }
+      }, 150);
+    }
+
+    function beginExamFromPreview() {
+      // 進入考試：自動關閉注音（純國字挑戰！）
+      setZhuyin(false);
+      state.challenge.startTime = Date.now();
+      const enterArena = () => {
+        showScreen('game', 'right');
+        startNewRound(false);
+      };
+      if (state.activeTier) {
+        playBattleSplash(state.activeTier, enterArena);
+      } else {
+        playStartSound();
+        enterArena();
       }
     }
 
@@ -1448,10 +1614,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       state.challengeCountSetting = tier.questionCount;
       state.autoAdvanceMs = tier.autoAdvanceMs;
 
-      // 先播放熱血開場轉場，再直接切入全螢幕答題
-      playBattleSplash(tier, () => {
-        startChallenge(tier.questionCount, false);
-      });
+      startChallenge(tier.questionCount, false);
     }
 
     // =========================================================================
@@ -1609,22 +1772,69 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         els.challengeCountInput.value = String(clamped);
       }
 
+      const totalQ = isRetry ? retryList.length : clamped;
       state.challenge = {
         active: true,
         finished: false,
         isRetry,
-        totalQuestions: isRetry ? retryList.length : clamped,
+        totalQuestions: totalQ,
         currentQuestion: 1,
         totalPairs: 0,
         perfectPairs: 0,
         mistakeCount: 0,
         wrongMap: new Map(),
         retryQueue: isRetry ? shuffle(retryList) : [],
+        roundQueue: [],
         startTime: Date.now()
       };
 
-      showScreen('game', 'right');
-      startNewRound(false);
+      // 預先抽出本場全部題目，確保閃卡預習與實際考試 100% 一致
+      const diff = DIFFICULTIES[state.difficultyIndex];
+      const effectiveRight = isRetry ? Math.max(2, Math.min(3, diff.right)) : diff.right;
+      const effectiveLeft = isRetry ? 1 : diff.left;
+      const roundQueue = [];
+      for (let i = 0; i < totalQ; i++) {
+        state.challenge.currentQuestion = i + 1;
+        const round = generateRoundItems(effectiveLeft, effectiveRight, state.lengthModeId);
+        for (const p of round.leftPicked) state.recentIds.push(p.id);
+        if (state.recentIds.length > 40) state.recentIds = state.recentIds.slice(-40);
+        roundQueue.push(round);
+      }
+      state.challenge.currentQuestion = 1;
+      state.challenge.roundQueue = roundQueue;
+
+      // 若開啟考前閃卡預習且非錯誤重考：開注音進入全螢幕閃卡預習
+      if (!isRetry && state.previewEnabled) {
+        const seen = new Set();
+        const uniqueTargets = [];
+        for (const r of roundQueue) {
+          for (const p of r.leftPicked) {
+            if (!seen.has(p.id)) {
+              seen.add(p.id);
+              uniqueTargets.push(p);
+            }
+          }
+        }
+        state.previewList = uniqueTargets;
+        state.previewIndex = 0;
+        setZhuyin(true); // 預習開注音
+        playSelectSound();
+        showScreen('preview', 'right');
+        renderPreviewCard('right');
+        return;
+      }
+
+      // 跳過預習或錯誤重考：若預習模式開啟，考試自動關注音
+      if (state.previewEnabled) setZhuyin(false);
+      const enterArena = () => {
+        showScreen('game', 'right');
+        startNewRound(false);
+      };
+      if (!isRetry && state.activeTier) {
+        playBattleSplash(state.activeTier, enterArena);
+      } else {
+        enterArena();
+      }
     }
 
     function finishChallenge() {
@@ -1632,6 +1842,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const ch = state.challenge;
       ch.active = false;
       ch.finished = true;
+
+      // 結算成績單恢復開啟注音，方便小朋友看答錯字卡複習
+      setZhuyin(true);
 
       const score = ch.totalPairs > 0 ? Math.round((ch.perfectPairs / ch.totalPairs) * 100) : 0;
       const rank = getRankForScore(score);
@@ -1731,16 +1944,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function startNewRound(withTransition = true) {
       cancelAutoAdvance();
       const applyRound = () => {
-        const diff = DIFFICULTIES[state.difficultyIndex];
-        const effectiveRight = (state.appMode === 'challenge' && state.challenge.isRetry)
-          ? Math.max(2, Math.min(3, diff.right))
-          : diff.right;
-        const effectiveLeft = (state.appMode === 'challenge' && state.challenge.isRetry) ? 1 : diff.left;
+        let roundData = null;
+        if (state.appMode === 'challenge' && state.challenge.active && state.challenge.roundQueue.length >= state.challenge.currentQuestion) {
+          roundData = state.challenge.roundQueue[state.challenge.currentQuestion - 1];
+        } else {
+          const diff = DIFFICULTIES[state.difficultyIndex];
+          const effectiveRight = (state.appMode === 'challenge' && state.challenge.isRetry)
+            ? Math.max(2, Math.min(3, diff.right))
+            : diff.right;
+          const effectiveLeft = (state.appMode === 'challenge' && state.challenge.isRetry) ? 1 : diff.left;
+          roundData = generateRoundItems(effectiveLeft, effectiveRight, state.lengthModeId);
+          for (const p of roundData.leftPicked) state.recentIds.push(p.id);
+          if (state.recentIds.length > 40) state.recentIds = state.recentIds.slice(-40);
+        }
 
-        const { leftPicked, rightPicked, label } = generateRoundItems(effectiveLeft, effectiveRight, state.lengthModeId);
-
-        for (const p of leftPicked) state.recentIds.push(p.id);
-        if (state.recentIds.length > 40) state.recentIds = state.recentIds.slice(-40);
+        const { leftPicked, rightPicked, label } = roundData;
 
         state.leftItems = leftPicked;
         state.rightItems = rightPicked;
@@ -2298,17 +2516,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     els.btnGameFullscreen.addEventListener('click', () => { playSelectSound(); toggleBrowserFullscreen(); });
 
     function toggleZhuyin() {
-      state.showZhuyin = !state.showZhuyin;
-      els.zhuyinState.textContent = state.showZhuyin ? '開' : '關';
-      els.btnGameZhuyin.className = `w-10 h-10 rounded-full border border-[var(--border)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer shadow-xs ${state.showZhuyin ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)]/90 text-[var(--muted-foreground)]'}`;
       playSelectSound();
-      if (state.screen === 'game') {
-        renderBoard();
-        requestAnimationFrame(drawAllLines);
-      }
-      els.wrongReviewGrid.querySelectorAll('button').forEach(b => {
-        b.classList.toggle('hide-zhuyin', !state.showZhuyin);
-      });
+      setZhuyin(!state.showZhuyin);
     }
 
     function toggleSound() {
@@ -2324,6 +2533,57 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     els.btnGameZhuyin.addEventListener('click', toggleZhuyin);
     els.btnToggleSound.addEventListener('click', toggleSound);
     els.btnGameSound.addEventListener('click', toggleSound);
+
+    // 考前閃卡預習開關與互動控制
+    els.btnTogglePreview.addEventListener('click', () => {
+      state.previewEnabled = !state.previewEnabled;
+      els.previewToggleBadge.textContent = state.previewEnabled ? '開' : '關';
+      els.previewToggleBadge.className = `px-2 py-0.5 rounded-md text-xs ${state.previewEnabled ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'}`;
+      playSelectSound();
+    });
+
+    els.btnPreviewExit.addEventListener('click', () => {
+      playSelectSound();
+      state.challenge.active = false;
+      setZhuyin(true);
+      showScreen(state.entrySource === 'setup' ? 'setup' : 'home', 'left');
+    });
+
+    els.btnPreviewSkip.addEventListener('click', () => {
+      playSelectSound();
+      beginExamFromPreview();
+    });
+
+    els.btnPreviewPrev.addEventListener('click', () => {
+      if (state.previewIndex > 0) {
+        state.previewIndex -= 1;
+        playSelectSound();
+        renderPreviewCard('left');
+      }
+    });
+
+    els.btnPreviewNext.addEventListener('click', () => {
+      playSelectSound();
+      if (state.previewIndex >= state.previewList.length - 1) {
+        beginExamFromPreview();
+      } else {
+        state.previewIndex += 1;
+        renderPreviewCard('right');
+      }
+    });
+
+    const speakCurrentPreview = () => {
+      const p = state.previewList[state.previewIndex];
+      if (p) {
+        playSelectSound();
+        speakText(p.name);
+      }
+    };
+    els.previewCard.addEventListener('click', speakCurrentPreview);
+    els.btnPreviewSpeak.addEventListener('click', e => {
+      e.stopPropagation();
+      speakCurrentPreview();
+    });
 
     els.btnOpenDex.addEventListener('click', () => {
       cancelAutoAdvance();
