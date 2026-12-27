@@ -11,7 +11,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>寶可夢國字連連看（初代 001–151 全收錄）</title>
-  <meta name="description" content="專為小朋友設計的初代 151 隻寶可夢國字連連看互動學習遊戲，支援逐頁引導設定、自動跳下一題、自由練習與題數挑戰計分（精靈球到大師球四級評等）、錯題複習與錯誤重考。" />
+  <meta name="description" content="專為小朋友設計的初代 151 隻寶可夢國字連連看互動學習遊戲，提供綠毛蟲、大比鳥、噴火龍、超夢／夢幻四大難度一鍵全螢幕沈浸開玩，並保留完整進階自訂模式與四級精靈球計分。" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     * {
@@ -36,14 +36,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .char-glyph {
-      font-size: clamp(1.5rem, 4vw, 2.35rem);
+      font-size: clamp(1.55rem, 4.2vw, 2.5rem);
       font-weight: 800;
       line-height: 1.1;
       letter-spacing: 0.02em;
     }
 
     .char-glyph-sm {
-      font-size: clamp(1.2rem, 3.2vw, 1.85rem);
+      font-size: clamp(1.2rem, 3.2vw, 1.9rem);
       font-weight: 800;
       line-height: 1.1;
     }
@@ -87,7 +87,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       display: none;
     }
 
-    /* 絲滑頁面與題目轉場動畫 */
+    /* 轉場與開場動畫 */
     @keyframes slideInRight {
       0% { opacity: 0; transform: translateX(28px) scale(0.985); }
       100% { opacity: 1; transform: translateX(0) scale(1); }
@@ -99,19 +99,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     @keyframes stageEnter {
-      0% { opacity: 0; transform: translateY(14px) scale(0.98); }
+      0% { opacity: 0; transform: translateY(16px) scale(0.975); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     @keyframes stageExit {
       0% { opacity: 1; transform: translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      100% { opacity: 0; transform: translateY(-12px) scale(0.975); }
     }
 
     @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
-      70% { transform: scale(1.025); opacity: 1; }
+      0% { transform: scale(0.9); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes splashZoom {
+      0% { opacity: 0; transform: scale(0.8); }
+      25% { opacity: 1; transform: scale(1.04); }
+      78% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
     }
 
     @keyframes shake {
@@ -134,19 +146,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .anim-stage-out {
-      animation: stageExit 0.2s ease-in both;
+      animation: stageExit 0.18s ease-in both;
     }
 
     .animate-pop {
       animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* 選擇卡片與配對卡片互動 */
-    .option-card {
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.18s ease,
-                  border-color 0.18s ease,
-                  background-color 0.18s ease;
+    .anim-splash {
+      animation: splashZoom 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .anim-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* 難度與互動卡片 */
+    .tier-card, .option-card {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.2s ease,
+                  border-color 0.2s ease,
+                  background-color 0.2s ease;
+    }
+
+    .tier-card:hover {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.22);
+    }
+
+    .tier-card:active {
+      transform: scale(0.985);
     }
 
     .option-card:hover {
@@ -178,7 +207,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .match-card.is-hover-target {
-      transform: scale(1.04);
+      transform: scale(1.045);
       box-shadow: 0 0 0 3px var(--accent);
       border-color: var(--accent);
     }
@@ -196,8 +225,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     /* 連接點 */
     .anchor-dot {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 9999px;
       border: 3px solid var(--border);
       background: var(--card);
@@ -238,8 +267,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .poke-img {
       image-rendering: auto;
-      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.12));
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
       pointer-events: none;
+    }
+
+    /* 全螢幕沈浸式答題層 */
+    #view-game {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      width: 100vw;
+      height: 100dvh;
+      overflow-y: auto;
+      background-color: var(--background);
     }
   </style>
 </head>
@@ -247,8 +287,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 慶祝彩帶畫布 -->
   <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
 
-  <div id="app-container" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 transition-all duration-300">
-    <!-- 頂部標題與常駐工具列（進入答題後自動隱藏以提升沈浸感） -->
+  <!-- 全螢幕戰鬥開場轉場（點選難度後 0.9 秒閃現） -->
+  <div id="battle-splash" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--background)]/95 pointer-events-none">
+    <div id="battle-splash-inner" class="flex flex-col items-center gap-4 text-center px-6">
+      <div id="splash-art" class="flex items-center justify-center gap-2"></div>
+      <div id="splash-badge" class="px-3.5 py-1 rounded-full text-xs font-black tracking-wider"></div>
+      <div id="splash-title" class="text-3xl sm:text-4xl font-black tracking-tight"></div>
+      <div id="splash-sub" class="text-sm font-bold text-[var(--muted-foreground)]"></div>
+    </div>
+  </div>
+
+  <!-- 主頁面容器（首頁快速開玩 / 自訂設定 / 成績單） -->
+  <div id="app-container" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+    <!-- 頂部標題與常駐工具列 -->
     <header id="app-header" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-11 h-11 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center shrink-0" aria-hidden="true">
@@ -262,7 +313,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <div class="min-w-0">
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">寶可夢國字連連看 <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] align-middle ml-1">初代 151</span></h1>
-          <p class="text-xs text-[var(--muted-foreground)] truncate">收錄 #001 妙蛙種子～#151 夢幻</p>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">收錄 #001 妙蛙種子～#151 夢幻・選好難度立刻全螢幕開玩！</p>
         </div>
       </div>
 
@@ -295,9 +346,42 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </header>
 
     <!-- =================================================================== -->
-    <!-- 畫面一：逐頁引導設定精靈（Step 1 → Step 2 → Step 3）                    -->
+    <!-- 畫面零（預設首頁）：直接開始遊玩（四大寶可夢難度）＋ 進階自訂入口           -->
     <!-- =================================================================== -->
-    <section id="view-setup" aria-label="遊戲設定精靈" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 overflow-hidden">
+    <section id="view-home" aria-label="直接開始遊玩" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+      <div class="text-center space-y-1.5">
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight">選擇挑戰難度，馬上全螢幕開玩！</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">點擊下方任一寶可夢等級立即進入挑戰，答題結束依分數頒發 🔴精靈球 → 🔵超級球 → 🟡高級球 → 🟣大師球</p>
+      </div>
+
+      <!-- 四大寶可夢難度卡片 -->
+      <div id="quick-tier-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+      <!-- 分隔線 + 保留原本的客製化設定入口 -->
+      <div class="pt-4 border-t border-[var(--card-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm text-[var(--muted-foreground)] text-center sm:text-left">
+          想自己調整連線數量（1對1～4對4）、自訂題數或自由練習模式？
+        </div>
+        <button id="btn-open-custom" type="button"
+          class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span>進階自訂設定</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 畫面一：進階逐頁自訂精靈（完整保留原功能）                               -->
+    <!-- =================================================================== -->
+    <section id="view-setup" aria-label="進階自訂設定精靈" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 overflow-hidden">
+      <div class="flex items-center justify-between gap-2 pb-2">
+        <button id="btn-setup-home" type="button"
+          class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs font-extrabold transition cursor-pointer">
+          ⬅️ 回快速選難度
+        </button>
+        <span class="text-xs font-bold text-[var(--muted-foreground)]">進階自訂模式</span>
+      </div>
+
       <!-- 步驟進度條 -->
       <nav aria-label="設定步驟" class="flex items-center justify-between gap-2 pb-4 border-b border-[var(--card-border)]">
         <button type="button" data-goto-step="1" class="step-pill flex-1 flex items-center justify-center gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
@@ -316,10 +400,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </button>
       </nav>
 
-      <!-- Step 1：選擇互動模式（自由練習 / 題數挑戰 + 題數設定） -->
+      <!-- Step 1 -->
       <div id="setup-step-1" class="space-y-5">
         <div class="text-center space-y-1">
-          <h2 class="text-xl sm:text-2xl font-black">步驟 1：今天想怎麼玩？</h2>
+          <h2 class="text-xl sm:text-2xl font-black">步驟 1：選擇互動模式</h2>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">選擇「自由練習」輕鬆認字，或「題數挑戰」測驗拿大師球！</p>
         </div>
 
@@ -331,7 +415,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)]">無壓力</span>
             </div>
             <div class="text-lg font-black">自由練習</div>
-            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">無限題庫輕鬆玩，不計分、隨時換題，適合平常陪小朋友看圖認國字與注音。</p>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">無限題庫輕鬆玩，不計分、隨時練習認國字與注音。</p>
           </button>
 
           <button id="card-mode-challenge" type="button"
@@ -341,11 +425,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)]">計分＋重考</span>
             </div>
             <div class="text-lg font-black">題數挑戰</div>
-            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">自訂題數計分，結算頒發 🔴精靈球 → 🔵超級球 → 🟡高級球 → 🟣大師球，附答錯複習與錯誤重考！</p>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">自訂題數計分，結算頒發四級精靈球，附答錯複習與錯誤重考！</p>
           </button>
         </div>
 
-        <!-- 選到題數挑戰時展開的題數設定 -->
         <div id="step1-challenge-options" class="hidden rounded-2xl bg-[var(--secondary)] border border-[var(--border)] p-4 space-y-3 animate-pop">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label for="challenge-count-input" class="text-sm font-extrabold">🎯 設定本次挑戰題數：</label>
@@ -372,7 +455,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Step 2：選擇連線數量（1對1 ～ 4對4） -->
+      <!-- Step 2 -->
       <div id="setup-step-2" class="hidden space-y-5">
         <div class="text-center space-y-1">
           <h2 class="text-xl sm:text-2xl font-black">步驟 2：選擇連線數量難度</h2>
@@ -393,7 +476,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Step 3：選擇選項字數難度 & 自動跳題秒數 -->
+      <!-- Step 3 -->
       <div id="setup-step-3" class="hidden space-y-5">
         <div class="text-center space-y-1">
           <h2 class="text-xl sm:text-2xl font-black">步驟 3：選擇選項字數與節奏</h2>
@@ -402,7 +485,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div id="length-cards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
 
-        <!-- 答對後自動跳下一題秒數設定 -->
         <div class="rounded-2xl bg-[var(--secondary)] border border-[var(--border)] p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-sm font-extrabold">⏱️ 答對後自動跳下一題</div>
@@ -411,7 +493,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div id="auto-delay-btns" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
 
-        <!-- 設定總覽摘要 + 開始按鈕 -->
         <div class="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs sm:text-sm font-bold text-[var(--muted-foreground)]">
             目前設定：<span id="setup-summary-text" class="text-[var(--foreground)] font-extrabold"></span>
@@ -431,101 +512,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </section>
 
     <!-- =================================================================== -->
-    <!-- 畫面二：全專注沈浸式答題舞台（隱藏主選單，僅保留極簡進度與音效列）         -->
-    <!-- =================================================================== -->
-    <main id="view-game" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col justify-between min-h-[calc(100vh-3rem)] space-y-4 relative overflow-hidden">
-      <!-- 極簡單行沈浸式 HUD -->
-      <div class="flex items-center gap-3 pb-3 border-b border-[var(--card-border)]">
-        <!-- 左：極簡離開按鈕 -->
-        <button id="btn-back-setup" type="button" title="結束並返回設定" aria-label="結束並返回設定"
-          class="w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:opacity-85 flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shrink-0">
-          ✕
-        </button>
-
-        <!-- 中：題數挑戰進度條 或 自由練習極簡題號 -->
-        <div class="flex-1 min-w-0 flex items-center gap-3">
-          <div id="challenge-progress-wrap" class="hidden flex-1 flex items-center gap-2.5 min-w-0">
-            <span id="challenge-mode-tag" class="hidden px-2 py-0.5 rounded-md bg-[var(--error)] text-white text-xs font-extrabold shrink-0">重考</span>
-            <div class="flex-1 h-3 rounded-full bg-[var(--secondary)] overflow-hidden border border-[var(--border)]">
-              <div id="challenge-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
-            </div>
-            <span id="challenge-counter" class="text-xs sm:text-sm font-black tabular-nums text-[var(--muted-foreground)] shrink-0">1 / 10</span>
-          </div>
-
-          <div id="free-hud-wrap" class="flex-1 flex items-center justify-center gap-2 min-w-0">
-            <span id="round-badge" class="text-xs sm:text-sm font-black tabular-nums">第 1 題</span>
-            <span class="text-[var(--muted-foreground)]">·</span>
-            <span id="rule-pill" class="text-xs sm:text-sm font-bold text-[var(--primary)] truncate">本題皆為 3 個字</span>
-          </div>
-        </div>
-
-        <!-- 右：極簡圖示控制（注音／聲音／星星） -->
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-game-zhuyin" type="button" title="切換注音" aria-label="切換注音"
-            class="w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer">
-            注
-          </button>
-          <button id="btn-game-sound" type="button" title="切換聲音" aria-label="切換聲音"
-            class="w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 flex items-center justify-center text-sm transition cursor-pointer">
-            🔊
-          </button>
-          <div class="hidden sm:flex items-center gap-1 px-2.5 h-9 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-black tabular-nums" title="累積星星">
-            <span>⭐</span>
-            <span id="game-star-count">0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 連連看配對區（置中放大，主角就是寶可夢與國字） -->
-      <div id="game-stage" class="relative flex-1 flex flex-col justify-center py-4 sm:py-6">
-        <svg id="lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"></svg>
-        <div class="grid grid-cols-2 gap-6 sm:gap-16 md:gap-24 items-center relative z-20">
-          <div id="left-column" class="flex flex-col gap-4 sm:gap-5 justify-center"></div>
-          <div id="right-column" class="flex flex-col gap-4 sm:gap-5 justify-center"></div>
-        </div>
-      </div>
-
-      <!-- 單題過關鼓勵條（含自動倒數跳下一題進度條） -->
-      <div id="round-clear-bar" class="hidden pt-4 border-t border-[var(--card-border)]">
-        <div class="rounded-2xl bg-[var(--secondary)] border border-[var(--border)] p-4 space-y-3 animate-pop">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span class="text-3xl" aria-hidden="true">🎉</span>
-              <div>
-                <div id="clear-title" class="text-base sm:text-lg font-extrabold">太棒了！全部連對了！</div>
-                <div id="clear-subtitle" class="text-xs sm:text-sm text-[var(--muted-foreground)]"></div>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button id="btn-pause-auto" type="button"
-                class="hidden px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:opacity-90 text-xs font-bold transition cursor-pointer">
-                ⏸️ 暫停倒數
-              </button>
-              <button id="btn-next-round" type="button"
-                class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-extrabold transition cursor-pointer shadow-sm">
-                下一題 ➡️
-              </button>
-            </div>
-          </div>
-
-          <!-- 自動跳題倒數條 -->
-          <div id="auto-countdown-wrap" class="hidden space-y-1">
-            <div class="flex items-center justify-between text-xs font-bold text-[var(--muted-foreground)]">
-              <span id="auto-countdown-text">2 秒後自動跳下一題...</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-[var(--card)] overflow-hidden">
-              <div id="auto-countdown-fill" class="h-full bg-[var(--primary)]" style="width: 100%"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- =================================================================== -->
     <!-- 畫面三：題數挑戰結算成績單（四級精靈球 + 答錯複習 + 錯誤重考）             -->
     <!-- =================================================================== -->
     <section id="view-result" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-      <!-- 分數與精靈球等級卡 -->
       <div class="rounded-2xl bg-[var(--secondary)] border border-[var(--border)] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
         <div id="result-ball-svg" class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex items-center justify-center"></div>
         <div class="flex-1 text-center sm:text-left space-y-2 min-w-0">
@@ -579,10 +568,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             🚀 再挑戰一次
           </button>
         </div>
-        <button id="btn-result-setup" type="button"
-          class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-sm font-bold transition cursor-pointer">
-          ⚙️ 重新設定難度
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-result-home" type="button"
+            class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-sm font-bold transition cursor-pointer">
+            🏠 回首頁選難度
+          </button>
+          <button id="btn-result-setup" type="button"
+            class="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:opacity-90 text-xs sm:text-sm font-bold transition cursor-pointer">
+            ⚙️ 自訂
+          </button>
+        </div>
       </div>
 
       <!-- 答錯複習字卡區 -->
@@ -603,6 +598,100 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </section>
   </div>
+
+  <!-- ===================================================================== -->
+  <!-- 畫面二：真・全螢幕沈浸式答題舞台（100vw × 100dvh 零雜訊覆蓋層）            -->
+  <!-- ===================================================================== -->
+  <main id="view-game" class="hidden flex flex-col justify-between px-3 sm:px-8 py-3 sm:py-5">
+    <!-- 懸浮極簡頂部 HUD（無框線、無設定選單） -->
+    <div class="max-w-4xl w-full mx-auto flex items-center gap-3 shrink-0">
+      <!-- 左：離開 + 難度徽章 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-back-setup" type="button" title="離開答題" aria-label="離開答題"
+          class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-85 flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shadow-xs">
+          ✕
+        </button>
+        <span id="game-tier-badge" class="hidden sm:inline-flex items-center gap-1 px-3 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 text-xs font-extrabold shadow-xs"></span>
+      </div>
+
+      <!-- 中：挑戰寬進度條 或 自由練習題號 -->
+      <div class="flex-1 min-w-0 flex items-center gap-3">
+        <div id="challenge-progress-wrap" class="hidden flex-1 flex items-center gap-2.5 min-w-0">
+          <span id="challenge-mode-tag" class="hidden px-2.5 py-1 rounded-full bg-[var(--error)] text-white text-xs font-extrabold shrink-0">重考</span>
+          <div class="flex-1 h-3.5 rounded-full bg-[var(--card)]/90 overflow-hidden border border-[var(--border)] shadow-inner">
+            <div id="challenge-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
+          </div>
+          <span id="challenge-counter" class="text-xs sm:text-sm font-black tabular-nums shrink-0">1 / 10</span>
+        </div>
+
+        <div id="free-hud-wrap" class="flex-1 flex items-center justify-center gap-2 min-w-0">
+          <span id="round-badge" class="text-sm font-black tabular-nums">第 1 題</span>
+          <span class="text-[var(--muted-foreground)]">·</span>
+          <span id="rule-pill" class="text-xs sm:text-sm font-bold text-[var(--primary)] truncate">本題皆為 3 個字</span>
+        </div>
+      </div>
+
+      <!-- 右：極簡圖示控制（注音／聲音／全螢幕／星星） -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-game-zhuyin" type="button" title="切換注音" aria-label="切換注音"
+          class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer shadow-xs">
+          注
+        </button>
+        <button id="btn-game-sound" type="button" title="切換聲音" aria-label="切換聲音"
+          class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-90 flex items-center justify-center text-base transition cursor-pointer shadow-xs">
+          🔊
+        </button>
+        <button id="btn-game-fullscreen" type="button" title="切換瀏覽器全螢幕" aria-label="切換瀏覽器全螢幕"
+          class="hidden sm:flex w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-90 items-center justify-center text-sm font-bold transition cursor-pointer shadow-xs">
+          ⛶
+        </button>
+        <div class="hidden md:flex items-center gap-1 px-3 h-10 rounded-full bg-[var(--card)]/90 border border-[var(--border)] text-xs font-black tabular-nums shadow-xs" title="累積星星">
+          <span>⭐</span>
+          <span id="game-star-count">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中央全螢幕置中配對舞台 -->
+    <div id="game-stage" class="relative max-w-4xl w-full mx-auto flex-1 flex flex-col justify-center py-4 sm:py-6">
+      <svg id="lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"></svg>
+      <div class="grid grid-cols-2 gap-6 sm:gap-16 md:gap-28 items-center relative z-20">
+        <div id="left-column" class="flex flex-col gap-4 sm:gap-5 justify-center"></div>
+        <div id="right-column" class="flex flex-col gap-4 sm:gap-5 justify-center"></div>
+      </div>
+    </div>
+
+    <!-- 底部預留高度的懸浮過關鼓勵條（不擠壓配對卡片位置） -->
+    <div class="max-w-4xl w-full mx-auto min-h-[84px] flex items-end justify-center shrink-0 pb-1">
+      <div id="round-clear-bar" class="hidden w-full rounded-2xl bg-[var(--card)]/95 border border-[var(--border)] p-3.5 sm:p-4 shadow-lg space-y-2.5 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl sm:text-3xl" aria-hidden="true">🎉</span>
+            <div>
+              <div id="clear-title" class="text-sm sm:text-base font-black">太棒了！全部連對了！</div>
+              <div id="clear-subtitle" class="text-xs text-[var(--muted-foreground)]"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-pause-auto" type="button"
+              class="hidden px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs font-bold transition cursor-pointer">
+              ⏸️ 暫停
+            </button>
+            <button id="btn-next-round" type="button"
+              class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer shadow-sm">
+              下一題 ➡️
+            </button>
+          </div>
+        </div>
+        <div id="auto-countdown-wrap" class="hidden space-y-1">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]" id="auto-countdown-text">2 秒後自動跳下一題...</div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="auto-countdown-fill" class="h-full bg-[var(--primary)]" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
 
   <!-- 初代 151 寶可夢圖鑑複習彈窗 -->
   <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/50">
@@ -702,7 +791,77 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 2. 四級精靈球評等
+    // 2. 四大寶可夢快速開玩難度（綠毛蟲 / 大比鳥 / 噴火龍 / 超夢・夢幻）
+    // =========================================================================
+    const QUICK_TIERS = [
+      {
+        id: 'caterpie',
+        name: '綠毛蟲級',
+        subtitle: '新手森林冒險',
+        stars: '★☆☆☆',
+        pokemonIds: ['10'], // 綠毛蟲
+        difficultyIndex: 1, // 1對2
+        lengthModeId: 'mix',
+        questionCount: 10,
+        autoAdvanceMs: 2000,
+        badgeStyle: 'background:#16a34a;color:#ffffff;',
+        cardBg: 'radial-gradient(circle at 85% 25%, rgba(34, 197, 94, 0.22), transparent 65%)',
+        arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(34, 197, 94, 0.14), transparent 62%)',
+        spec: '1對2 ・ 10 題 ・ 輕鬆入門',
+        desc: '1 隻寶可夢二選一，適合初學認字的小朋友輕鬆上手！'
+      },
+      {
+        id: 'pidgeot',
+        name: '大比鳥級',
+        subtitle: '進階天空飛行',
+        stars: '★★☆☆',
+        pokemonIds: ['18'], // 大比鳥
+        difficultyIndex: 2, // 1對3
+        lengthModeId: 'same',
+        questionCount: 10,
+        autoAdvanceMs: 2000,
+        badgeStyle: 'background:#0284c7;color:#ffffff;',
+        cardBg: 'radial-gradient(circle at 85% 25%, rgba(14, 165, 233, 0.22), transparent 65%)',
+        arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(14, 165, 233, 0.14), transparent 62%)',
+        spec: '1對3 ・ 10 題 ・ 同字數選項',
+        desc: '三個選項字數完全相同，不能用數的猜答案，穩紮穩打！'
+      },
+      {
+        id: 'charizard',
+        name: '噴火龍級',
+        subtitle: '烈焰雙倍挑戰',
+        stars: '★★★☆',
+        pokemonIds: ['6'], // 噴火龍
+        difficultyIndex: 4, // 2對3
+        lengthModeId: 'same',
+        questionCount: 12,
+        autoAdvanceMs: 2000,
+        badgeStyle: 'background:#ea580c;color:#ffffff;',
+        cardBg: 'radial-gradient(circle at 85% 25%, rgba(249, 115, 22, 0.24), transparent 65%)',
+        arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(249, 115, 22, 0.15), transparent 62%)',
+        spec: '2對3 ・ 12 題 ・ 同字數含干擾',
+        desc: '一次連 2 隻寶可夢，再加 1 個同字數干擾項，熱血升級！'
+      },
+      {
+        id: 'mewtwo',
+        name: '超夢／夢幻級',
+        subtitle: '傳說撞字魔王',
+        stars: '★★★★',
+        pokemonIds: ['150', '151'], // 超夢 + 夢幻
+        difficultyIndex: 5, // 3對3
+        lengthModeId: 'similar',
+        questionCount: 12,
+        autoAdvanceMs: 2000,
+        badgeStyle: 'background:#7c3aed;color:#ffffff;',
+        cardBg: 'radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.25), transparent 65%)',
+        arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.16), transparent 62%)',
+        spec: '3對3 ・ 12 題 ・ 同字又撞字',
+        desc: '3 組同字數又含相同國字的終極考驗，挑戰傳說大師球！'
+      }
+    ];
+
+    // =========================================================================
+    // 3. 四級精靈球評等
     // =========================================================================
     const BALL_RANKS = [
       {
@@ -781,7 +940,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const getRankForScore = score => BALL_RANKS.find(r => score >= r.minScore) || BALL_RANKS[BALL_RANKS.length - 1];
 
     // =========================================================================
-    // 3. 難度與自動跳題選項
+    // 4. 進階自訂選項
     // =========================================================================
     const DIFFICULTIES = [
       { id: '1v1', label: '1對1', tag: '基礎', left: 1, right: 1, desc: '1 隻配 1 個名字' },
@@ -812,16 +971,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const LINE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
 
     // =========================================================================
-    // 4. 應用程式狀態
+    // 5. 應用程式狀態
     // =========================================================================
     const state = {
-      screen: 'setup', // 'setup' | 'game' | 'result'
-      setupStep: 1,    // 1 | 2 | 3
-      appMode: 'challenge', // 預設題數挑戰，Step 1 可一鍵切換自由練習
+      screen: 'home', // 'home' | 'setup' | 'game' | 'result'
+      entrySource: 'home', // 'home' | 'setup'（離開遊戲時回到哪一頁）
+      activeTier: null, // 若從四大寶可夢難度開玩，存對應 tier 物件
+      setupStep: 1,
+      appMode: 'challenge',
       challengeCountSetting: 10,
-      difficultyIndex: 2, // 預設 1對3
+      difficultyIndex: 2,
       lengthModeId: 'same',
-      autoAdvanceMs: 2000, // 答對後預設 2 秒自動跳下一題
+      autoAdvanceMs: 2000,
       roundNumber: 1,
       stars: 0,
       showZhuyin: true,
@@ -863,14 +1024,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let autoRafId = null;
 
     function cancelAutoAdvance() {
-      if (autoTimerId) {
-        clearTimeout(autoTimerId);
-        autoTimerId = null;
-      }
-      if (autoRafId) {
-        cancelAnimationFrame(autoRafId);
-        autoRafId = null;
-      }
+      if (autoTimerId) { clearTimeout(autoTimerId); autoTimerId = null; }
+      if (autoRafId) { cancelAnimationFrame(autoRafId); autoRafId = null; }
       els.autoCountdownWrap.classList.add('hidden');
       els.btnPauseAuto.classList.add('hidden');
     }
@@ -893,9 +1048,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const sec = Math.ceil(remain / 1000);
         els.autoCountdownFill.style.width = `${pct}%`;
         els.autoCountdownText.textContent = `${sec} 秒後自動${targetText}...`;
-        if (remain > 0) {
-          autoRafId = requestAnimationFrame(tick);
-        }
+        if (remain > 0) autoRafId = requestAnimationFrame(tick);
       }
       autoRafId = requestAnimationFrame(tick);
 
@@ -906,7 +1059,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 5. 音效與語音朗讀
+    // 6. 音效與語音朗讀
     // =========================================================================
     let audioCtx = null;
 
@@ -937,6 +1090,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     const playSelectSound = () => playTone(520, 0.08, 'sine', 0, 0.1);
+    const playStartSound = () => {
+      playTone(440, 0.1, 'triangle', 0, 0.14);
+      playTone(554.37, 0.1, 'triangle', 0.08, 0.14);
+      playTone(659.25, 0.22, 'triangle', 0.16, 0.16);
+    };
     const playCorrectSound = () => {
       playTone(523.25, 0.14, 'triangle', 0, 0.16);
       playTone(659.25, 0.16, 'triangle', 0.09, 0.16);
@@ -963,7 +1121,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 6. 工具函式
+    // 7. 工具函式
     // =========================================================================
     function shuffle(arr) {
       const copy = [...arr];
@@ -1065,11 +1223,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 7. DOM 參照與畫面切換轉場
+    // 8. DOM 參照與全螢幕畫面切換
     // =========================================================================
     const els = {
-      appHeader: document.getElementById('app-header'),
       appContainer: document.getElementById('app-container'),
+      appHeader: document.getElementById('app-header'),
+      battleSplash: document.getElementById('battle-splash'),
+      battleSplashInner: document.getElementById('battle-splash-inner'),
+      splashArt: document.getElementById('splash-art'),
+      splashBadge: document.getElementById('splash-badge'),
+      splashTitle: document.getElementById('splash-title'),
+      splashSub: document.getElementById('splash-sub'),
+      viewHome: document.getElementById('view-home'),
+      quickTierGrid: document.getElementById('quick-tier-grid'),
+      btnOpenCustom: document.getElementById('btn-open-custom'),
+      btnSetupHome: document.getElementById('btn-setup-home'),
       viewSetup: document.getElementById('view-setup'),
       viewGame: document.getElementById('view-game'),
       viewResult: document.getElementById('view-result'),
@@ -1090,6 +1258,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       btnStep3Prev: document.getElementById('btn-step3-prev'),
       btnStartGame: document.getElementById('btn-start-game'),
       btnBackSetup: document.getElementById('btn-back-setup'),
+      gameTierBadge: document.getElementById('game-tier-badge'),
       challengeProgressWrap: document.getElementById('challenge-progress-wrap'),
       challengeModeTag: document.getElementById('challenge-mode-tag'),
       challengeCounter: document.getElementById('challenge-counter'),
@@ -1099,6 +1268,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       rulePill: document.getElementById('rule-pill'),
       btnGameZhuyin: document.getElementById('btn-game-zhuyin'),
       btnGameSound: document.getElementById('btn-game-sound'),
+      btnGameFullscreen: document.getElementById('btn-game-fullscreen'),
       gameStarCount: document.getElementById('game-star-count'),
       starCount: document.getElementById('star-count'),
       caughtBadge: document.getElementById('caught-badge'),
@@ -1125,6 +1295,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       btnRetryWrong: document.getElementById('btn-retry-wrong'),
       btnRetryWrongLabel: document.getElementById('btn-retry-wrong-label'),
       btnPlayAgain: document.getElementById('btn-play-again'),
+      btnResultHome: document.getElementById('btn-result-home'),
       btnResultSetup: document.getElementById('btn-result-setup'),
       wrongReviewSection: document.getElementById('wrong-review-section'),
       wrongCountPill: document.getElementById('wrong-count-pill'),
@@ -1144,16 +1315,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       dexFilters: document.getElementById('dex-filters')
     };
 
+    function exitBrowserFullscreenIfActive() {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleBrowserFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
     function showScreen(screenName, direction = 'right') {
       cancelAutoAdvance();
       state.screen = screenName;
-      // 答題中隱藏頂部大標題列，進入全專注沈浸模式
       const isGame = screenName === 'game';
-      els.appHeader.classList.toggle('hidden', isGame);
-      els.appContainer.classList.toggle('py-2', isGame);
-      els.appContainer.classList.toggle('sm:py-4', isGame);
 
-      const map = { setup: els.viewSetup, game: els.viewGame, result: els.viewResult };
+      // 全螢幕答題時隱藏底層容器與頁面捲軸
+      els.appContainer.classList.toggle('hidden', isGame);
+      document.body.style.overflow = isGame ? 'hidden' : '';
+      if (!isGame) exitBrowserFullscreenIfActive();
+
+      const map = { home: els.viewHome, setup: els.viewSetup, game: els.viewGame, result: els.viewResult };
       Object.entries(map).forEach(([name, el]) => {
         if (name === screenName) {
           el.classList.remove('hidden', 'anim-slide-right', 'anim-slide-left');
@@ -1163,8 +1351,112 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           el.classList.add('hidden');
         }
       });
+
+      if (isGame) {
+        // 依目前難度套用專屬氛圍背景光暈
+        els.viewGame.style.backgroundImage = state.activeTier ? state.activeTier.arenaBg : 'none';
+        if (state.activeTier) {
+          els.gameTierBadge.textContent = state.activeTier.name;
+          els.gameTierBadge.classList.remove('hidden');
+          els.gameTierBadge.classList.add('sm:inline-flex');
+        } else {
+          els.gameTierBadge.classList.add('hidden');
+          els.gameTierBadge.classList.remove('sm:inline-flex');
+        }
+      }
     }
 
+    function playBattleSplash(tier, onDone) {
+      const artsHtml = tier.pokemonIds.map(pid => {
+        const p = POKEMON_BY_ID.get(pid);
+        if (!p) return '';
+        return `<img src="${p.img}" alt="${p.name}" class="poke-img w-28 h-28 sm:w-36 sm:h-36 object-contain" />`;
+      }).join('');
+
+      els.splashArt.innerHTML = artsHtml;
+      els.splashBadge.textContent = `${tier.stars}  ${tier.spec}`;
+      els.splashBadge.setAttribute('style', tier.badgeStyle);
+      els.splashTitle.textContent = `${tier.name}・${tier.subtitle}`;
+      els.splashSub.textContent = '準備好了嗎？GO！';
+
+      els.battleSplash.style.backgroundImage = tier.arenaBg;
+      els.battleSplash.classList.remove('hidden');
+      els.battleSplash.classList.add('flex');
+      els.battleSplashInner.classList.remove('anim-splash');
+      void els.battleSplashInner.offsetWidth;
+      els.battleSplashInner.classList.add('anim-splash');
+
+      playStartSound();
+      setTimeout(() => {
+        els.battleSplash.classList.add('hidden');
+        els.battleSplash.classList.remove('flex');
+        onDone();
+      }, 900);
+    }
+
+    // =========================================================================
+    // 9. 首頁四大寶可夢難度渲染與直接開玩
+    // =========================================================================
+    function renderQuickTiers() {
+      els.quickTierGrid.innerHTML = QUICK_TIERS.map(tier => {
+        const imgs = tier.pokemonIds.map((pid, i) => {
+          const p = POKEMON_BY_ID.get(pid);
+          if (!p) return '';
+          const sizeCls = tier.pokemonIds.length > 1
+            ? (i === 0 ? 'w-20 h-20 sm:w-24 sm:h-24 -mr-3' : 'w-16 h-16 sm:w-20 sm:h-20 mt-4')
+            : 'w-24 h-24 sm:w-28 sm:h-28';
+          return `<img src="${p.img}" alt="${p.name}" class="poke-img anim-float ${sizeCls} object-contain" />`;
+        }).join('');
+
+        return `
+          <button type="button" data-quick-tier="${tier.id}"
+            class="tier-card group text-left p-4 sm:p-5 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
+            style="background-image: ${tier.cardBg};">
+            <div class="space-y-2 min-w-0 flex-1 z-10">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wide" style="${tier.badgeStyle}">${tier.stars}</span>
+                <span class="text-xs font-bold text-[var(--muted-foreground)]">${tier.subtitle}</span>
+              </div>
+              <div class="text-xl sm:text-2xl font-black tracking-tight">${tier.name}</div>
+              <div class="text-xs font-extrabold text-[var(--primary)]">${tier.spec}</div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tier.desc}</p>
+              <div class="pt-1">
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black group-hover:bg-[var(--primary)] group-hover:text-[var(--primary-foreground)] transition">
+                  ▶ 直接開玩
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center justify-center shrink-0 z-10">${imgs}</div>
+          </button>`;
+      }).join('');
+
+      els.quickTierGrid.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tier = QUICK_TIERS.find(t => t.id === btn.dataset.quickTier);
+          if (!tier) return;
+          launchQuickTier(tier);
+        });
+      });
+    }
+
+    function launchQuickTier(tier) {
+      state.entrySource = 'home';
+      state.activeTier = tier;
+      state.appMode = 'challenge';
+      state.difficultyIndex = tier.difficultyIndex;
+      state.lengthModeId = tier.lengthModeId;
+      state.challengeCountSetting = tier.questionCount;
+      state.autoAdvanceMs = tier.autoAdvanceMs;
+
+      // 先播放熱血開場轉場，再直接切入全螢幕答題
+      playBattleSplash(tier, () => {
+        startChallenge(tier.questionCount, false);
+      });
+    }
+
+    // =========================================================================
+    // 10. 進階自訂設定精靈（完整保留）
+    // =========================================================================
     function showSetupStep(stepNum, direction = 'right') {
       state.setupStep = stepNum;
       const steps = [els.setupStep1, els.setupStep2, els.setupStep3];
@@ -1179,7 +1471,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       });
 
-      // 更新步驟列樣式
       document.querySelectorAll('.step-pill').forEach(pill => {
         const s = Number(pill.dataset.gotoStep);
         const numEl = pill.querySelector('.step-num');
@@ -1198,9 +1489,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (stepNum === 3) updateSetupSummary();
     }
 
-    // =========================================================================
-    // 8. 設定頁渲染（Step 1 / Step 2 / Step 3）
-    // =========================================================================
     function renderStep1UI() {
       const isCh = state.appMode === 'challenge';
       els.cardModeFree.classList.toggle('is-active', !isCh);
@@ -1217,8 +1505,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderDifficultyCards() {
       els.difficultyCards.innerHTML = DIFFICULTIES.map((d, idx) => {
         const active = idx === state.difficultyIndex;
-        const leftDots = '●'.repeat(d.left);
-        const rightDots = '◆'.repeat(d.right);
         return `
           <button type="button" data-diff-idx="${idx}"
             class="option-card text-left p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] cursor-pointer space-y-1.5 ${active ? 'is-active' : ''}">
@@ -1226,7 +1512,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <span class="text-lg font-black">${d.label}</span>
               <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-[var(--card)] border border-[var(--border)]">${d.tag}</span>
             </div>
-            <div class="text-xs font-mono text-[var(--primary)] tracking-widest">${leftDots} ➔ ${rightDots}</div>
+            <div class="text-xs font-mono text-[var(--primary)] tracking-widest">${'●'.repeat(d.left)} ➔ ${'◆'.repeat(d.right)}</div>
             <div class="text-xs text-[var(--muted-foreground)]">${d.desc}</div>
           </button>`;
       }).join('');
@@ -1295,9 +1581,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 9. 開始遊戲 / 題數挑戰 / 結算成績單
+    // 11. 開始遊戲 / 題數挑戰 / 結算成績單
     // =========================================================================
     function launchConfiguredGame() {
+      state.entrySource = 'setup';
+      state.activeTier = null;
       const cnt = Math.max(1, Math.min(50, Number(els.challengeCountInput.value) || 10));
       state.challengeCountSetting = cnt;
       els.challengeCountInput.value = String(cnt);
@@ -1354,9 +1642,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       els.resultBallSvg.innerHTML = rank.svg;
       els.resultRankBadge.textContent = rank.name;
       els.resultRankBadge.setAttribute('style', rank.badgeStyle);
+      const tierPrefix = state.activeTier ? `${state.activeTier.name}・` : `${DIFFICULTIES[state.difficultyIndex].label}・`;
       els.resultModeBadge.textContent = ch.isRetry
-        ? `錯誤重考・共 ${ch.totalQuestions} 題`
-        : `${DIFFICULTIES[state.difficultyIndex].label}・${ch.totalQuestions} 題挑戰`;
+        ? `${tierPrefix}錯誤重考（${ch.totalQuestions} 題）`
+        : `${tierPrefix}${ch.totalQuestions} 題挑戰`;
       els.resultScore.textContent = String(score);
       els.resultMessage.textContent = rank.message;
       els.statPerfect.textContent = `一次連對：${ch.perfectPairs} / ${ch.totalPairs}`;
@@ -1422,7 +1711,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 10. 單題轉場與渲染配對板
+    // 12. 單題轉場與配對板渲染
     // =========================================================================
     function proceedToNext() {
       cancelAutoAdvance();
@@ -1507,16 +1796,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderBoard() {
+      const compactImg = state.leftItems.length >= 4 ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-24 h-24 sm:w-28 sm:h-28';
       els.leftColumn.innerHTML = state.leftItems.map(p => {
         const isMatched = state.matches.has(p.id);
         const isSelected = state.selectedSide === 'left' && state.selectedId === p.id;
         return `
           <div id="left-card-${p.id}" data-side="left" data-id="${p.id}"
-            class="match-card relative flex items-center justify-between gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''}"
+            class="match-card relative flex items-center justify-between gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none shadow-xs ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''}"
             style="background-image: linear-gradient(135deg, ${p.bgTint}, transparent 72%);">
-            <span class="absolute top-1.5 left-2.5 text-xs font-mono font-bold text-[var(--muted-foreground)] opacity-70">${p.code}</span>
+            <span class="absolute top-1.5 left-2.5 text-xs font-mono font-bold text-[var(--muted-foreground)] opacity-65">${p.code}</span>
             <div class="flex items-center justify-center flex-1 py-1">
-              <img src="${p.img}" alt="寶可夢 ${p.code}" class="poke-img w-24 h-24 sm:w-28 sm:h-28 object-contain" draggable="false" />
+              <img src="${p.img}" alt="寶可夢 ${p.code}" class="poke-img ${compactImg} object-contain" draggable="false" />
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${isMatched ? '<span class="text-base sm:text-lg" aria-label="配對成功">✅</span>' : ''}
@@ -1530,13 +1820,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const isSelected = state.selectedSide === 'right' && state.selectedId === p.id;
         return `
           <div id="right-card-${p.id}" data-side="right" data-id="${p.id}"
-            class="match-card relative flex items-center justify-between gap-1.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none min-h-[88px] sm:min-h-[112px] ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''} ${state.showZhuyin ? '' : 'hide-zhuyin'}">
+            class="match-card relative flex items-center justify-between gap-1.5 sm:gap-3 p-3 sm:p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none min-h-[92px] sm:min-h-[118px] shadow-xs ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''} ${state.showZhuyin ? '' : 'hide-zhuyin'}">
             <div class="anchor-dot" data-anchor="right-${p.id}"></div>
             <div class="flex-1 flex items-center justify-center flex-wrap py-1">
               ${renderWordWithZhuyin(p)}
             </div>
             <button type="button" data-speak="${p.name}" title="聽發音"
-              class="speak-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:opacity-85 flex items-center justify-center text-sm shrink-0 cursor-pointer"
+              class="speak-btn w-9 h-9 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:opacity-85 flex items-center justify-center text-sm shrink-0 cursor-pointer"
               aria-label="朗讀 ${p.name}">
               🔊
             </button>
@@ -1547,7 +1837,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 11. 拖曳連線 & 點擊連線
+    // 13. 拖曳連線 & 點擊連線
     // =========================================================================
     function bindCardEvents() {
       document.querySelectorAll('.speak-btn').forEach(btn => {
@@ -1702,7 +1992,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 12. 配對判定與自動跳題觸發
+    // 14. 配對判定與自動跳題
     // =========================================================================
     function attemptMatch(leftId, rightId) {
       state.selectedSide = null;
@@ -1763,19 +2053,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       if (isChallenge) {
         const ch = state.challenge;
-        els.btnNextRound.textContent = isLastChallenge ? '🏆 立即看成績' : '立即下一題 ➡️';
+        els.btnNextRound.textContent = isLastChallenge ? '🏆 看成績單' : '下一題 ➡️';
         els.clearTitle.textContent = isLastChallenge ? '挑戰完成！準備揭曉精靈球等級！' : '答對了！表現超棒！';
-        els.clearSubtitle.textContent = `目前進度 ${ch.currentQuestion} / ${ch.totalQuestions} 題・一次連對 ${ch.perfectPairs} / ${ch.totalPairs}`;
+        els.clearSubtitle.textContent = `進度 ${ch.currentQuestion} / ${ch.totalQuestions} 題・一次連對 ${ch.perfectPairs} / ${ch.totalPairs}`;
         if (!isLastChallenge) setTimeout(playFanfareSound, 220);
       } else {
         setTimeout(() => {
           playFanfareSound();
           launchConfetti();
-        }, 260);
+        }, 240);
         const praises = ['太棒了！全部連對了！', '好厲害喔！寶可夢大師！', '答對了！你好會認國字！', '超強的！又收服寶可夢囉！'];
         els.clearTitle.textContent = praises[(state.roundNumber - 1) % praises.length];
         els.clearSubtitle.textContent = `目前累積 ⭐ ${state.stars} 顆星星・圖鑑已收服 ${state.caughtIds.size} / 151 隻`;
-        els.btnNextRound.textContent = '立即下一題 ➡️';
+        els.btnNextRound.textContent = '下一題 ➡️';
       }
 
       els.roundClearBar.classList.remove('hidden');
@@ -1783,7 +2073,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 13. SVG 貝茲曲線繪製與彩帶動畫
+    // 15. SVG 曲線與彩帶
     // =========================================================================
     function getAnchorCenter(side, id) {
       const dot = els.gameStage.querySelector(`[data-anchor="${side}-${id}"]`);
@@ -1811,9 +2101,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const p2 = getAnchorCenter('right', info.rightId);
         if (!p1 || !p2) return;
         const d = makeCurvePath(p1, p2);
-        parts.push(`<path d="${d}" stroke="${info.color}" stroke-width="5" class="connection-line" opacity="0.9"/>`);
-        parts.push(`<circle cx="${p1.x}" cy="${p1.y}" r="5" fill="${info.color}"/>`);
-        parts.push(`<circle cx="${p2.x}" cy="${p2.y}" r="5" fill="${info.color}"/>`);
+        parts.push(`<path d="${d}" stroke="${info.color}" stroke-width="5" class="connection-line" opacity="0.92"/>`);
+        parts.push(`<circle cx="${p1.x}" cy="${p1.y}" r="5.5" fill="${info.color}"/>`);
+        parts.push(`<circle cx="${p2.x}" cy="${p2.y}" r="5.5" fill="${info.color}"/>`);
       });
 
       if (state.isDragging && state.dragStartSide && state.dragStartId) {
@@ -1845,7 +2135,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       confettiCanvas.width = window.innerWidth;
       confettiCanvas.height = window.innerHeight;
       const colors = ['#facc15', '#38bdf8', '#fb923c', '#22c55e', '#f472b6', '#a855f7'];
-      confettiParticles = Array.from({ length: 75 }, () => ({
+      confettiParticles = Array.from({ length: 80 }, () => ({
         x: window.innerWidth * (0.2 + Math.random() * 0.6),
         y: window.innerHeight * 0.35,
         vx: (Math.random() - 0.5) * 12,
@@ -1885,7 +2175,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 14. 初代 151 寶可夢圖鑑彈窗
+    // 16. 151 寶可夢圖鑑彈窗
     // =========================================================================
     function renderDexGrid() {
       els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 151 隻`;
@@ -1925,23 +2215,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 15. 事件綁定與啟動
+    // 17. 事件綁定與啟動
     // =========================================================================
-    els.cardModeFree.addEventListener('click', () => {
-      state.appMode = 'free';
+    els.btnOpenCustom.addEventListener('click', () => {
       playSelectSound();
       renderStep1UI();
+      renderDifficultyCards();
+      renderLengthCards();
+      renderAutoDelayBtns();
+      showScreen('setup', 'right');
+      showSetupStep(1, 'right');
     });
 
-    els.cardModeChallenge.addEventListener('click', () => {
-      state.appMode = 'challenge';
+    els.btnSetupHome.addEventListener('click', () => {
       playSelectSound();
-      renderStep1UI();
+      showScreen('home', 'left');
     });
 
-    els.challengeCountInput.addEventListener('input', () => {
-      renderStep1UI();
-    });
+    els.cardModeFree.addEventListener('click', () => { state.appMode = 'free'; playSelectSound(); renderStep1UI(); });
+    els.cardModeChallenge.addEventListener('click', () => { state.appMode = 'challenge'; playSelectSound(); renderStep1UI(); });
+    els.challengeCountInput.addEventListener('input', renderStep1UI);
 
     document.querySelectorAll('.preset-count-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1964,40 +2257,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     els.btnStep2Prev.addEventListener('click', () => { playSelectSound(); showSetupStep(1, 'left'); });
     els.btnStep2Next.addEventListener('click', () => { playSelectSound(); showSetupStep(3, 'right'); });
     els.btnStep3Prev.addEventListener('click', () => { playSelectSound(); showSetupStep(2, 'left'); });
-    els.btnStartGame.addEventListener('click', () => { playSelectSound(); launchConfiguredGame(); });
+    els.btnStartGame.addEventListener('click', () => { playStartSound(); launchConfiguredGame(); });
 
     els.btnBackSetup.addEventListener('click', () => {
       playSelectSound();
       state.challenge.active = false;
-      showScreen('setup', 'left');
-      showSetupStep(1, 'left');
+      if (state.entrySource === 'setup') {
+        showScreen('setup', 'left');
+      } else {
+        showScreen('home', 'left');
+      }
+    });
+
+    els.btnResultHome.addEventListener('click', () => {
+      playSelectSound();
+      showScreen('home', 'left');
     });
 
     els.btnResultSetup.addEventListener('click', () => {
       playSelectSound();
+      renderStep1UI();
+      renderDifficultyCards();
+      renderLengthCards();
+      renderAutoDelayBtns();
       showScreen('setup', 'left');
       showSetupStep(1, 'left');
     });
 
     els.btnPlayAgain.addEventListener('click', () => {
       playSelectSound();
-      startChallenge(state.challengeCountSetting, false);
+      if (state.activeTier) {
+        launchQuickTier(state.activeTier);
+      } else {
+        startChallenge(state.challengeCountSetting, false);
+      }
     });
 
-    els.btnNextRound.addEventListener('click', () => {
-      playSelectSound();
-      proceedToNext();
-    });
-
-    els.btnPauseAuto.addEventListener('click', () => {
-      playSelectSound();
-      cancelAutoAdvance();
-    });
+    els.btnNextRound.addEventListener('click', () => { playSelectSound(); proceedToNext(); });
+    els.btnPauseAuto.addEventListener('click', () => { playSelectSound(); cancelAutoAdvance(); });
+    els.btnGameFullscreen.addEventListener('click', () => { playSelectSound(); toggleBrowserFullscreen(); });
 
     function toggleZhuyin() {
       state.showZhuyin = !state.showZhuyin;
       els.zhuyinState.textContent = state.showZhuyin ? '開' : '關';
-      els.btnGameZhuyin.className = `w-9 h-9 rounded-full border border-[var(--border)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer ${state.showZhuyin ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--muted-foreground)]'}`;
+      els.btnGameZhuyin.className = `w-10 h-10 rounded-full border border-[var(--border)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer shadow-xs ${state.showZhuyin ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)]/90 text-[var(--muted-foreground)]'}`;
       playSelectSound();
       if (state.screen === 'game') {
         renderBoard();
@@ -2042,10 +2345,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
     });
 
-    els.dexSearch.addEventListener('input', e => {
-      state.dexQuery = e.target.value;
-      renderDexGrid();
-    });
+    els.dexSearch.addEventListener('input', e => { state.dexQuery = e.target.value; renderDexGrid(); });
 
     els.dexFilters.querySelectorAll('.dex-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2058,13 +2358,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
     });
 
-    // 啟動：先進入逐頁設定精靈 Step 1
+    // 啟動：預設顯示四大寶可夢快速開玩首頁
+    renderQuickTiers();
     renderStep1UI();
     renderDifficultyCards();
     renderLengthCards();
     renderAutoDelayBtns();
-    showScreen('setup', 'right');
-    showSetupStep(1, 'right');
+    showScreen('home', 'right');
   </script>
 </body>
 </html>
