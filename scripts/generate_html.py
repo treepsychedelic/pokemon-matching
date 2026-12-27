@@ -53,18 +53,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
-      line-height: 1.02;
-      font-weight: 700;
-      color: var(--muted-foreground);
+      font-size: 13px;
+      line-height: 1.05;
+      font-weight: 800;
+      color: var(--foreground);
+      opacity: 0.86;
       position: relative;
-      min-width: 13px;
-      padding-right: 6px;
+      min-width: 15px;
+      padding-right: 7px;
     }
 
     .zhuyin-neutral {
-      font-size: 12px;
-      line-height: 0.7;
+      font-size: 13px;
+      line-height: 0.72;
       margin-bottom: 1px;
     }
 
@@ -77,9 +78,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .zhuyin-tone {
       position: absolute;
-      right: -7px;
+      right: -8px;
       bottom: 1px;
-      font-size: 12px;
+      font-size: 13px;
       line-height: 1;
     }
 
@@ -161,8 +162,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       animation: floatSlow 3.2s ease-in-out infinite;
     }
 
-    /* 難度與互動卡片 */
+    /* 高對比按鈕與卡片樣式（兼顧 Light / Dark 主題） */
+    .hc-surface {
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
     .tier-card, .option-card {
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.10);
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   box-shadow 0.2s ease,
                   border-color 0.2s ease,
@@ -171,7 +177,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .tier-card:hover {
       transform: translateY(-4px) scale(1.015);
-      box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.22);
+      border-color: var(--primary);
+      box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.28), 0 0 0 2px var(--primary);
     }
 
     .tier-card:active {
@@ -180,15 +187,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .option-card:hover {
       transform: translateY(-2px);
+      border-color: var(--primary);
     }
 
     .option-card.is-active {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary);
+      box-shadow: 0 0 0 3px var(--primary), 0 6px 16px -6px rgba(0, 0, 0, 0.2);
       background-color: var(--secondary);
     }
 
     .match-card {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
                   box-shadow 0.18s ease,
                   border-color 0.18s ease,
@@ -198,50 +207,55 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .match-card:hover:not(.is-matched) {
       transform: translateY(-2px);
+      border-color: var(--primary);
     }
 
     .match-card.is-selected {
       transform: scale(1.03);
-      box-shadow: 0 0 0 3px var(--primary);
+      box-shadow: 0 0 0 3.5px var(--primary), 0 8px 20px -6px rgba(0, 0, 0, 0.25);
       border-color: var(--primary);
     }
 
     .match-card.is-hover-target {
       transform: scale(1.045);
-      box-shadow: 0 0 0 3px var(--accent);
+      box-shadow: 0 0 0 3.5px var(--accent), 0 8px 20px -6px rgba(0, 0, 0, 0.25);
       border-color: var(--accent);
     }
 
     .match-card.is-matched {
-      opacity: 0.94;
+      opacity: 0.96;
       border-color: var(--success);
+      box-shadow: 0 0 0 2px var(--success);
     }
 
     .match-card.is-wrong {
       animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
       border-color: var(--error);
-      box-shadow: 0 0 0 3px var(--error);
+      box-shadow: 0 0 0 3.5px var(--error);
     }
 
-    /* 連接點 */
+    /* 高對比連接點 */
     .anchor-dot {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 9999px;
-      border: 3px solid var(--border);
+      border: 3.5px solid var(--foreground);
+      opacity: 0.65;
       background: var(--card);
-      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       flex-shrink: 0;
     }
 
     .match-card.is-selected .anchor-dot,
     .match-card.is-hover-target .anchor-dot {
       transform: scale(1.25);
+      opacity: 1;
       border-color: var(--primary);
       background: var(--primary);
     }
 
     .match-card.is-matched .anchor-dot {
+      opacity: 1;
       border-color: var(--success);
       background: var(--success);
     }
@@ -267,12 +281,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .poke-img {
       image-rendering: auto;
-      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.2));
       pointer-events: none;
     }
 
     .char-glyph-xl {
-      font-size: clamp(2.4rem, 7vw, 3.6rem);
+      font-size: clamp(2.5rem, 7.5vw, 3.8rem);
       font-weight: 900;
       line-height: 1.1;
       letter-spacing: 0.04em;
@@ -307,9 +321,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 主頁面容器（首頁快速開玩 / 自訂設定 / 成績單） -->
   <div id="app-container" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
     <!-- 頂部標題與常駐工具列 -->
-    <header id="app-header" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+    <header id="app-header" class="hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center shrink-0" aria-hidden="true">
+        <div class="w-12 h-12 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] flex items-center justify-center shrink-0" aria-hidden="true">
           <svg viewBox="0 0 40 40" class="w-8 h-8">
             <circle cx="20" cy="20" r="17" fill="#ef4444" stroke="#1f2937" stroke-width="2.5"/>
             <path d="M3 20 A17 17 0 0 0 37 20 Z" fill="#ffffff" stroke="#1f2937" stroke-width="2.5"/>
@@ -319,35 +333,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">寶可夢國字連連看 <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] align-middle ml-1">初代 151</span></h1>
-          <p class="text-xs text-[var(--muted-foreground)] truncate">收錄 #001 妙蛙種子～#151 夢幻・選好難度立刻全螢幕開玩！</p>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight truncate">寶可夢國字連連看 <span class="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] align-middle ml-1">初代 151</span></h1>
+          <p class="text-sm text-[var(--foreground)]/80 font-semibold truncate">選好難度立刻全螢幕開玩！</p>
         </div>
       </div>
 
-      <!-- 工具按鈕群 -->
+      <!-- 大圖示高對比工具按鈕群 -->
       <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-sm font-bold" title="累積星星數">
-          <span aria-hidden="true">⭐</span>
+        <div class="min-h-[48px] flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] text-base font-black" title="累積星星數">
+          <span class="text-xl leading-none" aria-hidden="true">⭐</span>
           <span id="star-count" class="tabular-nums">0</span>
         </div>
 
         <button id="btn-toggle-zhuyin" type="button"
-          class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+          class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-extrabold transition cursor-pointer flex items-center gap-2 shadow-xs">
+          <span class="text-lg font-black leading-none">ㄅ</span>
           <span>注音</span>
-          <span id="zhuyin-state" class="px-1.5 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs">開</span>
+          <span id="zhuyin-state" class="px-2 py-0.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-black">開</span>
         </button>
 
         <button id="btn-toggle-sound" type="button"
-          class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
-          <span id="sound-icon" aria-hidden="true">🔊</span>
+          class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-extrabold transition cursor-pointer flex items-center gap-2 shadow-xs">
+          <span id="sound-icon" class="text-xl leading-none" aria-hidden="true">🔊</span>
           <span id="sound-state" class="hidden sm:inline">聲音開</span>
         </button>
 
         <button id="btn-open-dex" type="button"
-          class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
-          <span aria-hidden="true">📖</span>
-          <span>151圖鑑</span>
-          <span id="caught-badge" class="px-1.5 py-0.5 rounded-md bg-black/20 text-xs tabular-nums">0/151</span>
+          class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 shadow-sm">
+          <span class="text-xl leading-none" aria-hidden="true">📖</span>
+          <span>圖鑑</span>
+          <span id="caught-badge" class="px-2 py-0.5 rounded-lg bg-black/25 text-xs sm:text-sm font-black tabular-nums">0/151</span>
         </button>
       </div>
     </header>
@@ -355,16 +370,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <!-- =================================================================== -->
     <!-- 畫面零（預設首頁）：直接開始遊玩（四大寶可夢難度）＋ 進階自訂入口           -->
     <!-- =================================================================== -->
-    <section id="view-home" aria-label="直接開始遊玩" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-      <div class="text-center space-y-2">
-        <h2 class="text-xl sm:text-2xl font-black tracking-tight">選擇挑戰難度，馬上全螢幕開玩！</h2>
-        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">點擊下方任一寶可夢等級立即進入挑戰，答題結束依分數頒發 🔴精靈球 → 🔵超級球 → 🟡高級球 → 🟣大師球</p>
+    <section id="view-home" aria-label="直接開始遊玩" class="hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 sm:p-6 space-y-5">
+      <div class="text-center space-y-2.5">
+        <h2 class="text-2xl sm:text-3xl font-black tracking-tight">選擇挑戰難度，馬上全螢幕開玩！</h2>
+        <p class="text-sm sm:text-base font-semibold text-[var(--foreground)]/80">點擊寶可夢等級立即進入挑戰，答題結束頒發 🔴精靈球 → 🔵超級球 → 🟡高級球 → 🟣大師球</p>
         <div class="pt-1 flex justify-center">
           <button id="btn-toggle-preview" type="button"
-            class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer">
-            <span>🃏 考前閃卡預習</span>
-            <span id="preview-toggle-badge" class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs">開</span>
-            <span class="text-xs font-semibold text-[var(--muted-foreground)]">預習聽發音 ➔ 考試關語音鈕</span>
+            class="min-h-[50px] inline-flex flex-wrap items-center justify-center gap-2.5 px-5 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer shadow-xs">
+            <span class="text-2xl leading-none">🃏</span>
+            <span>考前閃卡預習</span>
+            <span id="preview-toggle-badge" class="px-2.5 py-0.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">開</span>
+            <span class="text-sm font-bold text-[var(--foreground)]/75">預習聽發音 ➔ 考試關語音鈕</span>
           </button>
         </div>
       </div>
@@ -373,13 +389,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div id="quick-tier-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
       <!-- 分隔線 + 保留原本的客製化設定入口 -->
-      <div class="pt-4 border-t border-[var(--card-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="text-xs sm:text-sm text-[var(--muted-foreground)] text-center sm:text-left">
-          想自己調整連線數量（1對1～4對4）、自訂題數或自由練習模式？
+      <div class="pt-4 border-t-2 border-[var(--card-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-sm sm:text-base font-bold text-[var(--foreground)]/80 text-center sm:text-left">
+          想自訂連線數量（1對1～4對4）、題數或自由練習？
         </div>
         <button id="btn-open-custom" type="button"
-          class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 flex items-center gap-1.5">
-          <span>⚙️</span>
+          class="min-h-[50px] px-5 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer shrink-0 flex items-center gap-2 shadow-xs">
+          <span class="text-2xl leading-none">⚙️</span>
           <span>進階自訂設定</span>
         </button>
       </div>
@@ -570,45 +586,48 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- 操作按鈕群 -->
-      <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2.5 pt-1">
-        <div class="flex flex-wrap items-center justify-center gap-2">
+      <!-- 操作按鈕群（大按鈕＋大圖示＋清晰文字） -->
+      <div class="flex flex-wrap items-center justify-center sm:justify-between gap-3 pt-1">
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
           <button id="btn-retry-wrong" type="button"
-            class="hidden px-4 py-2.5 rounded-xl bg-[var(--error)] text-white hover:opacity-90 text-sm font-extrabold transition cursor-pointer shadow-sm flex items-center gap-1.5">
-            <span>🔁</span>
+            class="hidden min-h-[52px] px-5 py-3 rounded-2xl border-2 border-[var(--error)] bg-[var(--error)] text-white hover:opacity-90 text-base font-black transition cursor-pointer shadow-md flex items-center gap-2">
+            <span class="text-xl leading-none">🔁</span>
             <span id="btn-retry-wrong-label">錯誤重考（0 隻）</span>
           </button>
           <button id="btn-play-again" type="button"
-            class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm font-extrabold transition cursor-pointer shadow-sm">
-            🚀 再挑戰一次
+            class="min-h-[52px] px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base font-black transition cursor-pointer shadow-md flex items-center gap-2">
+            <span class="text-xl leading-none">🚀</span>
+            <span>再挑戰一次</span>
           </button>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
           <button id="btn-result-home" type="button"
-            class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-sm font-bold transition cursor-pointer">
-            🏠 回首頁選難度
+            class="min-h-[52px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 shadow-xs">
+            <span class="text-xl leading-none">🏠</span>
+            <span>回首頁</span>
           </button>
           <button id="btn-result-setup" type="button"
-            class="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:opacity-90 text-xs sm:text-sm font-bold transition cursor-pointer">
-            ⚙️ 自訂
+            class="min-h-[52px] px-4 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-1.5 shadow-xs">
+            <span class="text-xl leading-none">⚙️</span>
+            <span>自訂</span>
           </button>
         </div>
       </div>
 
       <!-- 答錯複習字卡區 -->
-      <div id="wrong-review-section" class="hidden pt-4 border-t border-[var(--card-border)] space-y-3">
+      <div id="wrong-review-section" class="hidden pt-4 border-t-2 border-[var(--card-border)] space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold">📝 答錯寶可夢複習字卡</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">點擊卡片可反覆聽發音、記住國字，準備好就可以按上方「錯誤重考」！</p>
+            <h2 class="text-lg font-black">📝 答錯寶可夢複習字卡</h2>
+            <p class="text-sm font-semibold text-[var(--foreground)]/80">點擊卡片可反覆聽發音、記住國字，準備好就可以按上方「錯誤重考」！</p>
           </div>
-          <span id="wrong-count-pill" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold">共 0 隻</span>
+          <span id="wrong-count-pill" class="px-3 py-1 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-sm font-black">共 0 隻</span>
         </div>
         <div id="wrong-review-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </div>
 
       <!-- 滿分零錯題賀卡 -->
-      <div id="perfect-banner" class="hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 text-center text-sm font-bold text-[var(--success)]">
+      <div id="perfect-banner" class="hidden rounded-2xl border-2 border-[var(--success)] bg-[var(--background)] p-4 text-center text-base font-black text-[var(--success)]">
         🌟 零失誤完美通關！沒有任何答錯的寶可夢，太佩服你了！
       </div>
     </section>
@@ -618,33 +637,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 畫面一之五：考前全螢幕閃卡預習（開注音、聽發音、記國字長相）                 -->
   <!-- ===================================================================== -->
   <section id="view-preview" aria-label="考前閃卡預習" class="hidden flex flex-col justify-between px-4 sm:px-8 py-4 sm:py-6">
-    <!-- 頂部極簡進度與跳過鈕 -->
+    <!-- 頂部高對比大圖示進度與跳過鈕 -->
     <div class="max-w-3xl w-full mx-auto flex items-center gap-3 shrink-0">
       <button id="btn-preview-exit" type="button" title="離開預習" aria-label="離開預習"
-        class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-85 flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shadow-xs shrink-0">
+        class="w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex items-center justify-center text-lg font-black text-[var(--foreground)] transition cursor-pointer shadow-sm shrink-0">
         ✕
       </button>
-      <div class="flex-1 flex items-center gap-2.5 min-w-0">
-        <span class="px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold shrink-0">🃏 考前預習</span>
-        <div class="flex-1 h-3 rounded-full bg-[var(--card)]/90 overflow-hidden border border-[var(--border)]">
+      <div class="flex-1 flex items-center gap-3 min-w-0">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shrink-0 shadow-xs">🃏 預習</span>
+        <div class="flex-1 h-4 rounded-full bg-[var(--card)] overflow-hidden border-2 border-[var(--border)] shadow-inner">
           <div id="preview-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
         </div>
-        <span id="preview-counter" class="text-xs sm:text-sm font-black tabular-nums shrink-0">1 / 10</span>
+        <span id="preview-counter" class="text-sm sm:text-base font-black tabular-nums shrink-0">1 / 10</span>
       </div>
       <button id="btn-preview-skip" type="button"
-        class="px-3.5 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 shadow-xs">
-        ⏭️ 跳過直接考
+        class="min-h-[48px] px-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer shrink-0 shadow-sm flex items-center gap-1.5">
+        <span class="text-xl leading-none">⏭️</span>
+        <span>跳過</span>
       </button>
     </div>
 
     <!-- 中央大閃卡舞台 -->
     <div class="max-w-xl w-full mx-auto flex-1 flex flex-col items-center justify-center py-4">
       <div id="preview-card" role="button" tabindex="0" title="點擊聽發音"
-        class="w-full rounded-3xl border-2 border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 shadow-lg flex flex-col items-center gap-5 cursor-pointer transition hover:scale-[1.01]">
-        <div class="w-full flex items-center justify-between text-xs font-bold">
-          <span id="preview-code" class="font-mono text-[var(--muted-foreground)] text-sm">#025</span>
-          <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-[var(--primary)]">
-            🔊 預習先聽發音・考試會隱藏語音鈕喔！
+        class="hc-surface w-full rounded-3xl border-2 border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 flex flex-col items-center gap-5 cursor-pointer transition hover:border-[var(--primary)] hover:scale-[1.01]">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
+          <span id="preview-code" class="font-mono font-black text-[var(--foreground)]/75 text-base">#025</span>
+          <span class="px-3 py-1 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-xs sm:text-sm font-extrabold text-[var(--primary)]">
+            🔊 預習聽發音・考試隱藏語音鈕
           </span>
         </div>
 
@@ -655,21 +675,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div id="preview-word" class="flex items-center justify-center flex-wrap py-1"></div>
 
         <button id="btn-preview-speak" type="button"
-          class="px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:opacity-85 text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center gap-1.5">
-          <span>🔊</span>
-          <span>再聽一次發音</span>
+          class="min-h-[50px] px-6 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base font-black transition cursor-pointer flex items-center gap-2 shadow-xs">
+          <span class="text-2xl leading-none">🔊</span>
+          <span>再聽一次</span>
         </button>
       </div>
     </div>
 
-    <!-- 底部上下張與開始考試鈕 -->
+    <!-- 底部大按鈕上下張與開始考試鈕 -->
     <div class="max-w-xl w-full mx-auto flex items-center justify-between gap-3 shrink-0 pb-1">
       <button id="btn-preview-prev" type="button"
-        class="px-5 py-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-extrabold transition cursor-pointer">
-        ⬅️ 上一張
+        class="min-h-[54px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed text-base font-black transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+        <span class="text-xl leading-none">⬅️</span>
+        <span>上一張</span>
       </button>
       <button id="btn-preview-next" type="button"
-        class="flex-1 px-6 py-3.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base font-black transition cursor-pointer shadow-md">
+        class="min-h-[54px] flex-1 px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black transition cursor-pointer shadow-md">
         下一張 ➡️
       </button>
     </div>
@@ -679,50 +700,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 畫面二：真・全螢幕沈浸式答題舞台（100vw × 100dvh 零雜訊覆蓋層）            -->
   <!-- ===================================================================== -->
   <main id="view-game" class="hidden flex flex-col justify-between px-3 sm:px-8 py-3 sm:py-5">
-    <!-- 懸浮極簡頂部 HUD（無框線、無設定選單） -->
+    <!-- 懸浮高對比大圖示頂部 HUD -->
     <div class="max-w-4xl w-full mx-auto flex items-center gap-3 shrink-0">
       <!-- 左：離開 + 難度徽章 -->
       <div class="flex items-center gap-2 shrink-0">
         <button id="btn-back-setup" type="button" title="離開答題" aria-label="離開答題"
-          class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-85 flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shadow-xs">
+          class="w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex items-center justify-center text-lg font-black text-[var(--foreground)] transition cursor-pointer shadow-sm">
           ✕
         </button>
-        <span id="game-tier-badge" class="hidden sm:inline-flex items-center gap-1 px-3 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 text-xs font-extrabold shadow-xs"></span>
+        <span id="game-tier-badge" class="hidden sm:inline-flex items-center gap-1 px-3.5 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] text-sm font-black shadow-sm"></span>
       </div>
 
       <!-- 中：挑戰寬進度條 或 自由練習題號 -->
       <div class="flex-1 min-w-0 flex items-center gap-3">
         <div id="challenge-progress-wrap" class="hidden flex-1 flex items-center gap-2.5 min-w-0">
-          <span id="challenge-mode-tag" class="hidden px-2.5 py-1 rounded-full bg-[var(--error)] text-white text-xs font-extrabold shrink-0">重考</span>
-          <div class="flex-1 h-3.5 rounded-full bg-[var(--card)]/90 overflow-hidden border border-[var(--border)] shadow-inner">
+          <span id="challenge-mode-tag" class="hidden px-2.5 py-1 rounded-xl bg-[var(--error)] text-white text-xs sm:text-sm font-black shrink-0">重考</span>
+          <div class="flex-1 h-4 rounded-full bg-[var(--card)] overflow-hidden border-2 border-[var(--border)] shadow-inner">
             <div id="challenge-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
           </div>
-          <span id="challenge-counter" class="text-xs sm:text-sm font-black tabular-nums shrink-0">1 / 10</span>
+          <span id="challenge-counter" class="text-sm sm:text-base font-black tabular-nums shrink-0">1 / 10</span>
         </div>
 
         <div id="free-hud-wrap" class="flex-1 flex items-center justify-center gap-2 min-w-0">
-          <span id="round-badge" class="text-sm font-black tabular-nums">第 1 題</span>
-          <span class="text-[var(--muted-foreground)]">·</span>
-          <span id="rule-pill" class="text-xs sm:text-sm font-bold text-[var(--primary)] truncate">本題皆為 3 個字</span>
+          <span id="round-badge" class="text-sm sm:text-base font-black tabular-nums">第 1 題</span>
+          <span class="text-[var(--foreground)]/50">·</span>
+          <span id="rule-pill" class="text-sm sm:text-base font-extrabold text-[var(--primary)] truncate">本題皆為 3 個字</span>
         </div>
       </div>
 
-      <!-- 右：極簡圖示控制（注音／聲音／全螢幕／星星） -->
-      <div class="flex items-center gap-1.5 shrink-0">
+      <!-- 右：大圖示控制（注音／聲音／全螢幕／星星） -->
+      <div class="flex items-center gap-2 shrink-0">
         <button id="btn-game-zhuyin" type="button" title="切換注音" aria-label="切換注音"
-          class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer shadow-xs">
+          class="w-12 h-12 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center text-base font-black transition cursor-pointer shadow-sm">
           注
         </button>
         <button id="btn-game-sound" type="button" title="切換聲音" aria-label="切換聲音"
-          class="w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-90 flex items-center justify-center text-base transition cursor-pointer shadow-xs">
+          class="w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex items-center justify-center text-xl transition cursor-pointer shadow-sm">
           🔊
         </button>
         <button id="btn-game-fullscreen" type="button" title="切換瀏覽器全螢幕" aria-label="切換瀏覽器全螢幕"
-          class="hidden sm:flex w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--card)]/90 hover:opacity-90 items-center justify-center text-sm font-bold transition cursor-pointer shadow-xs">
+          class="hidden sm:flex w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] items-center justify-center text-lg font-black transition cursor-pointer shadow-sm">
           ⛶
         </button>
-        <div class="hidden md:flex items-center gap-1 px-3 h-10 rounded-full bg-[var(--card)]/90 border border-[var(--border)] text-xs font-black tabular-nums shadow-xs" title="累積星星">
-          <span>⭐</span>
+        <div class="hidden md:flex items-center gap-1.5 px-3.5 h-12 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] text-sm font-black tabular-nums shadow-sm" title="累積星星">
+          <span class="text-lg leading-none">⭐</span>
           <span id="game-star-count">0</span>
         </div>
       </div>
@@ -738,30 +759,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 
     <!-- 底部預留高度的懸浮過關鼓勵條（不擠壓配對卡片位置） -->
-    <div class="max-w-4xl w-full mx-auto min-h-[84px] flex items-end justify-center shrink-0 pb-1">
-      <div id="round-clear-bar" class="hidden w-full rounded-2xl bg-[var(--card)]/95 border border-[var(--border)] p-3.5 sm:p-4 shadow-lg space-y-2.5 animate-pop">
+    <div class="max-w-4xl w-full mx-auto min-h-[92px] flex items-end justify-center shrink-0 pb-1">
+      <div id="round-clear-bar" class="hidden w-full rounded-2xl bg-[var(--card)] border-2 border-[var(--success)] p-4 shadow-lg space-y-2.5 animate-pop">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <span class="text-2xl sm:text-3xl" aria-hidden="true">🎉</span>
+            <span class="text-3xl" aria-hidden="true">🎉</span>
             <div>
-              <div id="clear-title" class="text-sm sm:text-base font-black">太棒了！全部連對了！</div>
-              <div id="clear-subtitle" class="text-xs text-[var(--muted-foreground)]"></div>
+              <div id="clear-title" class="text-base sm:text-lg font-black">太棒了！全部連對了！</div>
+              <div id="clear-subtitle" class="text-sm font-semibold text-[var(--foreground)]/80"></div>
             </div>
           </div>
           <div class="flex items-center gap-2">
             <button id="btn-pause-auto" type="button"
-              class="hidden px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs font-bold transition cursor-pointer">
-              ⏸️ 暫停
+              class="hidden min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm font-black transition cursor-pointer flex items-center gap-1.5">
+              <span class="text-lg leading-none">⏸️</span>
+              <span>暫停</span>
             </button>
             <button id="btn-next-round" type="button"
-              class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer shadow-sm">
+              class="min-h-[48px] px-5 py-2.5 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base font-black transition cursor-pointer shadow-sm">
               下一題 ➡️
             </button>
           </div>
         </div>
         <div id="auto-countdown-wrap" class="hidden space-y-1">
-          <div class="text-xs font-bold text-[var(--muted-foreground)]" id="auto-countdown-text">2 秒後自動跳下一題...</div>
-          <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+          <div class="text-sm font-bold text-[var(--foreground)]/80" id="auto-countdown-text">2 秒後自動跳下一題...</div>
+          <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
             <div id="auto-countdown-fill" class="h-full bg-[var(--primary)]" style="width: 100%"></div>
           </div>
         </div>
@@ -1439,7 +1461,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function setZhuyin(enabled) {
       state.showZhuyin = Boolean(enabled);
       els.zhuyinState.textContent = state.showZhuyin ? '開' : '關';
-      els.btnGameZhuyin.className = `w-10 h-10 rounded-full border border-[var(--border)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer shadow-xs ${state.showZhuyin ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)]/90 text-[var(--muted-foreground)]'}`;
+      els.btnGameZhuyin.className = `w-12 h-12 rounded-2xl border-2 hover:opacity-90 flex items-center justify-center text-base font-black transition cursor-pointer shadow-sm ${state.showZhuyin ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]/65'}`;
       if (state.screen === 'game') {
         renderBoard();
         requestAnimationFrame(drawAllLines);
@@ -1588,16 +1610,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             class="tier-card group text-left p-4 sm:p-5 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
             style="background-image: ${tier.cardBg};">
             <div class="space-y-2 min-w-0 flex-1 z-10">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wide" style="${tier.badgeStyle}">${tier.stars}</span>
-                <span class="text-xs font-bold text-[var(--muted-foreground)]">${tier.subtitle}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black tracking-wide" style="${tier.badgeStyle}">${tier.stars}</span>
+                <span class="text-sm font-extrabold text-[var(--foreground)]/80">${tier.subtitle}</span>
               </div>
-              <div class="text-xl sm:text-2xl font-black tracking-tight">${tier.name}</div>
-              <div class="text-xs font-extrabold text-[var(--primary)]">${tier.spec}</div>
-              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tier.desc}</p>
-              <div class="pt-1">
-                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black group-hover:bg-[var(--primary)] group-hover:text-[var(--primary-foreground)] transition">
-                  ▶ 直接開玩
+              <div class="text-2xl font-black tracking-tight">${tier.name}</div>
+              <div class="text-sm font-black text-[var(--primary)]">${tier.spec}</div>
+              <p class="text-sm font-semibold text-[var(--foreground)]/80 leading-relaxed">${tier.desc}</p>
+              <div class="pt-1.5">
+                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--card)] border-2 border-[var(--border)] text-sm font-black group-hover:bg-[var(--primary)] group-hover:text-[var(--primary-foreground)] group-hover:border-[var(--primary)] transition shadow-xs">
+                  <span class="text-base leading-none">▶</span>
+                  <span>直接開玩</span>
                 </span>
               </div>
             </div>
@@ -2327,14 +2350,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function drawAllLines() {
       const parts = [];
+      const bgHalo = getComputedStyle(document.documentElement).getPropertyValue('--background').trim() || '#ffffff';
       state.matches.forEach((info, leftId) => {
         const p1 = getAnchorCenter('left', leftId);
         const p2 = getAnchorCenter('right', info.rightId);
         if (!p1 || !p2) return;
         const d = makeCurvePath(p1, p2);
-        parts.push(`<path d="${d}" stroke="${info.color}" stroke-width="5" class="connection-line" opacity="0.92"/>`);
-        parts.push(`<circle cx="${p1.x}" cy="${p1.y}" r="5.5" fill="${info.color}"/>`);
-        parts.push(`<circle cx="${p2.x}" cy="${p2.y}" r="5.5" fill="${info.color}"/>`);
+        parts.push(`<path d="${d}" stroke="${bgHalo}" stroke-width="10" class="connection-line" opacity="0.75"/>`);
+        parts.push(`<path d="${d}" stroke="${info.color}" stroke-width="6" class="connection-line" opacity="1"/>`);
+        parts.push(`<circle cx="${p1.x}" cy="${p1.y}" r="6.5" fill="${info.color}" stroke="${bgHalo}" stroke-width="2"/>`);
+        parts.push(`<circle cx="${p2.x}" cy="${p2.y}" r="6.5" fill="${info.color}" stroke="${bgHalo}" stroke-width="2"/>`);
       });
 
       if (state.isDragging && state.dragStartSide && state.dragStartId) {
@@ -2347,7 +2372,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           }
           const d = makeCurvePath(startPt, endPt);
           const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#3b82f6';
-          parts.push(`<path d="${d}" stroke="${primaryColor}" stroke-width="4.5" class="drag-line"/>`);
+          parts.push(`<path d="${d}" stroke="${bgHalo}" stroke-width="9" class="connection-line" opacity="0.7"/>`);
+          parts.push(`<path d="${d}" stroke="${primaryColor}" stroke-width="5.5" class="drag-line"/>`);
         }
       }
 
