@@ -247,9 +247,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 慶祝彩帶畫布 -->
   <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
 
-  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
-    <!-- 頂部標題與常駐工具列 -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+  <div id="app-container" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 transition-all duration-300">
+    <!-- 頂部標題與常駐工具列（進入答題後自動隱藏以提升沈浸感） -->
+    <header id="app-header" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-11 h-11 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex items-center justify-center shrink-0" aria-hidden="true">
           <svg viewBox="0 0 40 40" class="w-8 h-8">
@@ -431,51 +431,57 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </section>
 
     <!-- =================================================================== -->
-    <!-- 畫面二：專注答題主舞台（無雜訊干擾，附自動跳題倒數）                      -->
+    <!-- 畫面二：全專注沈浸式答題舞台（隱藏主選單，僅保留極簡進度與音效列）         -->
     <!-- =================================================================== -->
-    <main id="view-game" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-6 shadow-sm space-y-4 relative overflow-hidden">
-      <!-- 頂部設定摘要與返回設定鈕 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-back-setup" type="button"
-            class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs font-extrabold transition cursor-pointer">
-            ⚙️ 重新設定
-          </button>
-          <span id="round-badge" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold tabular-nums">第 1 題</span>
-          <span id="rule-pill" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">本題皆為 3 個字</span>
-          <span id="progress-text" class="text-xs sm:text-sm font-semibold text-[var(--muted-foreground)]">已配對 0 / 1</span>
+    <main id="view-game" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col justify-between min-h-[calc(100vh-3rem)] space-y-4 relative overflow-hidden">
+      <!-- 極簡單行沈浸式 HUD -->
+      <div class="flex items-center gap-3 pb-3 border-b border-[var(--card-border)]">
+        <!-- 左：極簡離開按鈕 -->
+        <button id="btn-back-setup" type="button" title="結束並返回設定" aria-label="結束並返回設定"
+          class="w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:opacity-85 flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer shrink-0">
+          ✕
+        </button>
+
+        <!-- 中：題數挑戰進度條 或 自由練習極簡題號 -->
+        <div class="flex-1 min-w-0 flex items-center gap-3">
+          <div id="challenge-progress-wrap" class="hidden flex-1 flex items-center gap-2.5 min-w-0">
+            <span id="challenge-mode-tag" class="hidden px-2 py-0.5 rounded-md bg-[var(--error)] text-white text-xs font-extrabold shrink-0">重考</span>
+            <div class="flex-1 h-3 rounded-full bg-[var(--secondary)] overflow-hidden border border-[var(--border)]">
+              <div id="challenge-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+            <span id="challenge-counter" class="text-xs sm:text-sm font-black tabular-nums text-[var(--muted-foreground)] shrink-0">1 / 10</span>
+          </div>
+
+          <div id="free-hud-wrap" class="flex-1 flex items-center justify-center gap-2 min-w-0">
+            <span id="round-badge" class="text-xs sm:text-sm font-black tabular-nums">第 1 題</span>
+            <span class="text-[var(--muted-foreground)]">·</span>
+            <span id="rule-pill" class="text-xs sm:text-sm font-bold text-[var(--primary)] truncate">本題皆為 3 個字</span>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-new-round" type="button"
-            class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs font-bold transition cursor-pointer">
-            🔄 換一題
+
+        <!-- 右：極簡圖示控制（注音／聲音／星星） -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-game-zhuyin" type="button" title="切換注音" aria-label="切換注音"
+            class="w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer">
+            注
           </button>
+          <button id="btn-game-sound" type="button" title="切換聲音" aria-label="切換聲音"
+            class="w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 flex items-center justify-center text-sm transition cursor-pointer">
+            🔊
+          </button>
+          <div class="hidden sm:flex items-center gap-1 px-2.5 h-9 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-black tabular-nums" title="累積星星">
+            <span>⭐</span>
+            <span id="game-star-count">0</span>
+          </div>
         </div>
       </div>
 
-      <!-- 題數挑戰進度條 -->
-      <div id="challenge-progress-wrap" class="hidden space-y-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-          <div class="flex items-center gap-2">
-            <span id="challenge-mode-tag" class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">🏆 題數挑戰中</span>
-            <span id="challenge-counter" class="tabular-nums">第 1 / 10 題</span>
-          </div>
-          <div class="flex items-center gap-3 text-[var(--muted-foreground)] tabular-nums">
-            <span id="challenge-live-accuracy">一次連對：0 / 0</span>
-            <span id="challenge-live-mistakes">失誤：0</span>
-          </div>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden border border-[var(--border)]">
-          <div id="challenge-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- 連連看配對區 -->
-      <div id="game-stage" class="relative py-2">
+      <!-- 連連看配對區（置中放大，主角就是寶可夢與國字） -->
+      <div id="game-stage" class="relative flex-1 flex flex-col justify-center py-4 sm:py-6">
         <svg id="lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"></svg>
         <div class="grid grid-cols-2 gap-6 sm:gap-16 md:gap-24 items-center relative z-20">
-          <div id="left-column" class="flex flex-col gap-3 sm:gap-4 justify-center"></div>
-          <div id="right-column" class="flex flex-col gap-3 sm:gap-4 justify-center"></div>
+          <div id="left-column" class="flex flex-col gap-4 sm:gap-5 justify-center"></div>
+          <div id="right-column" class="flex flex-col gap-4 sm:gap-5 justify-center"></div>
         </div>
       </div>
 
@@ -1062,6 +1068,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 7. DOM 參照與畫面切換轉場
     // =========================================================================
     const els = {
+      appHeader: document.getElementById('app-header'),
+      appContainer: document.getElementById('app-container'),
       viewSetup: document.getElementById('view-setup'),
       viewGame: document.getElementById('view-game'),
       viewResult: document.getElementById('view-result'),
@@ -1085,12 +1093,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       challengeProgressWrap: document.getElementById('challenge-progress-wrap'),
       challengeModeTag: document.getElementById('challenge-mode-tag'),
       challengeCounter: document.getElementById('challenge-counter'),
-      challengeLiveAccuracy: document.getElementById('challenge-live-accuracy'),
-      challengeLiveMistakes: document.getElementById('challenge-live-mistakes'),
       challengeProgressBar: document.getElementById('challenge-progress-bar'),
+      freeHudWrap: document.getElementById('free-hud-wrap'),
       roundBadge: document.getElementById('round-badge'),
       rulePill: document.getElementById('rule-pill'),
-      progressText: document.getElementById('progress-text'),
+      btnGameZhuyin: document.getElementById('btn-game-zhuyin'),
+      btnGameSound: document.getElementById('btn-game-sound'),
+      gameStarCount: document.getElementById('game-star-count'),
       starCount: document.getElementById('star-count'),
       caughtBadge: document.getElementById('caught-badge'),
       leftColumn: document.getElementById('left-column'),
@@ -1105,7 +1114,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       autoCountdownWrap: document.getElementById('auto-countdown-wrap'),
       autoCountdownText: document.getElementById('auto-countdown-text'),
       autoCountdownFill: document.getElementById('auto-countdown-fill'),
-      btnNewRound: document.getElementById('btn-new-round'),
       resultBallSvg: document.getElementById('result-ball-svg'),
       resultRankBadge: document.getElementById('result-rank-badge'),
       resultModeBadge: document.getElementById('result-mode-badge'),
@@ -1139,6 +1147,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function showScreen(screenName, direction = 'right') {
       cancelAutoAdvance();
       state.screen = screenName;
+      // 答題中隱藏頂部大標題列，進入全專注沈浸模式
+      const isGame = screenName === 'game';
+      els.appHeader.classList.toggle('hidden', isGame);
+      els.appContainer.classList.toggle('py-2', isGame);
+      els.appContainer.classList.toggle('sm:py-4', isGame);
+
       const map = { setup: els.viewSetup, game: els.viewGame, result: els.viewResult };
       Object.entries(map).forEach(([name, el]) => {
         if (name === screenName) {
@@ -1294,7 +1308,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         state.challenge.active = false;
         state.challenge.finished = false;
         state.roundNumber = 1;
-        els.btnNewRound.classList.remove('hidden');
         showScreen('game', 'right');
         startNewRound(false);
       }
@@ -1322,7 +1335,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         startTime: Date.now()
       };
 
-      els.btnNewRound.classList.add('hidden');
       showScreen('game', 'right');
       startNewRound(false);
     }
@@ -1477,21 +1489,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (isCh) {
         const ch = state.challenge;
         els.challengeProgressWrap.classList.remove('hidden');
-        els.challengeModeTag.textContent = ch.isRetry ? '🔁 錯誤重考中' : '🏆 題數挑戰中';
-        els.challengeCounter.textContent = `第 ${ch.currentQuestion} / ${ch.totalQuestions} 題`;
-        els.challengeLiveAccuracy.textContent = `一次連對：${ch.perfectPairs} / ${ch.totalPairs}`;
-        els.challengeLiveMistakes.textContent = `失誤：${ch.mistakeCount}`;
+        els.freeHudWrap.classList.add('hidden');
+        els.challengeModeTag.classList.toggle('hidden', !ch.isRetry);
+        els.challengeCounter.textContent = `${ch.currentQuestion} / ${ch.totalQuestions}`;
         const pct = Math.round(((ch.currentQuestion - 1 + (state.roundCleared ? 1 : 0)) / ch.totalQuestions) * 100);
         els.challengeProgressBar.style.width = `${pct}%`;
-        els.roundBadge.textContent = `第 ${ch.currentQuestion} / ${ch.totalQuestions} 題`;
       } else {
         els.challengeProgressWrap.classList.add('hidden');
+        els.freeHudWrap.classList.remove('hidden');
         els.roundBadge.textContent = `第 ${state.roundNumber} 題`;
+        els.rulePill.textContent = state.roundRuleLabel;
       }
 
-      els.rulePill.textContent = state.roundRuleLabel;
-      els.progressText.textContent = `已配對 ${state.matches.size} / ${state.leftItems.length}`;
       els.starCount.textContent = String(state.stars);
+      els.gameStarCount.textContent = String(state.stars);
       els.caughtBadge.textContent = `${state.caughtIds.size}/151`;
     }
 
@@ -1501,11 +1512,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const isSelected = state.selectedSide === 'left' && state.selectedId === p.id;
         return `
           <div id="left-card-${p.id}" data-side="left" data-id="${p.id}"
-            class="match-card relative flex items-center justify-between gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''}"
+            class="match-card relative flex items-center justify-between gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''}"
             style="background-image: linear-gradient(135deg, ${p.bgTint}, transparent 72%);">
-            <span class="absolute top-1.5 left-2.5 text-xs font-mono font-bold text-[var(--muted-foreground)] opacity-75">${p.code}</span>
+            <span class="absolute top-1.5 left-2.5 text-xs font-mono font-bold text-[var(--muted-foreground)] opacity-70">${p.code}</span>
             <div class="flex items-center justify-center flex-1 py-1">
-              <img src="${p.img}" alt="寶可夢 ${p.code}" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain" draggable="false" />
+              <img src="${p.img}" alt="寶可夢 ${p.code}" class="poke-img w-24 h-24 sm:w-28 sm:h-28 object-contain" draggable="false" />
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${isMatched ? '<span class="text-base sm:text-lg" aria-label="配對成功">✅</span>' : ''}
@@ -1983,14 +1994,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       cancelAutoAdvance();
     });
 
-    els.btnNewRound.addEventListener('click', () => {
-      playSelectSound();
-      startNewRound(true);
-    });
-
-    els.btnToggleZhuyin.addEventListener('click', () => {
+    function toggleZhuyin() {
       state.showZhuyin = !state.showZhuyin;
       els.zhuyinState.textContent = state.showZhuyin ? '開' : '關';
+      els.btnGameZhuyin.className = `w-9 h-9 rounded-full border border-[var(--border)] hover:opacity-90 flex items-center justify-center text-xs font-black transition cursor-pointer ${state.showZhuyin ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--muted-foreground)]'}`;
       playSelectSound();
       if (state.screen === 'game') {
         renderBoard();
@@ -1999,14 +2006,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       els.wrongReviewGrid.querySelectorAll('button').forEach(b => {
         b.classList.toggle('hide-zhuyin', !state.showZhuyin);
       });
-    });
+    }
 
-    els.btnToggleSound.addEventListener('click', () => {
+    function toggleSound() {
       state.soundEnabled = !state.soundEnabled;
-      els.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+      const icon = state.soundEnabled ? '🔊' : '🔇';
+      els.soundIcon.textContent = icon;
+      els.btnGameSound.textContent = icon;
       els.soundState.textContent = state.soundEnabled ? '聲音開' : '靜音';
       if (state.soundEnabled) playSelectSound();
-    });
+    }
+
+    els.btnToggleZhuyin.addEventListener('click', toggleZhuyin);
+    els.btnGameZhuyin.addEventListener('click', toggleZhuyin);
+    els.btnToggleSound.addEventListener('click', toggleSound);
+    els.btnGameSound.addEventListener('click', toggleSound);
 
     els.btnOpenDex.addEventListener('click', () => {
       cancelAutoAdvance();
