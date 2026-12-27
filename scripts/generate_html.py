@@ -364,7 +364,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-xs sm:text-sm font-extrabold transition cursor-pointer">
             <span>🃏 考前閃卡預習</span>
             <span id="preview-toggle-badge" class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs">開</span>
-            <span class="text-xs font-semibold text-[var(--muted-foreground)]">預習開注音 ➔ 考試關注音</span>
+            <span class="text-xs font-semibold text-[var(--muted-foreground)]">預習聽發音 ➔ 考試關語音鈕</span>
           </button>
         </div>
       </div>
@@ -644,7 +644,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="w-full flex items-center justify-between text-xs font-bold">
           <span id="preview-code" class="font-mono text-[var(--muted-foreground)] text-sm">#025</span>
           <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-[var(--primary)]">
-            📖 預習開注音・考試會藏起來喔！
+            🔊 預習先聽發音・考試會隱藏語音鈕喔！
           </span>
         </div>
 
@@ -1188,11 +1188,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, 'triangle', i * 0.1, 0.16));
     };
 
+    // 確保瀏覽器中文語音與台灣標準注音完全一致（修正破音字，如「彈」讀 ㄉㄢˋ 飛彈的彈）
+    const SPEECH_OVERRIDE = {
+      '瓦斯彈': '瓦斯蛋',
+      '雙彈瓦斯': '雙蛋瓦斯',
+      '頑皮雷彈': '頑皮雷蛋',
+      '阿柏蛇': '阿伯蛇',
+      '阿柏怪': '阿伯怪'
+    };
+
     function speakText(text) {
       if (!state.soundEnabled || !('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
+        const spoken = SPEECH_OVERRIDE[text] || text;
+        const utter = new SpeechSynthesisUtterance(spoken);
         utter.lang = 'zh-TW';
         utter.rate = 0.9;
         utter.pitch = 1.08;
@@ -1517,8 +1527,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function beginExamFromPreview() {
-      // 進入考試：自動關閉注音（純國字挑戰！）
-      setZhuyin(false);
+      // 保留注音開啟，但考試中會自動隱藏選項語音按鈕
       state.challenge.startTime = Date.now();
       const enterArena = () => {
         showScreen('game', 'right');
@@ -1824,8 +1833,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return;
       }
 
-      // 跳過預習或錯誤重考：若預習模式開啟，考試自動關注音
-      if (state.previewEnabled) setZhuyin(false);
+      // 跳過預習或錯誤重考：直接進入考試（注音維持開啟，選項語音鈕自動隱藏）
       const enterArena = () => {
         showScreen('game', 'right');
         startNewRound(false);
@@ -2033,9 +2041,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>`;
       }).join('');
 
+      const isExamMode = (state.appMode === 'challenge' && state.challenge.active);
+
       els.rightColumn.innerHTML = state.rightItems.map(p => {
         const isMatched = Array.from(state.matches.values()).some(m => m.rightId === p.id);
         const isSelected = state.selectedSide === 'right' && state.selectedId === p.id;
+        const speakBtnHtml = isExamMode ? '' : `
+            <button type="button" data-speak="${p.name}" title="聽發音"
+              class="speak-btn w-9 h-9 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:opacity-85 flex items-center justify-center text-sm shrink-0 cursor-pointer"
+              aria-label="朗讀 ${p.name}">
+              🔊
+            </button>`;
         return `
           <div id="right-card-${p.id}" data-side="right" data-id="${p.id}"
             class="match-card relative flex items-center justify-between gap-1.5 sm:gap-3 p-3 sm:p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] cursor-pointer select-none min-h-[92px] sm:min-h-[118px] shadow-xs ${isMatched ? 'is-matched' : ''} ${isSelected ? 'is-selected' : ''} ${state.showZhuyin ? '' : 'hide-zhuyin'}">
@@ -2043,11 +2059,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="flex-1 flex items-center justify-center flex-wrap py-1">
               ${renderWordWithZhuyin(p)}
             </div>
-            <button type="button" data-speak="${p.name}" title="聽發音"
-              class="speak-btn w-9 h-9 rounded-full bg-[var(--secondary)] border border-[var(--border)] hover:opacity-85 flex items-center justify-center text-sm shrink-0 cursor-pointer"
-              aria-label="朗讀 ${p.name}">
-              🔊
-            </button>
+            ${speakBtnHtml}
           </div>`;
       }).join('');
 
@@ -2158,11 +2170,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function handleTapCard(side, id) {
+      const allowWordSpeak = !(state.appMode === 'challenge' && state.challenge.active);
       if (!state.selectedSide) {
         state.selectedSide = side;
         state.selectedId = id;
         playSelectSound();
-        if (side === 'right') {
+        if (side === 'right' && allowWordSpeak) {
           const p = POKEMON_BY_ID.get(id);
           if (p) speakText(p.name);
         }
@@ -2180,7 +2193,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (state.selectedSide === side) {
         state.selectedId = id;
         playSelectSound();
-        if (side === 'right') {
+        if (side === 'right' && allowWordSpeak) {
           const p = POKEMON_BY_ID.get(id);
           if (p) speakText(p.name);
         }
