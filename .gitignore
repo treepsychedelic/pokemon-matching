@@ -2,3 +2,4 @@ __pycache__/
 *.py[cod]
 .DS_Store
 data/pokemon_151_raw.json
+data/pokemon_johto_raw.json

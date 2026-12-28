@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_PATH = ROOT / "data" / "pokemon_151_full.json"
+DATA_PATH = ROOT / "data" / "pokemon_251_full.json"
 HTML_PATH = ROOT / "index.html"
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -10,8 +10,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>寶可夢國字連連看（初代 001–151 全收錄）</title>
-  <meta name="description" content="專為小朋友設計的初代 151 隻寶可夢國字連連看互動學習遊戲，提供綠毛蟲、大比鳥、噴火龍、超夢／夢幻四大難度一鍵全螢幕沈浸開玩，並保留完整進階自訂模式與四級精靈球計分。" />
+  <title>寶可夢國字連連看（關都＋城都 251 全收錄）</title>
+  <meta name="description" content="專為小朋友設計的寶可夢國字連連看互動學習遊戲，完整收錄關都地區 #001–#151 與城都地區（金銀版）#152–#251 共 251 隻，支援分區快速挑戰、考前閃卡預習與四級精靈球計分。" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     * {
@@ -333,8 +333,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight truncate">寶可夢國字連連看 <span class="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] align-middle ml-1">初代 151</span></h1>
-          <p class="text-sm text-[var(--foreground)]/80 font-semibold truncate">選好難度立刻全螢幕開玩！</p>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight truncate">寶可夢國字連連看 <span class="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] align-middle ml-1">關都・城都 251</span></h1>
+          <p class="text-sm text-[var(--foreground)]/80 font-semibold truncate">選好地區與難度，立刻全螢幕開玩！</p>
         </div>
       </div>
 
@@ -362,21 +362,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 shadow-sm">
           <span class="text-xl leading-none" aria-hidden="true">📖</span>
           <span>圖鑑</span>
-          <span id="caught-badge" class="px-2 py-0.5 rounded-lg bg-black/25 text-xs sm:text-sm font-black tabular-nums">0/151</span>
+          <span id="caught-badge" class="px-2 py-0.5 rounded-lg bg-black/25 text-xs sm:text-sm font-black tabular-nums">0/251</span>
         </button>
       </div>
     </header>
 
     <!-- =================================================================== -->
-    <!-- 畫面零（預設首頁）：直接開始遊玩（四大寶可夢難度）＋ 進階自訂入口           -->
+    <!-- 畫面零（預設首頁）：選擇地區 ＋ 直接開始遊玩（四大寶可夢難度）＋ 自訂入口     -->
     <!-- =================================================================== -->
     <section id="view-home" aria-label="直接開始遊玩" class="hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 sm:p-6 space-y-5">
-      <div class="text-center space-y-2.5">
-        <h2 class="text-2xl sm:text-3xl font-black tracking-tight">選擇挑戰難度，馬上全螢幕開玩！</h2>
-        <p class="text-sm sm:text-base font-semibold text-[var(--foreground)]/80">點擊寶可夢等級立即進入挑戰，答題結束頒發 🔴精靈球 → 🔵超級球 → 🟡高級球 → 🟣大師球</p>
-        <div class="pt-1 flex justify-center">
+      <div class="text-center space-y-3">
+        <h2 class="text-2xl sm:text-3xl font-black tracking-tight">選擇挑戰地區與難度，馬上開玩！</h2>
+
+        <!-- 地區選擇列（關都 / 城都 / 全部） -->
+        <div id="region-tabs" class="flex flex-wrap items-center justify-center gap-2.5 pt-1" role="tablist" aria-label="選擇寶可夢地區"></div>
+
+        <!-- 考前閃卡預習開關 -->
+        <div class="flex justify-center">
           <button id="btn-toggle-preview" type="button"
-            class="min-h-[50px] inline-flex flex-wrap items-center justify-center gap-2.5 px-5 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer shadow-xs">
+            class="min-h-[48px] inline-flex flex-wrap items-center justify-center gap-2.5 px-5 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer shadow-xs">
             <span class="text-2xl leading-none">🃏</span>
             <span>考前閃卡預習</span>
             <span id="preview-toggle-badge" class="px-2.5 py-0.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">開</span>
@@ -791,29 +795,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </main>
 
-  <!-- 初代 151 寶可夢圖鑑複習彈窗 -->
-  <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/50">
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-xl overflow-hidden animate-pop">
-      <div class="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+  <!-- 寶可夢國字圖鑑複習彈窗（關都＋城都 251） -->
+  <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/60">
+    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-xl overflow-hidden animate-pop">
+      <div class="p-4 border-b-2 border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold">📖 初代 151 寶可夢國字圖鑑</h2>
-          <p id="dex-summary" class="text-xs text-[var(--muted-foreground)]">點擊卡片可聽發音練習認字！已收服 0 / 151 隻</p>
+          <h2 class="text-xl font-black">📖 寶可夢國字圖鑑（關都＋城都）</h2>
+          <p id="dex-summary" class="text-sm font-semibold text-[var(--foreground)]/80">點擊卡片可聽發音練習認字！已收服 0 / 251 隻</p>
         </div>
         <button id="btn-close-dex" type="button"
-          class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] hover:opacity-90 text-sm font-bold cursor-pointer">
+          class="min-h-[44px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm font-black cursor-pointer">
           ✕ 關閉
         </button>
       </div>
 
-      <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center gap-2 bg-[var(--background)]">
-        <input id="dex-search" type="search" placeholder="搜尋編號或國字（例：025、龍、伊布）"
-          class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+      <!-- 圖鑑地區切換列 -->
+      <div id="dex-region-tabs" class="px-4 pt-3 pb-2 flex flex-wrap items-center gap-2 bg-[var(--background)]">
+        <button type="button" data-dex-region="all" class="dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">🌏 全部地區 (251)</button>
+        <button type="button" data-dex-region="kanto" class="dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌿 關都地區 (#001–#151)</button>
+        <button type="button" data-dex-region="johto" class="dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌙 城都地區 (#152–#251)</button>
+      </div>
+
+      <div class="px-4 py-2.5 border-b-2 border-[var(--card-border)] flex flex-wrap items-center gap-2 bg-[var(--background)]">
+        <input id="dex-search" type="search" placeholder="搜尋編號或國字（例：025、175、龍、伊布）"
+          class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card)] text-sm font-bold text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
         <div id="dex-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" data-dex-len="all" class="dex-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">全部 (151)</button>
-          <button type="button" data-dex-len="2" class="dex-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">2字 (27)</button>
-          <button type="button" data-dex-len="3" class="dex-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">3字 (101)</button>
-          <button type="button" data-dex-len="4" class="dex-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">4字 (21)</button>
-          <button type="button" data-dex-len="5" class="dex-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">5字 (2)</button>
+          <button type="button" data-dex-len="all" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">全部</button>
+          <button type="button" data-dex-len="2" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">2字</button>
+          <button type="button" data-dex-len="3" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">3字</button>
+          <button type="button" data-dex-len="4" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">4字</button>
+          <button type="button" data-dex-len="5" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">5字</button>
         </div>
       </div>
 
@@ -857,6 +868,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return {
         id: String(num),
         num,
+        region: num <= 151 ? 'kanto' : 'johto',
         code: '#' + String(num).padStart(3, '0'),
         name,
         len: name.length,
@@ -867,41 +879,53 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     });
 
     const POKEMON_BY_ID = new Map(POKEMON_LIST.map(p => [p.id, p]));
-    const POKEMON_BY_LEN = new Map();
-    for (const p of POKEMON_LIST) {
-      if (!POKEMON_BY_LEN.has(p.len)) POKEMON_BY_LEN.set(p.len, []);
-      POKEMON_BY_LEN.get(p.len).push(p);
-    }
 
-    const SIMILAR_GROUPS = [];
-    for (const len of [2, 3, 4]) {
-      const list = POKEMON_BY_LEN.get(len) || [];
-      const charMap = new Map();
-      for (const p of list) {
-        for (const ch of new Set(Array.from(p.name))) {
-          if (!charMap.has(ch)) charMap.set(ch, []);
-          charMap.get(ch).push(p);
+    const REGIONS = [
+      { id: 'kanto', icon: '🌿', name: '關都地區', shortName: '關都', count: 151, range: '#001–#151' },
+      { id: 'johto', icon: '🌙', name: '城都地區', shortName: '城都', count: 100, range: '#152–#251' },
+      { id: 'all', icon: '🌏', name: '全部地區', shortName: '全地區', count: 251, range: '#001–#251' }
+    ];
+
+    function buildRegionIndex(regionId) {
+      const pool = regionId === 'all' ? POKEMON_LIST : POKEMON_LIST.filter(p => p.region === regionId);
+      const byLen = new Map();
+      for (const p of pool) {
+        if (!byLen.has(p.len)) byLen.set(p.len, []);
+        byLen.get(p.len).push(p);
+      }
+      const similar = [];
+      for (const len of [2, 3, 4]) {
+        const list = byLen.get(len) || [];
+        const charMap = new Map();
+        for (const p of list) {
+          for (const ch of new Set(Array.from(p.name))) {
+            if (!charMap.has(ch)) charMap.set(ch, []);
+            charMap.get(ch).push(p);
+          }
+        }
+        for (const [ch, members] of charMap.entries()) {
+          if (members.length >= 2) similar.push({ len, sharedChar: ch, members });
         }
       }
-      for (const [ch, members] of charMap.entries()) {
-        if (members.length >= 2) SIMILAR_GROUPS.push({ len, sharedChar: ch, members });
-      }
+      return { pool, byLen, similar };
     }
 
+    const REGION_INDEX = {
+      kanto: buildRegionIndex('kanto'),
+      johto: buildRegionIndex('johto'),
+      all: buildRegionIndex('all')
+    };
+
     // =========================================================================
-    // 2. 四大寶可夢快速開玩難度（綠毛蟲 / 大比鳥 / 噴火龍 / 超夢・夢幻）
+    // 2. 各地區四大寶可夢快速開玩難度
     // =========================================================================
-    const QUICK_TIERS = [
+    const BASE_TIER_SPECS = [
       {
-        id: 'caterpie',
-        name: '綠毛蟲級',
-        subtitle: '新手森林冒險',
-        stars: '★☆☆☆',
-        pokemonIds: ['10'], // 綠毛蟲
         difficultyIndex: 1, // 1對2
         lengthModeId: 'mix',
         questionCount: 10,
         autoAdvanceMs: 2000,
+        stars: '★☆☆☆',
         badgeStyle: 'background:#16a34a;color:#ffffff;',
         cardBg: 'radial-gradient(circle at 85% 25%, rgba(34, 197, 94, 0.22), transparent 65%)',
         arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(34, 197, 94, 0.14), transparent 62%)',
@@ -909,15 +933,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         desc: '1 隻寶可夢二選一，適合初學認字的小朋友輕鬆上手！'
       },
       {
-        id: 'pidgeot',
-        name: '大比鳥級',
-        subtitle: '進階天空飛行',
-        stars: '★★☆☆',
-        pokemonIds: ['18'], // 大比鳥
         difficultyIndex: 2, // 1對3
         lengthModeId: 'same',
         questionCount: 10,
         autoAdvanceMs: 2000,
+        stars: '★★☆☆',
         badgeStyle: 'background:#0284c7;color:#ffffff;',
         cardBg: 'radial-gradient(circle at 85% 25%, rgba(14, 165, 233, 0.22), transparent 65%)',
         arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(14, 165, 233, 0.14), transparent 62%)',
@@ -925,15 +945,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         desc: '三個選項字數完全相同，不能用數的猜答案，穩紮穩打！'
       },
       {
-        id: 'charizard',
-        name: '噴火龍級',
-        subtitle: '烈焰雙倍挑戰',
-        stars: '★★★☆',
-        pokemonIds: ['6'], // 噴火龍
         difficultyIndex: 4, // 2對3
         lengthModeId: 'same',
         questionCount: 12,
         autoAdvanceMs: 2000,
+        stars: '★★★☆',
         badgeStyle: 'background:#ea580c;color:#ffffff;',
         cardBg: 'radial-gradient(circle at 85% 25%, rgba(249, 115, 22, 0.24), transparent 65%)',
         arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(249, 115, 22, 0.15), transparent 62%)',
@@ -941,15 +957,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         desc: '一次連 2 隻寶可夢，再加 1 個同字數干擾項，熱血升級！'
       },
       {
-        id: 'mewtwo',
-        name: '超夢／夢幻級',
-        subtitle: '傳說撞字魔王',
-        stars: '★★★★',
-        pokemonIds: ['150', '151'], // 超夢 + 夢幻
         difficultyIndex: 5, // 3對3
         lengthModeId: 'similar',
         questionCount: 12,
         autoAdvanceMs: 2000,
+        stars: '★★★★',
         badgeStyle: 'background:#7c3aed;color:#ffffff;',
         cardBg: 'radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.25), transparent 65%)',
         arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.16), transparent 62%)',
@@ -957,6 +969,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         desc: '3 組同字數又含相同國字的終極考驗，挑戰傳說大師球！'
       }
     ];
+
+    const TIER_THEMES = {
+      kanto: [
+        { id: 'kanto-1', name: '綠毛蟲級', subtitle: '關都・新手森林', pokemonIds: ['10'] },
+        { id: 'kanto-2', name: '大比鳥級', subtitle: '關都・進階飛行', pokemonIds: ['18'] },
+        { id: 'kanto-3', name: '噴火龍級', subtitle: '關都・烈焰雙配對', pokemonIds: ['6'] },
+        { id: 'kanto-4', name: '超夢／夢幻級', subtitle: '關都・傳說撞字魔王', pokemonIds: ['150', '151'] }
+      ],
+      johto: [
+        { id: 'johto-1', name: '波克比級', subtitle: '城都・新手冒險', pokemonIds: ['175'] },
+        { id: 'johto-2', name: '叉字蝠級', subtitle: '城都・進階疾風', pokemonIds: ['169'] },
+        { id: 'johto-3', name: '火爆獸級', subtitle: '城都・烈焰雙配對', pokemonIds: ['157'] },
+        { id: 'johto-4', name: '洛奇亞／鳳王級', subtitle: '城都・傳說撞字魔王', pokemonIds: ['249', '250'] }
+      ],
+      all: [
+        { id: 'all-1', name: '綠毛蟲／波克比級', subtitle: '全地區・新手冒險', pokemonIds: ['10', '175'] },
+        { id: 'all-2', name: '大比鳥／叉字蝠級', subtitle: '全地區・進階飛行', pokemonIds: ['18', '169'] },
+        { id: 'all-3', name: '噴火龍／火爆獸級', subtitle: '全地區・烈焰雙配對', pokemonIds: ['6', '157'] },
+        { id: 'all-4', name: '超夢／洛奇亞級', subtitle: '全地區・雙傳說魔王', pokemonIds: ['150', '249'] }
+      ]
+    };
+
+    function getQuickTiers(regionId) {
+      const themes = TIER_THEMES[regionId] || TIER_THEMES.kanto;
+      return themes.map((t, idx) => ({ ...BASE_TIER_SPECS[idx], ...t }));
+    }
 
     // =========================================================================
     // 3. 四級精靈球評等
@@ -1056,7 +1094,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       { id: 'len2', icon: '2️⃣', label: '專攻二字', tag: '27隻', desc: '全出 2 個字的寶可夢（伊布、胖丁、超夢等）' },
       { id: 'len4', icon: '4️⃣', label: '專攻四字', tag: '21隻', desc: '全出 4 個字的寶可夢（妙蛙種子、拉普拉斯等）' },
       { id: 'similar', icon: '🔥', label: '同字又撞字', tag: '魔王', desc: '同字數且含相同國字（小火龍／火恐龍／噴火龍）' },
-      { id: 'mix', icon: '🎲', label: '混合字數', tag: '輕鬆', desc: '全 151 隻隨機出題，不限制字數' }
+      { id: 'mix', icon: '🎲', label: '混合字數', tag: '輕鬆', desc: '所選地區全部寶可夢隨機出題，不限制字數' }
     ];
 
     const AUTO_DELAY_OPTIONS = [
@@ -1074,8 +1112,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const state = {
       screen: 'home', // 'home' | 'setup' | 'preview' | 'game' | 'result'
       entrySource: 'home', // 'home' | 'setup'（離開遊戲時回到哪一頁）
+      activeRegion: 'kanto', // 'kanto' | 'johto' | 'all'
       activeTier: null, // 若從四大寶可夢難度開玩，存對應 tier 物件
-      previewEnabled: true, // 預設開啟：考前閃卡預習（預習開注音 ➔ 考試關注音）
+      previewEnabled: true, // 預設開啟：考前閃卡預習（預習聽發音 ➔ 考試關語音鈕）
       previewList: [],
       previewIndex: 0,
       setupStep: 1,
@@ -1103,6 +1142,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       dragPointer: { x: 0, y: 0 },
       hoverTarget: null,
       roundCleared: false,
+      dexRegion: 'all',
       dexFilterLen: 'all',
       dexQuery: '',
       challenge: {
@@ -1216,7 +1256,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       '雙彈瓦斯': '雙蛋瓦斯',
       '頑皮雷彈': '頑皮雷蛋',
       '阿柏蛇': '阿伯蛇',
-      '阿柏怪': '阿伯怪'
+      '阿柏怪': '阿伯怪',
+      '狃拉': '扭拉',
+      '多邊獸Ⅱ': '多邊獸二'
     };
 
     function speakText(text) {
@@ -1252,17 +1294,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return [...fresh, ...stale].slice(0, count);
     }
 
+    function getActiveRegionMeta() {
+      return REGIONS.find(r => r.id === state.activeRegion) || REGIONS[0];
+    }
+
     function generateRoundItems(leftCount, rightCount, modeId) {
+      const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
+      const regMeta = getActiveRegionMeta();
+
       if (state.appMode === 'challenge' && state.challenge.isRetry && state.challenge.retryQueue.length > 0) {
         const qIdx = state.challenge.currentQuestion - 1;
         const target = state.challenge.retryQueue[qIdx % state.challenge.retryQueue.length];
         const neededDistractors = Math.max(0, rightCount - 1);
-        const sameLenPool = (POKEMON_BY_LEN.get(target.len) || POKEMON_LIST);
+        const sameLenPool = (regIdx.byLen.get(target.len) || regIdx.pool);
         const exclude = new Set([target.id]);
         let distractors = pickFromPool(sameLenPool, neededDistractors, exclude);
         if (distractors.length < neededDistractors) {
           distractors.forEach(d => exclude.add(d.id));
-          distractors = [...distractors, ...pickFromPool(POKEMON_LIST, neededDistractors - distractors.length, exclude)];
+          distractors = [...distractors, ...pickFromPool(regIdx.pool, neededDistractors - distractors.length, exclude)];
         }
         return {
           leftPicked: [target],
@@ -1274,18 +1323,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const needed = rightCount;
 
       if (modeId === 'mix') {
-        const picked = pickFromPool(POKEMON_LIST, needed);
-        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: '混合字數（全 151 隻）' };
+        const picked = pickFromPool(regIdx.pool, needed);
+        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・混合字數` };
       }
 
       if (modeId === 'len2' || modeId === 'len3' || modeId === 'len4') {
         const targetLen = Number(modeId.slice(3));
-        const picked = pickFromPool(POKEMON_BY_LEN.get(targetLen) || [], needed);
-        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `同為 ${targetLen} 個字` };
+        const picked = pickFromPool(regIdx.byLen.get(targetLen) || regIdx.pool, needed);
+        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・同為 ${targetLen} 個字` };
       }
 
       if (modeId === 'similar') {
-        const eligible = SIMILAR_GROUPS.filter(g => g.members.length >= needed);
+        const eligible = regIdx.similar.filter(g => g.members.length >= needed);
         if (eligible.length > 0) {
           const grp = eligible[Math.floor(Math.random() * eligible.length)];
           const picked = pickFromPool(grp.members, needed);
@@ -1295,20 +1344,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             label: `撞字挑戰：${grp.len} 個字・都有「${grp.sharedChar}」`
           };
         }
-        const fallback = SIMILAR_GROUPS[Math.floor(Math.random() * SIMILAR_GROUPS.length)];
-        const picked = pickFromPool(fallback.members, needed);
-        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `同為 ${fallback.len} 個字` };
+        const fallback = regIdx.similar[Math.floor(Math.random() * regIdx.similar.length)];
+        const picked = pickFromPool(fallback ? fallback.members : regIdx.pool, needed);
+        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・同為 ${fallback ? fallback.len : 3} 個字` };
       }
 
-      const candidates = [2, 3, 4].filter(l => (POKEMON_BY_LEN.get(l) || []).length >= needed);
+      const candidates = [2, 3, 4].filter(l => (regIdx.byLen.get(l) || []).length >= needed);
       const weighted = [];
       for (const l of candidates) {
-        const cnt = POKEMON_BY_LEN.get(l).length;
+        const cnt = regIdx.byLen.get(l).length;
         for (let i = 0; i < cnt; i++) weighted.push(l);
       }
       const chosenLen = weighted[Math.floor(Math.random() * weighted.length)] || 3;
-      const picked = pickFromPool(POKEMON_BY_LEN.get(chosenLen), needed);
-      return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `本題皆為 ${chosenLen} 個字` };
+      const picked = pickFromPool(regIdx.byLen.get(chosenLen) || regIdx.pool, needed);
+      return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・皆為 ${chosenLen} 個字` };
     }
 
     function renderWordWithZhuyin(pokemon, mode = false) {
@@ -1348,7 +1397,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       splashTitle: document.getElementById('splash-title'),
       splashSub: document.getElementById('splash-sub'),
       viewHome: document.getElementById('view-home'),
+      regionTabs: document.getElementById('region-tabs'),
       quickTierGrid: document.getElementById('quick-tier-grid'),
+      dexRegionTabs: document.getElementById('dex-region-tabs'),
       btnOpenCustom: document.getElementById('btn-open-custom'),
       btnSetupHome: document.getElementById('btn-setup-home'),
       viewSetup: document.getElementById('view-setup'),
@@ -1592,10 +1643,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 9. 首頁四大寶可夢難度渲染與直接開玩
+    // 9. 首頁地區選擇與四大寶可夢難度渲染
     // =========================================================================
+    function renderRegionTabs() {
+      els.regionTabs.innerHTML = REGIONS.map(r => {
+        const active = r.id === state.activeRegion;
+        const cls = active
+          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] shadow-md'
+          : 'border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] hover:border-[var(--primary)]';
+        return `
+          <button type="button" role="tab" aria-selected="${active}" data-region-id="${r.id}"
+            class="min-h-[50px] px-4 py-2 rounded-2xl border-2 text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 ${cls}">
+            <span class="text-xl leading-none">${r.icon}</span>
+            <span>${r.name}</span>
+            <span class="px-2 py-0.5 rounded-lg text-xs font-black ${active ? 'bg-black/25' : 'bg-[var(--card)] border border-[var(--border)]'}">${r.count}隻</span>
+          </button>`;
+      }).join('');
+
+      els.regionTabs.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rid = btn.dataset.regionId;
+          if (rid !== state.activeRegion) {
+            state.activeRegion = rid;
+            playSelectSound();
+            renderRegionTabs();
+            renderQuickTiers();
+          }
+        });
+      });
+    }
+
     function renderQuickTiers() {
-      els.quickTierGrid.innerHTML = QUICK_TIERS.map(tier => {
+      const tiers = getQuickTiers(state.activeRegion);
+      els.quickTierGrid.innerHTML = tiers.map(tier => {
         const imgs = tier.pokemonIds.map((pid, i) => {
           const p = POKEMON_BY_ID.get(pid);
           if (!p) return '';
@@ -1630,7 +1710,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       els.quickTierGrid.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => {
-          const tier = QUICK_TIERS.find(t => t.id === btn.dataset.quickTier);
+          const tier = tiers.find(t => t.id === btn.dataset.quickTier);
           if (!tier) return;
           launchQuickTier(tier);
         });
@@ -2041,7 +2121,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       els.starCount.textContent = String(state.stars);
       els.gameStarCount.textContent = String(state.stars);
-      els.caughtBadge.textContent = `${state.caughtIds.size}/151`;
+      els.caughtBadge.textContent = `${state.caughtIds.size}/251`;
     }
 
     function renderBoard() {
@@ -2318,7 +2398,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }, 240);
         const praises = ['太棒了！全部連對了！', '好厲害喔！寶可夢大師！', '答對了！你好會認國字！', '超強的！又收服寶可夢囉！'];
         els.clearTitle.textContent = praises[(state.roundNumber - 1) % praises.length];
-        els.clearSubtitle.textContent = `目前累積 ⭐ ${state.stars} 顆星星・圖鑑已收服 ${state.caughtIds.size} / 151 隻`;
+        els.clearSubtitle.textContent = `目前累積 ⭐ ${state.stars} 顆星星・圖鑑已收服 ${state.caughtIds.size} / 251 隻`;
         els.btnNextRound.textContent = '下一題 ➡️';
       }
 
@@ -2432,31 +2512,35 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 16. 151 寶可夢圖鑑彈窗
+    // 16. 關都＋城都 251 寶可夢圖鑑彈窗
     // =========================================================================
     function renderDexGrid() {
-      els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 151 隻`;
+      const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
+      const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151).length;
+      els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 251 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100）`;
       const q = state.dexQuery.trim();
       const filtered = POKEMON_LIST.filter(p => {
+        if (state.dexRegion !== 'all' && p.region !== state.dexRegion) return false;
         if (state.dexFilterLen !== 'all' && p.len !== Number(state.dexFilterLen)) return false;
         if (q && !p.name.includes(q) && !p.code.includes(q) && !String(p.num).includes(q)) return false;
         return true;
       });
 
       if (filtered.length === 0) {
-        els.dexGrid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-[var(--muted-foreground)]">找不到符合「${q}」的寶可夢</div>`;
+        els.dexGrid.innerHTML = `<div class="col-span-full py-10 text-center text-sm font-bold text-[var(--foreground)]/70">找不到符合「${q}」的寶可夢</div>`;
         return;
       }
 
       els.dexGrid.innerHTML = filtered.map(p => {
         const caught = state.caughtIds.has(p.id);
+        const regTag = p.region === 'kanto' ? '關都' : '城都';
         return `
           <button type="button" data-dex-speak="${p.name}"
-            class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
+            class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
             style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
-            <div class="w-full flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]">
+            <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
               <span>${p.code}</span>
-              <span title="${caught ? '已在遊戲中連對收服' : '尚未收服'}">${caught ? '🔴' : ''}</span>
+              <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">${caught ? '🔴 ' : ''}${regTag}</span>
             </div>
             <img src="${p.img}" alt="${p.name}" loading="lazy" class="poke-img w-20 h-20 object-contain" />
             <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(p, true)}</div>
@@ -2646,18 +2730,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     els.dexSearch.addEventListener('input', e => { state.dexQuery = e.target.value; renderDexGrid(); });
 
-    els.dexFilters.querySelectorAll('.dex-filter-btn').forEach(btn => {
+    els.dexRegionTabs.querySelectorAll('.dex-region-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.dexFilterLen = btn.dataset.dexLen;
-        els.dexFilters.querySelectorAll('.dex-filter-btn').forEach(b => {
-          const active = b.dataset.dexLen === state.dexFilterLen;
-          b.className = `dex-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] cursor-pointer shrink-0 ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)]'}`;
+        state.dexRegion = btn.dataset.dexRegion;
+        playSelectSound();
+        els.dexRegionTabs.querySelectorAll('.dex-region-btn').forEach(b => {
+          const active = b.dataset.dexRegion === state.dexRegion;
+          b.className = `dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
         });
         renderDexGrid();
       });
     });
 
-    // 啟動：預設顯示四大寶可夢快速開玩首頁
+    els.dexFilters.querySelectorAll('.dex-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.dexFilterLen = btn.dataset.dexLen;
+        els.dexFilters.querySelectorAll('.dex-filter-btn').forEach(b => {
+          const active = b.dataset.dexLen === state.dexFilterLen;
+          b.className = `dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 cursor-pointer shrink-0 ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
+        });
+        renderDexGrid();
+      });
+    });
+
+    // 啟動：預設顯示地區選擇＋四大寶可夢快速開玩首頁
+    renderRegionTabs();
     renderQuickTiers();
     renderStep1UI();
     renderDifficultyCards();
