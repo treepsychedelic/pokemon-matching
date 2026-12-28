@@ -796,39 +796,45 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   </main>
 
   <!-- 寶可夢國字圖鑑複習彈窗（關都＋城都 251） -->
-  <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/60">
-    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-xl overflow-hidden animate-pop">
-      <div class="p-4 border-b-2 border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-black">📖 寶可夢國字圖鑑（關都＋城都）</h2>
-          <p id="dex-summary" class="text-sm font-semibold text-[var(--foreground)]/80">點擊卡片可聽發音練習認字！已收服 0 / 251 隻</p>
+  <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/60">
+    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl w-full max-w-5xl h-[92dvh] max-h-[92dvh] flex flex-col shadow-xl overflow-hidden animate-pop">
+      <!-- 單行精簡頂部標題列（不佔版面、不遮擋寶可夢） -->
+      <div class="shrink-0 px-4 py-3 border-b-2 border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--card)]">
+        <div class="min-w-0">
+          <h2 class="text-base sm:text-lg font-black truncate">📖 寶可夢國字圖鑑</h2>
+          <p id="dex-summary" class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75 truncate">已收服 0 / 251 隻</p>
         </div>
         <button id="btn-close-dex" type="button"
-          class="min-h-[44px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm font-black cursor-pointer">
+          class="shrink-0 min-h-[42px] px-3.5 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm font-black cursor-pointer">
           ✕ 關閉
         </button>
       </div>
 
-      <!-- 圖鑑地區切換列 -->
-      <div id="dex-region-tabs" class="px-4 pt-3 pb-2 flex flex-wrap items-center gap-2 bg-[var(--background)]">
-        <button type="button" data-dex-region="all" class="dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">🌏 全部地區 (251)</button>
-        <button type="button" data-dex-region="kanto" class="dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌿 關都地區 (#001–#151)</button>
-        <button type="button" data-dex-region="johto" class="dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌙 城都地區 (#152–#251)</button>
-      </div>
-
-      <div class="px-4 py-2.5 border-b-2 border-[var(--card-border)] flex flex-wrap items-center gap-2 bg-[var(--background)]">
-        <input id="dex-search" type="search" placeholder="搜尋編號或國字（例：025、175、龍、伊布）"
-          class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card)] text-sm font-bold text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
-        <div id="dex-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" data-dex-len="all" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">全部</button>
-          <button type="button" data-dex-len="2" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">2字</button>
-          <button type="button" data-dex-len="3" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">3字</button>
-          <button type="button" data-dex-len="4" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">4字</button>
-          <button type="button" data-dex-len="5" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">5字</button>
+      <!-- 單一可捲動主區域：篩選列隨捲動收起，最大化寶可夢瀏覽空間 -->
+      <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 bg-[var(--background)]">
+        <!-- 地區切換（單行橫向滑動，不折行佔高） -->
+        <div id="dex-region-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-dex-region="all" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">🌏 全部 (251)</button>
+          <button type="button" data-dex-region="kanto" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌿 關都 (151)</button>
+          <button type="button" data-dex-region="johto" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌙 城都 (100)</button>
         </div>
-      </div>
 
-      <div id="dex-grid" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+        <!-- 搜尋與字數篩選 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="dex-search" type="search" placeholder="搜尋編號或國字（例：025、175、龍）"
+            class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card)] text-sm font-bold text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          <div id="dex-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" data-dex-len="all" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">全部</button>
+            <button type="button" data-dex-len="2" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">2字</button>
+            <button type="button" data-dex-len="3" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">3字</button>
+            <button type="button" data-dex-len="4" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">4字</button>
+            <button type="button" data-dex-len="5" class="dex-filter-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer shrink-0">5字</button>
+          </div>
+        </div>
+
+        <!-- 寶可夢卡片網格 -->
+        <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-1"></div>
+      </div>
     </div>
   </div>
 
@@ -2736,7 +2742,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         playSelectSound();
         els.dexRegionTabs.querySelectorAll('.dex-region-btn').forEach(b => {
           const active = b.dataset.dexRegion === state.dexRegion;
-          b.className = `dex-region-btn min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
+          b.className = `dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
         });
         renderDexGrid();
       });
