@@ -12,11 +12,24 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    body, button, canvas, [role="button"] {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
     body {
       margin: 0;
       padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
+    }
+
+    button, [role="button"] {
+      touch-action: manipulation;
+    }
+
+    .kid-hit-target {
+      min-width: 64px;
+      min-height: 64px;
     }
 
     /* 台灣國小課本風格：國字配右側直式注音 */
@@ -655,9 +668,9 @@
     </div>
 
     <!-- 中央大閃卡舞台 -->
-    <div class="max-w-xl w-full mx-auto flex-1 flex flex-col items-center justify-center py-4">
-      <div id="preview-card" role="button" tabindex="0" title="點擊聽發音"
-        class="hc-surface w-full rounded-3xl border-2 border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 flex flex-col items-center gap-5 cursor-pointer transition hover:border-[var(--primary)] hover:scale-[1.01]">
+    <div class="max-w-xl w-full mx-auto flex-1 flex flex-col items-center justify-center py-3">
+      <div id="preview-card" title="點擊聽發音"
+        class="hc-surface w-full rounded-3xl border-2 border-[var(--border)] bg-[var(--card)] p-5 sm:p-7 flex flex-col items-center gap-4 cursor-pointer transition hover:border-[var(--primary)]">
         <div class="w-full flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
           <span id="preview-code" class="font-mono font-black text-[var(--foreground)]/75 text-base">#025</span>
           <span class="px-3 py-1 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-xs sm:text-sm font-extrabold text-[var(--primary)]">
@@ -666,29 +679,29 @@
         </div>
 
         <div class="flex items-center justify-center py-1">
-          <img id="preview-img" src="" alt="" class="poke-img anim-float w-40 h-40 sm:w-48 sm:h-48 object-contain" />
+          <img id="preview-img" src="" alt="" class="poke-img anim-float w-36 h-36 sm:w-44 sm:h-44 object-contain" />
         </div>
 
         <div id="preview-word" class="flex items-center justify-center flex-wrap py-1"></div>
 
         <button id="btn-preview-speak" type="button"
-          class="min-h-[50px] px-6 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base font-black transition cursor-pointer flex items-center gap-2 shadow-xs">
+          class="min-h-[64px] min-w-[180px] px-6 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base sm:text-lg font-black transition cursor-pointer flex items-center justify-center gap-2.5 shadow-sm">
           <span class="text-2xl leading-none">🔊</span>
           <span>再聽一次</span>
         </button>
       </div>
     </div>
 
-    <!-- 底部大按鈕上下張與開始考試鈕 -->
-    <div class="max-w-xl w-full mx-auto flex items-center justify-between gap-3 shrink-0 pb-1">
+    <!-- 底部對稱大按鈕（>=64px，左右手都好按） -->
+    <div class="max-w-xl w-full mx-auto grid grid-cols-2 gap-4 shrink-0 pb-1">
       <button id="btn-preview-prev" type="button"
-        class="min-h-[54px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed text-base font-black transition cursor-pointer flex items-center gap-1.5 shadow-sm">
-        <span class="text-xl leading-none">⬅️</span>
+        class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed text-base sm:text-lg font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+        <span class="text-2xl leading-none">⬅️</span>
         <span>上一張</span>
       </button>
       <button id="btn-preview-next" type="button"
-        class="min-h-[54px] flex-1 px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black transition cursor-pointer shadow-md">
-        下一張 ➡️
+        class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-md">
+        <span>下一張 ➡️</span>
       </button>
     </div>
   </section>
@@ -827,6 +840,28 @@
 
         <!-- 寶可夢卡片網格 -->
         <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 家長鎖（Parental Gate）：防止小朋友誤關聲音或進入進階設定 -->
+  <div id="parental-gate-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65">
+    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-5 animate-pop text-center">
+      <div class="space-y-1.5">
+        <div class="text-4xl" aria-hidden="true">🔒</div>
+        <h2 class="text-xl font-black">家長驗證</h2>
+        <p id="parental-gate-reason" class="text-sm font-semibold text-[var(--foreground)]/80">請大人回答以下算數題以繼續</p>
+      </div>
+      <div id="parental-gate-question" class="text-3xl font-black py-3 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] tabular-nums">
+        4 + 5 = ?
+      </div>
+      <div id="parental-gate-choices" class="grid grid-cols-3 gap-3"></div>
+      <p id="parental-gate-feedback" class="text-sm font-bold text-[var(--error)] min-h-[20px]"></p>
+      <div class="flex justify-center">
+        <button id="btn-parental-cancel" type="button"
+          class="min-h-[52px] px-6 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base font-black cursor-pointer">
+          ✕ 取消
+        </button>
       </div>
     </div>
   </div>
@@ -1230,6 +1265,16 @@
       osc.stop(now + duration);
     }
 
+    // 防止小朋友連續誤觸（防抖鎖）
+    let uiLocked = false;
+    function withTransitionLock(fn, lockMs = 320) {
+      if (uiLocked) return;
+      uiLocked = true;
+      try { fn(); } finally {
+        setTimeout(() => { uiLocked = false; }, lockMs);
+      }
+    }
+
     const playSelectSound = () => playTone(520, 0.08, 'sine', 0, 0.1);
     const playStartSound = () => {
       playTone(440, 0.1, 'triangle', 0, 0.14);
@@ -1241,9 +1286,10 @@
       playTone(659.25, 0.16, 'triangle', 0.09, 0.16);
       playTone(783.99, 0.22, 'triangle', 0.18, 0.16);
     };
+    // 溫和鼓勵式錯誤提示音（圓潤正弦波，不使用刺耳蜂鳴）
     const playWrongSound = () => {
-      playTone(240, 0.16, 'sawtooth', 0, 0.09);
-      playTone(190, 0.22, 'sawtooth', 0.11, 0.09);
+      playTone(320, 0.14, 'sine', 0, 0.11);
+      playTone(250, 0.18, 'sine', 0.11, 0.11);
     };
     const playFanfareSound = () => {
       [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, 'triangle', i * 0.1, 0.16));
@@ -1489,7 +1535,13 @@
       dexGrid: document.getElementById('dex-grid'),
       dexSummary: document.getElementById('dex-summary'),
       dexSearch: document.getElementById('dex-search'),
-      dexFilters: document.getElementById('dex-filters')
+      dexFilters: document.getElementById('dex-filters'),
+      parentalGateModal: document.getElementById('parental-gate-modal'),
+      parentalGateReason: document.getElementById('parental-gate-reason'),
+      parentalGateQuestion: document.getElementById('parental-gate-question'),
+      parentalGateChoices: document.getElementById('parental-gate-choices'),
+      parentalGateFeedback: document.getElementById('parental-gate-feedback'),
+      btnParentalCancel: document.getElementById('btn-parental-cancel')
     };
 
     function exitBrowserFullscreenIfActive() {
@@ -2555,16 +2607,71 @@
     }
 
     // =========================================================================
+    // 16.5 家長鎖（Parental Gate：保護進階設定與靜音操作）
+    // =========================================================================
+    function closeParentalGate() {
+      els.parentalGateModal.classList.add('hidden');
+      els.parentalGateModal.classList.remove('flex');
+    }
+
+    function openParentalGate(reasonText, onUnlock) {
+      const a = 3 + Math.floor(Math.random() * 6); // 3..8
+      const b = 2 + Math.floor(Math.random() * 5); // 2..6
+      const answer = a + b;
+      const distractors = new Set([answer]);
+      while (distractors.size < 3) {
+        const cand = Math.max(1, answer + (Math.floor(Math.random() * 5) - 2));
+        distractors.add(cand);
+      }
+      const choices = shuffle(Array.from(distractors));
+
+      els.parentalGateReason.textContent = reasonText;
+      els.parentalGateQuestion.textContent = `${a} + ${b} = ?`;
+      els.parentalGateFeedback.textContent = '';
+      els.parentalGateChoices.innerHTML = choices.map(num => `
+        <button type="button" data-gate-val="${num}"
+          class="min-h-[64px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-2xl font-black tabular-nums cursor-pointer transition shadow-sm">
+          ${num}
+        </button>
+      `).join('');
+
+      els.parentalGateChoices.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (Number(btn.dataset.gateVal) === answer) {
+            playCorrectSound();
+            closeParentalGate();
+            onUnlock();
+          } else {
+            playWrongSound();
+            els.parentalGateFeedback.textContent = '再算算看喔！請大人協助解答';
+          }
+        });
+      });
+
+      els.parentalGateModal.classList.remove('hidden');
+      els.parentalGateModal.classList.add('flex');
+    }
+
+    els.btnParentalCancel.addEventListener('click', () => { playSelectSound(); closeParentalGate(); });
+    els.parentalGateModal.addEventListener('click', e => {
+      if (e.target === els.parentalGateModal) closeParentalGate();
+    });
+
+    // =========================================================================
     // 17. 事件綁定與啟動
     // =========================================================================
-    els.btnOpenCustom.addEventListener('click', () => {
-      playSelectSound();
+    function openCustomSetupWizard() {
       renderStep1UI();
       renderDifficultyCards();
       renderLengthCards();
       renderAutoDelayBtns();
       showScreen('setup', 'right');
       showSetupStep(1, 'right');
+    }
+
+    els.btnOpenCustom.addEventListener('click', () => {
+      playSelectSound();
+      openParentalGate('進入「進階自訂設定」前，請大人完成驗證：', openCustomSetupWizard);
     });
 
     els.btnSetupHome.addEventListener('click', () => {
@@ -2616,24 +2723,23 @@
 
     els.btnResultSetup.addEventListener('click', () => {
       playSelectSound();
-      renderStep1UI();
-      renderDifficultyCards();
-      renderLengthCards();
-      renderAutoDelayBtns();
-      showScreen('setup', 'left');
-      showSetupStep(1, 'left');
+      openParentalGate('進入「進階自訂設定」前，請大人完成驗證：', openCustomSetupWizard);
     });
 
     els.btnPlayAgain.addEventListener('click', () => {
-      playSelectSound();
-      if (state.activeTier) {
-        launchQuickTier(state.activeTier);
-      } else {
-        startChallenge(state.challengeCountSetting, false);
-      }
+      withTransitionLock(() => {
+        playSelectSound();
+        if (state.activeTier) {
+          launchQuickTier(state.activeTier);
+        } else {
+          startChallenge(state.challengeCountSetting, false);
+        }
+      });
     });
 
-    els.btnNextRound.addEventListener('click', () => { playSelectSound(); proceedToNext(); });
+    els.btnNextRound.addEventListener('click', () => {
+      withTransitionLock(() => { playSelectSound(); proceedToNext(); });
+    });
     els.btnPauseAuto.addEventListener('click', () => { playSelectSound(); cancelAutoAdvance(); });
     els.btnGameFullscreen.addEventListener('click', () => { playSelectSound(); toggleBrowserFullscreen(); });
 
@@ -2642,13 +2748,22 @@
       setZhuyin(!state.showZhuyin);
     }
 
-    function toggleSound() {
-      state.soundEnabled = !state.soundEnabled;
+    function applySoundState(enabled) {
+      state.soundEnabled = Boolean(enabled);
       const icon = state.soundEnabled ? '🔊' : '🔇';
       els.soundIcon.textContent = icon;
       els.btnGameSound.textContent = icon;
       els.soundState.textContent = state.soundEnabled ? '聲音開' : '靜音';
       if (state.soundEnabled) playSelectSound();
+    }
+
+    function toggleSound() {
+      if (state.soundEnabled) {
+        // 靜音操作需通過家長鎖，避免小朋友誤關語音
+        openParentalGate('關閉全部語音與音效前，請大人完成驗證：', () => applySoundState(false));
+      } else {
+        applySoundState(true);
+      }
     }
 
     els.btnToggleZhuyin.addEventListener('click', toggleZhuyin);
@@ -2660,7 +2775,7 @@
     els.btnTogglePreview.addEventListener('click', () => {
       state.previewEnabled = !state.previewEnabled;
       els.previewToggleBadge.textContent = state.previewEnabled ? '開' : '關';
-      els.previewToggleBadge.className = `px-2 py-0.5 rounded-md text-xs ${state.previewEnabled ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'}`;
+      els.previewToggleBadge.className = `px-2.5 py-0.5 rounded-lg text-sm font-black ${state.previewEnabled ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] text-[var(--foreground)]/60 border border-[var(--border)]'}`;
       playSelectSound();
     });
 
@@ -2672,26 +2787,32 @@
     });
 
     els.btnPreviewSkip.addEventListener('click', () => {
-      playSelectSound();
-      beginExamFromPreview();
+      withTransitionLock(() => {
+        playSelectSound();
+        beginExamFromPreview();
+      });
     });
 
     els.btnPreviewPrev.addEventListener('click', () => {
-      if (state.previewIndex > 0) {
-        state.previewIndex -= 1;
-        playSelectSound();
-        renderPreviewCard('left');
-      }
+      withTransitionLock(() => {
+        if (state.previewIndex > 0) {
+          state.previewIndex -= 1;
+          playSelectSound();
+          renderPreviewCard('left');
+        }
+      }, 260);
     });
 
     els.btnPreviewNext.addEventListener('click', () => {
-      playSelectSound();
-      if (state.previewIndex >= state.previewList.length - 1) {
-        beginExamFromPreview();
-      } else {
-        state.previewIndex += 1;
-        renderPreviewCard('right');
-      }
+      withTransitionLock(() => {
+        playSelectSound();
+        if (state.previewIndex >= state.previewList.length - 1) {
+          beginExamFromPreview();
+        } else {
+          state.previewIndex += 1;
+          renderPreviewCard('right');
+        }
+      }, 260);
     });
 
     const speakCurrentPreview = () => {
