@@ -309,7 +309,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
 
   <!-- 全螢幕戰鬥開場轉場（點選難度後 0.9 秒閃現） -->
-  <div id="battle-splash" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--background)]/95 pointer-events-none">
+  <div id="battle-splash" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--background)] pointer-events-none">
     <div id="battle-splash-inner" class="flex flex-col items-center gap-4 text-center px-6">
       <div id="splash-art" class="flex items-center justify-center gap-2"></div>
       <div id="splash-badge" class="px-3.5 py-1 rounded-full text-xs font-black tracking-wider"></div>
