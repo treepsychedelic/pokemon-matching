@@ -341,11 +341,75 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       100% { transform: translateX(0) scale(1); }
     }
 
-    .anim-lunge { animation: lungeRight 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
-    .anim-enemy-lunge { animation: lungeLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
-    .anim-hit { animation: hitFlash 0.45s ease; }
-    .anim-evolve { animation: evolveGlow 0.9s ease-in-out; }
-    .silhouette-img { filter: brightness(0) contrast(1.2) drop-shadow(0 4px 8px rgba(0,0,0,0.25)); transition: filter 0.45s ease; }
+    .anim-lunge { animation: lungeRight 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-enemy-lunge { animation: lungeLeft 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-hit { animation: hitFlash 0.9s ease 0.18s; }
+    .anim-evolve { animation: evolveGlow 1.15s ease-in-out; }
+    .silhouette-img { filter: brightness(0) contrast(1.2) drop-shadow(0 4px 8px rgba(0,0,0,0.25)); transition: filter 0.6s ease; }
+
+    @keyframes vfxPulseRing {
+      0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0.95; }
+      55% { transform: translate(-50%, -50%) scale(1.45); opacity: 0.7; }
+      100% { transform: translate(-50%, -50%) scale(2.05); opacity: 0; }
+    }
+    @keyframes vfxParticleFly {
+      0% { transform: translate(-50%, -50%) scale(0.5) rotate(0deg); opacity: 0; }
+      18% { opacity: 1; }
+      80% { opacity: 0.95; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot)); opacity: 0; }
+    }
+    @keyframes vfxBoltStrike {
+      0% { transform: translate(-50%, -85%) scale(0.75); opacity: 0; }
+      18% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+      45% { transform: translate(-50%, -50%) scale(1.0); opacity: 0.85; }
+      65% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -45%) scale(0.95); opacity: 0; }
+    }
+    @keyframes vfxScreenFlash {
+      0% { opacity: 0; }
+      22% { opacity: 0.32; }
+      55% { opacity: 0.16; }
+      100% { opacity: 0; }
+    }
+    .vfx-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      overflow: hidden;
+      border-radius: inherit;
+    }
+    .vfx-flash {
+      position: absolute;
+      inset: 0;
+      animation: vfxScreenFlash 1.2s ease-out forwards;
+    }
+    .vfx-ring {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 9999px;
+      border-width: 6px;
+      border-style: solid;
+      animation: vfxPulseRing 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .vfx-ring-big {
+      width: 150px;
+      height: 150px;
+      border-width: 8px;
+    }
+    .vfx-particle {
+      position: absolute;
+      font-size: 2rem;
+      line-height: 1;
+      animation: vfxParticleFly 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.25));
+    }
+    .vfx-center-fx {
+      position: absolute;
+      animation: vfxBoltStrike 1.15s ease-out forwards;
+      filter: drop-shadow(0 0 14px rgba(255,255,255,0.8));
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
@@ -3360,7 +3424,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curEnemy.typeIcon} ${curEnemy.typeLabel}</span>
           </div>
           <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div class="h-full ${curEnemy.hp > 50 ? 'bg-[var(--success)]' : (curEnemy.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-300 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%"></div>
+            <div id="tb-enemy-hp-bar" class="h-full ${curEnemy.hp > 50 ? 'bg-[var(--success)]' : (curEnemy.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%"></div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -3383,7 +3447,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <span class="text-sm sm:text-base font-black">${curPlayer.pokemon.name}</span>
           </div>
           <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div class="h-full ${curPlayer.hp > 50 ? 'bg-[var(--success)]' : (curPlayer.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-300 rounded-full" style="width:${Math.max(0, Math.min(100, curPlayer.hp))}%"></div>
+            <div id="tb-player-hp-bar" class="h-full ${curPlayer.hp > 50 ? 'bg-[var(--success)]' : (curPlayer.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curPlayer.hp))}%"></div>
           </div>
         </div>`;
 
@@ -3395,13 +3459,76 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    function triggerEnemyAttackAnim(onDone = null) {
+    function updateTrainerHpBar(barId, hp) {
+      const bar = document.getElementById(barId);
+      if (!bar) return;
+      const clamped = Math.max(0, Math.min(100, hp));
+      bar.style.width = `${clamped}%`;
+      bar.classList.remove('bg-[var(--success)]', 'bg-amber-500', 'bg-[var(--error)]');
+      bar.classList.add(clamped > 50 ? 'bg-[var(--success)]' : (clamped > 25 ? 'bg-amber-500' : 'bg-[var(--error)]'));
+    }
+
+    function spawnElementalVfx(typeId = 'electric', target = 'enemy', isBig = false) {
+      if (!els.labArenaBox) return;
+      const themes = {
+        fire:     { flash: 'rgba(249,115,22,0.45)', ring: '#f97316', center: '<span style="font-size:4rem;line-height:1;">🔥</span>', particles: ['🔥','💥','✨','🔥','☄️'] },
+        water:    { flash: 'rgba(14,165,233,0.45)', ring: '#0ea5e9', center: '<span style="font-size:4rem;line-height:1;">🌊</span>', particles: ['💧','🌊','💦','✨','🫧'] },
+        grass:    { flash: 'rgba(34,197,94,0.45)',  ring: '#22c55e', center: '<span style="font-size:4rem;line-height:1;">🌿</span>', particles: ['🌿','🍃','🌱','✨','🍀'] },
+        electric: {
+          flash: 'rgba(250,204,21,0.50)',
+          ring: '#eab308',
+          center: '<svg width="84" height="96" viewBox="0 0 64 76" aria-hidden="true"><polygon points="38,2 10,42 30,42 22,74 54,32 34,32" fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/></svg>',
+          particles: ['⚡','✨','💥','⚡','🌟']
+        },
+        flying:   { flash: 'rgba(56,189,248,0.42)', ring: '#38bdf8', center: '<span style="font-size:4rem;line-height:1;">🌪️</span>', particles: ['💨','🪽','🌪️','✨','💨'] },
+        rock:     { flash: 'rgba(217,119,6,0.45)',  ring: '#d97706', center: '<span style="font-size:4rem;line-height:1;">🪨</span>', particles: ['🪨','💥','✨','🪨','⛰️'] }
+      };
+      const fx = themes[typeId] || themes.electric;
+
+      const arenaRect = els.labArenaBox.getBoundingClientRect();
+      const targetEl = document.getElementById(target === 'player' ? 'lab-player-img' : 'lab-enemy-img');
+      let cx = target === 'player' ? arenaRect.width * 0.18 : arenaRect.width * 0.80;
+      let cy = target === 'player' ? arenaRect.height * 0.78 : arenaRect.height * 0.26;
+      if (targetEl && arenaRect.width > 0) {
+        const tRect = targetEl.getBoundingClientRect();
+        cx = (tRect.left - arenaRect.left) + tRect.width / 2;
+        cy = (tRect.top - arenaRect.top) + tRect.height / 2;
+      }
+
+      const overlay = document.createElement('div');
+      overlay.className = 'vfx-overlay';
+      const count = isBig ? 12 : 7;
+      const radius = isBig ? 98 : 66;
+
+      let particlesHtml = '';
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.35 - 0.17);
+        const dist = radius * (0.7 + Math.random() * 0.55);
+        const tx = Math.round(Math.cos(angle) * dist);
+        const ty = Math.round(Math.sin(angle) * dist);
+        const rot = Math.round(Math.random() * 140 - 70);
+        const sym = fx.particles[i % fx.particles.length];
+        particlesHtml += `<span class="vfx-particle" style="left:${cx}px;top:${cy}px;--tx:${tx}px;--ty:${ty}px;--rot:${rot}deg;font-size:${isBig ? '2.2rem' : '1.65rem'};">${sym}</span>`;
+      }
+
+      overlay.innerHTML = `
+        <div class="vfx-flash" style="background:radial-gradient(circle at ${cx}px ${cy}px, ${fx.flash} 0%, transparent 70%);"></div>
+        <div class="vfx-ring ${isBig ? 'vfx-ring-big' : ''}" style="left:${cx}px;top:${cy}px;border-color:${fx.ring};box-shadow:0 0 24px ${fx.ring};"></div>
+        <div class="vfx-center-fx" style="left:${cx}px;top:${cy}px;">${fx.center}</div>
+        ${particlesHtml}`;
+
+      els.labArenaBox.appendChild(overlay);
+      setTimeout(() => overlay.remove(), 1400);
+    }
+
+    function triggerEnemyAttackAnim(onDone = null, typeId = 'rock', delayMs = 1750) {
       const pImg = document.getElementById('lab-player-img');
       const eImg = document.getElementById('lab-enemy-img');
       if (eImg) { eImg.classList.remove('anim-enemy-lunge'); void eImg.offsetWidth; eImg.classList.add('anim-enemy-lunge'); }
       if (pImg) { pImg.classList.remove('anim-hit'); void pImg.offsetWidth; pImg.classList.add('anim-hit'); }
+      spawnElementalVfx(typeId, 'player', false);
       playWrongSound();
-      if (onDone) setTimeout(onDone, 900);
+      if (onDone) setTimeout(onDone, delayMs);
     }
 
     function finishTrainerDefeat() {
@@ -3467,7 +3594,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return;
       }
 
-      // 階段二：列出該屬性的 2 個招式（一高威力一擊必殺、一低威力，每招限用一次）
+      // 階段二：列出該屬性的 2 個招式（不顯示威力，讓小朋友認字並從對戰體會招式強弱）
       const selectedType = TRAINER_ATTACK_TYPES.find(t => t.id === tb.selectedTypeId);
       const moves = tb.moveOrders[selectedType.id] || selectedType.moves;
       els.labControls.innerHTML = `
@@ -3480,10 +3607,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <button type="button" data-tb-move="${mv.id}" ${used ? 'disabled' : ''}
                   class="tb-move-btn min-h-[82px] p-3 rounded-2xl border-2 ${used ? 'border-[var(--border)] bg-[var(--secondary)] opacity-40 cursor-not-allowed' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer'} flex flex-col items-center justify-center gap-1.5 shadow-sm">
                   <div class="flex items-center justify-center ${used ? 'line-through' : ''}">${renderPhraseWithZhuyin(mv.zhPairs, true)}</div>
-                  <div class="flex items-center gap-1.5 text-xs font-black">
-                    <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)]">${mv.high ? '💥 威力 100' : '✨ 威力 50'}</span>
-                    <span class="${used ? 'text-[var(--error)]' : 'opacity-70'}">${used ? '已使用' : '可用 1 次'}</span>
-                  </div>
+                  <span class="text-xs font-black ${used ? 'text-[var(--error)]' : 'opacity-70'}">${used ? '已使用' : '可用 1 次'}</span>
                 </button>`;
             }).join('')}
           </div>
@@ -3532,7 +3656,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       curEnemy.hp = Math.max(0, curEnemy.hp - damage);
       speakText(moveObj.name);
-      renderTrainerBattleScene();
+      spawnElementalVfx(typeObj.id, 'enemy', isSuperEffective && moveObj.high);
+      setTimeout(() => updateTrainerHpBar('tb-enemy-hp-bar', curEnemy.hp), 220);
 
       if (curEnemy.hp <= 0) {
         state.caughtIds.add(curEnemy.pokemon.id);
@@ -3564,7 +3689,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           setLabBanner(`⚔️ 對手派出 ${nextEnemy.typeLabel}的 ${nextEnemy.pokemon.name}！我方派出 ${nextPlayer.pokemon.name} 應戰！`);
           labState.busy = false;
           renderTrainerBattleControls();
-        });
+        }, 2000);
         return;
       }
 
@@ -3574,14 +3699,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         sessionLabWrongIds.add(curEnemy.pokemon.id);
         setLabBanner(`😅 ${typeObj.name}沒有剋制${curEnemy.typeLabel}！沒有一擊必殺，換對手攻擊！`, 'warn');
       } else {
-        setLabBanner(`✨ ${moveObj.name} 威力較低（對手剩 ${curEnemy.hp}% HP），換對手反擊！`, 'warn');
+        setLabBanner(`✨ ${moveObj.name} 沒有一擊必殺！準備迎接對手反擊！`, 'warn');
       }
 
       triggerAttackAnim(false, () => {
-        // 對手反擊回合
+        // 對手反擊回合（帶入對手屬性對應特效＋平滑扣血）
         curPlayer.hp = Math.max(0, curPlayer.hp - 50);
-        renderTrainerBattleScene();
-        setLabBanner(`💢 換對手攻擊！${curEnemy.pokemon.name} 反擊了我方 ${curPlayer.pokemon.name}！`, 'warn');
+        setLabBanner(`💢 換對手攻擊！${curEnemy.pokemon.name} 使出${curEnemy.typeLabel}反擊！`, 'warn');
+        setTimeout(() => updateTrainerHpBar('tb-player-hp-bar', curPlayer.hp), 220);
 
         triggerEnemyAttackAnim(() => {
           if (curPlayer.hp <= 0) {
@@ -3596,6 +3721,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             renderTrainerBattleScene();
             setLabBanner(`🔄 ${faintedName} 倒下了！派出 ${nextPlayer.pokemon.name} 繼續戰鬥！`, 'neutral');
           } else {
+            renderTrainerBattleScene();
             setLabBanner(`輪到你了！對手是 ${curEnemy.typeLabel}，請選屬性與還沒用過的招式！`, 'neutral');
           }
 
@@ -3607,8 +3733,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
           labState.busy = false;
           renderTrainerBattleControls();
-        });
-      });
+        }, curEnemy.typeId, 1850);
+      }, 1750);
     }
 
     function renderGymBadges() {
@@ -3646,13 +3772,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         ${labHpBarHtml(`我方夥伴：${p.name}`, labState.playerHp, false)}`;
     }
 
-    function triggerAttackAnim(isCrit = false, onDone = null) {
+    function triggerAttackAnim(isCrit = false, onDone = null, delayMs = 1550) {
       const pImg = document.getElementById('lab-player-img');
       const eImg = document.getElementById('lab-enemy-img');
       if (pImg) { pImg.classList.remove('anim-lunge'); void pImg.offsetWidth; pImg.classList.add('anim-lunge'); }
       if (eImg) { eImg.classList.remove('anim-hit'); void eImg.offsetWidth; eImg.classList.add('anim-hit'); }
       if (isCrit) playFanfareSound(); else playCorrectSound();
-      if (onDone) setTimeout(onDone, 900);
+      if (onDone) setTimeout(onDone, delayMs);
     }
 
     function recordLabMiss(pokemonId) {
