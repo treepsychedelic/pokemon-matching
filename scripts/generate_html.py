@@ -335,7 +335,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       100% { filter: brightness(1) drop-shadow(0 4px 6px rgba(0,0,0,0.2)); transform: scale(1); }
     }
 
+    @keyframes lungeLeft {
+      0% { transform: translateX(0) scale(1); }
+      40% { transform: translateX(-36px) translateY(10px) scale(1.1); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
     .anim-lunge { animation: lungeRight 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-enemy-lunge { animation: lungeLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
     .anim-hit { animation: hitFlash 0.45s ease; }
     .anim-evolve { animation: evolveGlow 0.9s ease-in-out; }
     .silhouette-img { filter: brightness(0) contrast(1.2) drop-shadow(0 4px 8px rgba(0,0,0,0.25)); transition: filter 0.45s ease; }
@@ -3000,7 +3007,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 18. 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字引擎
     // =========================================================================
     const LAB_MODES = [
-      { id: 'moves4',     icon: '⚡', name: '招式四選一',   tag: '出招認字',   desc: '4 招同字數辨識' },
+      { id: 'moves4',     icon: '⚡', name: '招式屬性戰',   tag: '3v3 剋制',   desc: '選屬性＋兩招對戰' },
       { id: 'radical',    icon: '🔥', name: '部首道館戰',   tag: '部首歸類',   desc: '火水草蟲魚鳥石' },
       { id: 'spell',      icon: '🧩', name: '拼字連擊',     tag: '逐字組詞',   desc: '照順序拼出名字' },
       { id: 'catch',      icon: '🎯', name: '精靈球收服',   tag: '弱化＋捕捉', desc: '兩階段收服挑戰' },
@@ -3011,6 +3018,83 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       { id: 'center',     icon: '💊', name: '寶可夢中心',   tag: '補血特訓',   desc: '溫和複習補愛心' },
       { id: 'gym',        icon: '👑', name: '道館車輪戰',   tag: '4 關拿徽章', desc: '2→3→4字→撞字' }
     ];
+
+    // 3v3 訓練家屬性剋制對戰資料（每種屬性 2 招：一高威力一擊必殺、一低威力，每招限用一次）
+    const TRAINER_ATTACK_TYPES = [
+      {
+        id: 'fire',
+        icon: '🔥',
+        name: '火屬性',
+        zhPairs: [['火','ㄏㄨㄛˇ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']],
+        strongAgainst: ['grass'],
+        moves: [
+          { id: 'fire_high', name: '噴射火焰', zhPairs: [['噴','ㄆㄣ'], ['射','ㄕㄜˋ'], ['火','ㄏㄨㄛˇ'], ['焰','ㄧㄢˋ']], power: 100, high: true },
+          { id: 'fire_low',  name: '火花',     zhPairs: [['火','ㄏㄨㄛˇ'], ['花','ㄏㄨㄚ']], power: 50, high: false }
+        ]
+      },
+      {
+        id: 'water',
+        icon: '💧',
+        name: '水屬性',
+        zhPairs: [['水','ㄕㄨㄟˇ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']],
+        strongAgainst: ['fire', 'rock'],
+        moves: [
+          { id: 'water_high', name: '水砲', zhPairs: [['水','ㄕㄨㄟˇ'], ['砲','ㄆㄠˋ']], power: 100, high: true },
+          { id: 'water_low',  name: '水槍', zhPairs: [['水','ㄕㄨㄟˇ'], ['槍','ㄑㄧㄤ']], power: 50, high: false }
+        ]
+      },
+      {
+        id: 'grass',
+        icon: '🌿',
+        name: '草屬性',
+        zhPairs: [['草','ㄘㄠˇ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']],
+        strongAgainst: ['water', 'rock'],
+        moves: [
+          { id: 'grass_high', name: '陽光烈焰', zhPairs: [['陽','ㄧㄤˊ'], ['光','ㄍㄨㄤ'], ['烈','ㄌㄧㄝˋ'], ['焰','ㄧㄢˋ']], power: 100, high: true },
+          { id: 'grass_low',  name: '藤鞭',     zhPairs: [['藤','ㄊㄥˊ'], ['鞭','ㄅㄧㄢ']], power: 50, high: false }
+        ]
+      },
+      {
+        id: 'electric',
+        icon: '⚡',
+        name: '電屬性',
+        zhPairs: [['電','ㄉㄧㄢˋ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']],
+        strongAgainst: ['water', 'flying'],
+        moves: [
+          { id: 'electric_high', name: '十萬伏特', zhPairs: [['十','ㄕˊ'], ['萬','ㄨㄢˋ'], ['伏','ㄈㄨˊ'], ['特','ㄊㄜˋ']], power: 100, high: true },
+          { id: 'electric_low',  name: '電擊',     zhPairs: [['電','ㄉㄧㄢˋ'], ['擊','ㄐㄧˊ']], power: 50, high: false }
+        ]
+      }
+    ];
+
+    const TRAINER_OPPONENT_ARCHETYPES = [
+      { oppType: 'grass',  icon: '🌿', label: '草屬性',   zhPairs: [['草','ㄘㄠˇ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']], counterType: 'fire' },
+      { oppType: 'fire',   icon: '🔥', label: '火屬性',   zhPairs: [['火','ㄏㄨㄛˇ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']], counterType: 'water' },
+      { oppType: 'flying', icon: '🪽', label: '飛行屬性', zhPairs: [['飛','ㄈㄟ'], ['行','ㄒㄧㄥˊ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']], counterType: 'electric' },
+      { oppType: 'rock',   icon: '🪨', label: '岩石屬性', zhPairs: [['岩','ㄧㄢˊ'], ['石','ㄕˊ'], ['屬','ㄕㄨˇ'], ['性','ㄒㄧㄥˋ']], counterType: 'grass' }
+    ];
+
+    const TYPE_POKEMON_POOLS = {
+      fire:     { kanto: ['4','5','6','37','38','58','59','77','78','126','136','146'], johto: ['155','156','157','218','219','228','229','240','244','250'] },
+      water:    { kanto: ['7','8','9','54','55','60','61','86','90','98','116','120','131','134'], johto: ['158','159','160','170','183','184','186','194','195','223','224','245'] },
+      grass:    { kanto: ['1','2','3','43','44','45','69','70','71','102','103','114'], johto: ['152','153','154','182','187','188','189','191','192','251'] },
+      electric: { kanto: ['25','26','81','82','100','101','125','135','145'], johto: ['172','179','180','181','239','243'] },
+      flying:   { kanto: ['16','17','18','21','22','83','84','85'], johto: ['163','164','176','177','178','198','227'] },
+      rock:     { kanto: ['74','75','76','95','111','112'], johto: ['185','208','246','247','248'] }
+    };
+
+    function renderPhraseWithZhuyin(pairs, compact = true) {
+      const fake = {
+        len: pairs.length,
+        chars: pairs.map(([ch, zh]) => {
+          const toneMatch = zh.match(/[ˊˇˋ˙]/);
+          const tone = toneMatch ? toneMatch[0] : '';
+          const syms = Array.from(zh.replace(/[ˊˇˋ˙]/g, ''));
+          return { ch, syms, tone };
+        })
+      };
+      return renderWordWithZhuyin(fake, compact);
+    }
 
     // 部首／屬性歸類表（對應 251 隻關都＋城都寶可夢）
     const RADICAL_GROUPS = [
@@ -3168,7 +3252,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       labState.partner = POKEMON_BY_ID.get(state.activeRegion === 'johto' ? '172' : '25') || regIdx.pool[0];
 
       // 依模式設定總回合數
-      if (modeId === 'evolve') {
+      labState.trainerBattle = null;
+      if (modeId === 'moves4') {
+        initTrainerBattle();
+        labState.total = 3; // 擊敗對手訓練家全部 3 隻寶可夢
+      } else if (modeId === 'evolve') {
         const chains = state.activeRegion === 'johto'
           ? EVOLVE_CHAINS.johto
           : (state.activeRegion === 'kanto' ? EVOLVE_CHAINS.kanto : [...EVOLVE_CHAINS.kanto, ...EVOLVE_CHAINS.johto]);
@@ -3189,6 +3277,338 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       els.labGymBadges.classList.toggle('hidden', modeId !== 'gym');
       showScreen('lab', 'right');
       loadNextLabTurn();
+    }
+
+    function pickPokemonForType(typeId, usedIds) {
+      const poolObj = TYPE_POKEMON_POOLS[typeId] || TYPE_POKEMON_POOLS.fire;
+      const rawIds = state.activeRegion === 'johto'
+        ? poolObj.johto
+        : (state.activeRegion === 'kanto' ? poolObj.kanto : [...poolObj.kanto, ...poolObj.johto]);
+      const candidates = shuffle(rawIds.map(id => POKEMON_BY_ID.get(id)).filter(p => p && !usedIds.has(p.id)));
+      const chosen = candidates[0] || POKEMON_BY_ID.get(rawIds[0]) || POKEMON_BY_ID.get('25');
+      if (chosen) usedIds.add(chosen.id);
+      return chosen;
+    }
+
+    function initTrainerBattle() {
+      const usedIds = new Set();
+      // 選出 3 個不同弱點的對手屬性，確保對手每一隻都對我方為弱屬且每招限用一次也不會卡關
+      const archetypes = shuffle(TRAINER_OPPONENT_ARCHETYPES).slice(0, 3);
+      const enemyTeam = archetypes.map(arch => ({
+        pokemon: pickPokemonForType(arch.oppType, usedIds),
+        typeId: arch.oppType,
+        typeIcon: arch.icon,
+        typeLabel: arch.label,
+        typeZhPairs: arch.zhPairs,
+        counterType: arch.counterType,
+        hp: 100
+      }));
+      const playerTeam = archetypes.map(arch => {
+        const tObj = TRAINER_ATTACK_TYPES.find(t => t.id === arch.counterType) || TRAINER_ATTACK_TYPES[0];
+        return {
+          pokemon: pickPokemonForType(arch.counterType, usedIds),
+          typeId: tObj.id,
+          typeIcon: tObj.icon,
+          typeLabel: tObj.name,
+          hp: 100
+        };
+      });
+      labState.trainerBattle = {
+        enemyTeam,
+        playerTeam,
+        enemyIndex: 0,
+        playerIndex: 0,
+        usedMoves: new Set(),
+        selectedTypeId: null,
+        moveOrders: {}
+      };
+      // 預先洗牌各屬性的兩招左右順序（讓小朋友要讀招式名與威力）
+      TRAINER_ATTACK_TYPES.forEach(t => {
+        labState.trainerBattle.moveOrders[t.id] = shuffle(t.moves);
+      });
+    }
+
+    function renderTeamBallsHtml(team, activeIdx) {
+      return `<div class="flex items-center gap-1" aria-label="隊伍剩餘數量">${team.map((m, i) => {
+        const alive = m.hp > 0;
+        const ring = i === activeIdx && alive ? 'ring-2 ring-[var(--primary)] rounded-full' : '';
+        return `<span class="text-sm leading-none ${ring} ${alive ? '' : 'opacity-30 grayscale'}">${alive ? '🔴' : '⚪'}</span>`;
+      }).join('')}</div>`;
+    }
+
+    function renderTrainerBattleScene() {
+      const tb = labState.trainerBattle;
+      if (!tb) return;
+      const curEnemy = tb.enemyTeam[tb.enemyIndex];
+      const curPlayer = tb.playerTeam[tb.playerIndex];
+      labState.enemy = curEnemy.pokemon;
+      labState.partner = curPlayer.pokemon;
+      labState.enemyHp = curEnemy.hp;
+      labState.playerHp = curPlayer.hp;
+
+      const enemyBalls = renderTeamBallsHtml(tb.enemyTeam, tb.enemyIndex);
+      const playerBalls = renderTeamBallsHtml(tb.playerTeam, tb.playerIndex);
+
+      els.labEnemyZone.innerHTML = `
+        <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-left">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-black text-[var(--primary)]">對手訓練家</span>
+            ${enemyBalls}
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-sm sm:text-base font-black">${curEnemy.pokemon.name}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curEnemy.typeIcon} ${curEnemy.typeLabel}</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
+            <div class="h-full ${curEnemy.hp > 50 ? 'bg-[var(--success)]' : (curEnemy.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-300 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-tb-speak-enemy" type="button" aria-label="念出對手屬性"
+            class="min-w-[64px] min-h-[64px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-2xl cursor-pointer flex items-center justify-center">🔊</button>
+          <img id="lab-enemy-img" src="${curEnemy.pokemon.img}" alt="${curEnemy.pokemon.name}" class="poke-img w-24 h-24 sm:w-28 sm:h-28 object-contain" />
+        </div>`;
+
+      els.labPlayerZone.innerHTML = `
+        <div class="flex items-center gap-2 shrink-0">
+          <img id="lab-player-img" src="${curPlayer.pokemon.img}" alt="${curPlayer.pokemon.name}" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain" />
+        </div>
+        <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-right">
+          <div class="flex items-center justify-end gap-2 flex-wrap">
+            ${playerBalls}
+            <span class="text-xs font-black text-[var(--success)]">我方訓練家</span>
+          </div>
+          <div class="flex items-center justify-end gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curPlayer.typeIcon} ${curPlayer.typeLabel}</span>
+            <span class="text-sm sm:text-base font-black">${curPlayer.pokemon.name}</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
+            <div class="h-full ${curPlayer.hp > 50 ? 'bg-[var(--success)]' : (curPlayer.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-300 rounded-full" style="width:${Math.max(0, Math.min(100, curPlayer.hp))}%"></div>
+          </div>
+        </div>`;
+
+      const speakBtn = document.getElementById('btn-tb-speak-enemy');
+      if (speakBtn) {
+        speakBtn.addEventListener('click', () => {
+          speakText(`對手是${curEnemy.typeLabel}的${curEnemy.pokemon.name}`);
+        });
+      }
+    }
+
+    function triggerEnemyAttackAnim(onDone = null) {
+      const pImg = document.getElementById('lab-player-img');
+      const eImg = document.getElementById('lab-enemy-img');
+      if (eImg) { eImg.classList.remove('anim-enemy-lunge'); void eImg.offsetWidth; eImg.classList.add('anim-enemy-lunge'); }
+      if (pImg) { pImg.classList.remove('anim-hit'); void pImg.offsetWidth; pImg.classList.add('anim-hit'); }
+      playWrongSound();
+      if (onDone) setTimeout(onDone, 900);
+    }
+
+    function finishTrainerDefeat() {
+      labState.busy = true;
+      els.labEnemyZone.innerHTML = `
+        <div class="w-full flex flex-col items-center justify-center gap-2 py-2 text-center">
+          <div class="text-5xl">💪</div>
+          <div class="text-xl sm:text-2xl font-black">差一點點就贏了！</div>
+        </div>`;
+      setLabBanner('我方 3 隻寶可夢都累了，休息一下再挑戰訓練家吧！', 'warn');
+      els.labPlayerZone.innerHTML = '';
+      els.labControls.innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-lab-replay" type="button"
+            class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
+            <span class="text-2xl leading-none">🚀</span><span>再挑戰一次</span>
+          </button>
+          <button id="btn-lab-home" type="button"
+            class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-base sm:text-lg font-black cursor-pointer shadow-sm flex items-center justify-center gap-2">
+            <span class="text-2xl leading-none">🏠</span><span>回首頁</span>
+          </button>
+        </div>`;
+      document.getElementById('btn-lab-replay').addEventListener('click', () => startBattleLab('moves4'));
+      document.getElementById('btn-lab-home').addEventListener('click', () => { playSelectSound(); showScreen('home', 'left'); });
+    }
+
+    function renderTrainerBattleControls() {
+      const tb = labState.trainerBattle;
+      if (!tb) return;
+      const curEnemy = tb.enemyTeam[tb.enemyIndex];
+
+      // 階段一：選擇屬性（純國字＋注音，不靠顏色/圖示猜答案）
+      if (!tb.selectedTypeId) {
+        els.labControls.innerHTML = `
+          <div class="space-y-2">
+            <div class="text-center text-xs sm:text-sm font-black opacity-80">步驟 1：看字選出剋制「${curEnemy.typeLabel}」的屬性</div>
+            <div class="grid grid-cols-2 gap-3">
+              ${TRAINER_ATTACK_TYPES.map(t => {
+                const remain = t.moves.filter(m => !tb.usedMoves.has(m.id)).length;
+                const exhausted = remain === 0;
+                return `
+                  <button type="button" data-tb-type="${t.id}" ${exhausted ? 'disabled' : ''}
+                    class="tb-type-btn min-h-[72px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] ${exhausted ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--primary)] cursor-pointer'} flex flex-col items-center justify-center gap-1 shadow-sm">
+                    <div class="flex items-center justify-center">${renderPhraseWithZhuyin(t.zhPairs, true)}</div>
+                    <span class="text-xs font-extrabold ${exhausted ? 'text-[var(--error)]' : 'opacity-70'}">${exhausted ? '招式已用完' : `剩 ${remain} 招可用`}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+
+        els.labControls.querySelectorAll('.tb-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (labState.busy || btn.disabled) return;
+            const chosen = TRAINER_ATTACK_TYPES.find(t => t.id === btn.dataset.tbType);
+            if (!chosen) return;
+            playSelectSound();
+            speakText(chosen.name);
+            tb.selectedTypeId = chosen.id;
+            setLabBanner(`已選擇「${chosen.name}」！請挑選 1 個招式攻擊（每招限用一次）`);
+            renderTrainerBattleControls();
+          });
+        });
+        return;
+      }
+
+      // 階段二：列出該屬性的 2 個招式（一高威力一擊必殺、一低威力，每招限用一次）
+      const selectedType = TRAINER_ATTACK_TYPES.find(t => t.id === tb.selectedTypeId);
+      const moves = tb.moveOrders[selectedType.id] || selectedType.moves;
+      els.labControls.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="text-center text-xs sm:text-sm font-black opacity-80">步驟 2：選出「${selectedType.name}」的招式（每招只能用一次）</div>
+          <div class="grid grid-cols-2 gap-3">
+            ${moves.map(mv => {
+              const used = tb.usedMoves.has(mv.id);
+              return `
+                <button type="button" data-tb-move="${mv.id}" ${used ? 'disabled' : ''}
+                  class="tb-move-btn min-h-[82px] p-3 rounded-2xl border-2 ${used ? 'border-[var(--border)] bg-[var(--secondary)] opacity-40 cursor-not-allowed' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer'} flex flex-col items-center justify-center gap-1.5 shadow-sm">
+                  <div class="flex items-center justify-center ${used ? 'line-through' : ''}">${renderPhraseWithZhuyin(mv.zhPairs, true)}</div>
+                  <div class="flex items-center gap-1.5 text-xs font-black">
+                    <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)]">${mv.high ? '💥 威力 100' : '✨ 威力 50'}</span>
+                    <span class="${used ? 'text-[var(--error)]' : 'opacity-70'}">${used ? '已使用' : '可用 1 次'}</span>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+          <div class="flex justify-center">
+            <button id="btn-tb-back-type" type="button"
+              class="min-h-[64px] px-6 py-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black cursor-pointer">
+              ⬅️ 重選屬性
+            </button>
+          </div>
+        </div>`;
+
+      document.getElementById('btn-tb-back-type').addEventListener('click', () => {
+        if (labState.busy) return;
+        playSelectSound();
+        tb.selectedTypeId = null;
+        setLabBanner(`對手是 ${curEnemy.typeLabel} 的 ${curEnemy.pokemon.name}！請先選剋制屬性！`);
+        renderTrainerBattleControls();
+      });
+
+      els.labControls.querySelectorAll('.tb-move-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (labState.busy || btn.disabled) return;
+          const mv = selectedType.moves.find(m => m.id === btn.dataset.tbMove);
+          if (!mv || tb.usedMoves.has(mv.id)) return;
+          executeTrainerBattleMove(selectedType, mv);
+        });
+      });
+    }
+
+    function executeTrainerBattleMove(typeObj, moveObj) {
+      const tb = labState.trainerBattle;
+      if (!tb || labState.busy) return;
+      labState.busy = true;
+      tb.usedMoves.add(moveObj.id);
+      tb.selectedTypeId = null;
+
+      const curEnemy = tb.enemyTeam[tb.enemyIndex];
+      const curPlayer = tb.playerTeam[tb.playerIndex];
+      const isSuperEffective = typeObj.strongAgainst.includes(curEnemy.typeId);
+
+      // 傷害計算：剋制＋高威力 => 一擊必殺；剋制＋低威力 => 55 傷；非剋制 => 無法一擊必殺
+      let damage = 20;
+      if (isSuperEffective && moveObj.high) damage = 100;
+      else if (isSuperEffective && !moveObj.high) damage = 55;
+      else if (!isSuperEffective && moveObj.high) damage = 35;
+
+      curEnemy.hp = Math.max(0, curEnemy.hp - damage);
+      speakText(moveObj.name);
+      renderTrainerBattleScene();
+
+      if (curEnemy.hp <= 0) {
+        state.caughtIds.add(curEnemy.pokemon.id);
+        const msg = (isSuperEffective && moveObj.high)
+          ? `💥 效果絕佳！${moveObj.name} 一擊必殺！對手 ${curEnemy.pokemon.name} 倒下了！`
+          : `⚡ ${moveObj.name} 命中！對手 ${curEnemy.pokemon.name} 倒下了！`;
+        setLabBanner(msg, 'good');
+        labState.step += 1;
+        updateLabHud();
+
+        triggerAttackAnim(isSuperEffective && moveObj.high, () => {
+          if (tb.enemyIndex + 1 >= tb.enemyTeam.length) {
+            finishLabSession();
+            return;
+          }
+          // 切換對手下一隻寶可夢，並派出我方對應剋制的健康寶可夢（維持對手為弱屬）
+          tb.enemyIndex += 1;
+          const nextEnemy = tb.enemyTeam[tb.enemyIndex];
+          const counterIdx = tb.playerTeam.findIndex(m => m.hp > 0 && m.typeId === nextEnemy.counterType);
+          if (counterIdx >= 0) tb.playerIndex = counterIdx;
+          const nextPlayer = tb.playerTeam[tb.playerIndex];
+
+          // 防止 8 招全部用光卡關
+          if (tb.usedMoves.size >= TRAINER_ATTACK_TYPES.length * 2) {
+            tb.usedMoves.clear();
+          }
+
+          renderTrainerBattleScene();
+          setLabBanner(`⚔️ 對手派出 ${nextEnemy.typeLabel}的 ${nextEnemy.pokemon.name}！我方派出 ${nextPlayer.pokemon.name} 應戰！`);
+          labState.busy = false;
+          renderTrainerBattleControls();
+        });
+        return;
+      }
+
+      // 沒有一擊必殺 → 換對手寶可夢攻擊！
+      if (!isSuperEffective) {
+        labState.mistakes += 1;
+        sessionLabWrongIds.add(curEnemy.pokemon.id);
+        setLabBanner(`😅 ${typeObj.name}沒有剋制${curEnemy.typeLabel}！沒有一擊必殺，換對手攻擊！`, 'warn');
+      } else {
+        setLabBanner(`✨ ${moveObj.name} 威力較低（對手剩 ${curEnemy.hp}% HP），換對手反擊！`, 'warn');
+      }
+
+      triggerAttackAnim(false, () => {
+        // 對手反擊回合
+        curPlayer.hp = Math.max(0, curPlayer.hp - 50);
+        renderTrainerBattleScene();
+        setLabBanner(`💢 換對手攻擊！${curEnemy.pokemon.name} 反擊了我方 ${curPlayer.pokemon.name}！`, 'warn');
+
+        triggerEnemyAttackAnim(() => {
+          if (curPlayer.hp <= 0) {
+            const nextAliveIdx = tb.playerTeam.findIndex(m => m.hp > 0);
+            if (nextAliveIdx < 0) {
+              finishTrainerDefeat();
+              return;
+            }
+            const faintedName = curPlayer.pokemon.name;
+            tb.playerIndex = nextAliveIdx;
+            const nextPlayer = tb.playerTeam[tb.playerIndex];
+            renderTrainerBattleScene();
+            setLabBanner(`🔄 ${faintedName} 倒下了！派出 ${nextPlayer.pokemon.name} 繼續戰鬥！`, 'neutral');
+          } else {
+            setLabBanner(`輪到你了！對手是 ${curEnemy.typeLabel}，請選屬性與還沒用過的招式！`, 'neutral');
+          }
+
+          // 若極端情況下全部 8 招都用完，自動補滿 PP 避免卡關
+          if (tb.usedMoves.size >= TRAINER_ATTACK_TYPES.length * 2) {
+            tb.usedMoves.clear();
+            setLabBanner('✨ 訓練家使用 PP 回復劑！全部招式次數已恢復！', 'good');
+          }
+
+          labState.busy = false;
+          renderTrainerBattleControls();
+        });
+      });
     }
 
     function renderGymBadges() {
@@ -3261,7 +3681,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="w-full flex flex-col items-center justify-center gap-2 py-2 text-center">
           <div class="w-24 h-24">${rank.svg}</div>
           <span class="px-3 py-1 rounded-full text-sm font-black" style="${rank.badgeStyle}">${rank.name}・${acc} 分</span>
-          <div class="text-xl sm:text-2xl font-black">🎉 戰鬥特訓通關！</div>
+          <div class="text-xl sm:text-2xl font-black">${labState.modeId === 'moves4' ? '🏆 擊敗對手訓練家！' : '🎉 戰鬥特訓通關！'}</div>
         </div>`;
       setLabBanner(labState.modeId === 'gym' ? '👑 恭喜收集全部 4 枚道館徽章，登錄冠軍殿堂！' : `獲得 ⭐ 2 顆星星！共完成 ${labState.total} 回合（失誤 ${labState.mistakes} 次）`, 'good');
       els.labPlayerZone.innerHTML = '';
@@ -3300,39 +3720,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const mode = labState.modeId;
 
       // -----------------------------------------------------------------------
-      // Mode 1: ⚡ 招式四選一（出招認字戰）
+      // Mode 1: ⚡ 招式屬性戰（3v3 訓練家對戰：選屬性認字 → 兩招擇一，每招限用一次）
       // -----------------------------------------------------------------------
       if (mode === 'moves4') {
-        const enemy = shuffle(regIdx.pool)[0];
-        labState.enemy = enemy;
-        const opts = labPickSameLenOptions(enemy, 4, false);
-        renderStandardBattleScene({ enemyLabel: `野生寶可夢 ${enemy.code}` });
-        setLabBanner('⚡ 選出正確的寶可夢名字發動攻擊！');
-
-        els.labControls.innerHTML = `<div class="grid grid-cols-2 gap-3">${opts.map(o => `
-          <button type="button" data-ans="${o.id}" class="lab-opt min-h-[68px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
-            ${renderWordWithZhuyin(o, true)}
-          </button>`).join('')}</div>`;
-
-        els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
-          btn.addEventListener('click', () => {
-            if (labState.busy) return;
-            if (btn.dataset.ans === enemy.id) {
-              labState.busy = true;
-              labState.enemyHp = 0;
-              state.caughtIds.add(enemy.id);
-              renderStandardBattleScene({ enemyLabel: `${enemy.name}（命中！）` });
-              setLabBanner(`⚡ 命中！${enemy.name} 倒下了！`, 'good');
-              speakText(enemy.name);
-              triggerAttackAnim(false, advanceLabTurn);
-            } else {
-              recordLabMiss(enemy.id);
-              btn.classList.add('is-wrong');
-              setLabBanner('💨 招式落空！再仔細看看字形喔！', 'warn');
-              setTimeout(() => btn.classList.remove('is-wrong'), 450);
-            }
-          });
-        });
+        const tb = labState.trainerBattle;
+        if (!tb) return;
+        const curEnemy = tb.enemyTeam[tb.enemyIndex];
+        renderTrainerBattleScene();
+        setLabBanner(`⚔️ 訓練家對戰！對手派出 ${curEnemy.typeLabel}的 ${curEnemy.pokemon.name}，請先選剋制屬性！`);
+        renderTrainerBattleControls();
         return;
       }
 
