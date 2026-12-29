@@ -3072,6 +3072,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // =========================================================================
     const LAB_MODES = [
       { id: 'moves4',     icon: '⚡', name: '招式屬性戰',   tag: '3v3 剋制',   desc: '選屬性＋兩招對戰' },
+      { id: 'mew_battle', icon: '✨', name: '夢幻屬性戰',   tag: '1v6 認屬性', desc: '預習屬性→夢幻出招' },
       { id: 'radical',    icon: '🔥', name: '部首道館戰',   tag: '部首歸類',   desc: '火水草蟲魚鳥石' },
       { id: 'spell',      icon: '🧩', name: '拼字連擊',     tag: '逐字組詞',   desc: '照順序拼出名字' },
       { id: 'catch',      icon: '🎯', name: '精靈球收服',   tag: '弱化＋捕捉', desc: '兩階段收服挑戰' },
@@ -3082,6 +3083,147 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       { id: 'center',     icon: '💊', name: '寶可夢中心',   tag: '補血特訓',   desc: '溫和複習補愛心' },
       { id: 'gym',        icon: '👑', name: '道館車輪戰',   tag: '4 關拿徽章', desc: '2→3→4字→撞字' }
     ];
+
+    // 寶可夢 Switch（劍盾／朱紫）風格屬性圖示與完整屬性資料（供夢幻 1v6 屬性認字對戰）
+    const SWITCH_TYPE_CATALOG = {
+      fire: {
+        id: 'fire', name: '火', fullName: '火屬性', color: '#E62829',
+        zhPairs: [['火','ㄏㄨㄛˇ']],
+        strongAgainst: ['grass', 'ice', 'bug'],
+        hint: '剋 草・冰・蟲', moveName: '噴射火焰',
+        kanto: ['4','5','6','37','38','58','59','77','78','126','136'], johto: ['155','156','157','218','228','229','240','244'],
+        svgPath: '<path d="M32 12c2 8 11 12 11 23a11 11 0 1 1-22 0c0-5 2.5-9.5 5.5-13-0.5 4 1.5 6.5 3.5 7-1-5.5 0-12 2-17zm0 21c-2.5 2.5-4 4.8-4 7.5a4 4 0 0 0 8 0c0-2.7-1.5-5-4-7.5z" fill="#fff"/>'
+      },
+      water: {
+        id: 'water', name: '水', fullName: '水屬性', color: '#2980EF',
+        zhPairs: [['水','ㄕㄨㄟˇ']],
+        strongAgainst: ['fire', 'ground', 'rock'],
+        hint: '剋 火・地面・岩石', moveName: '水砲',
+        kanto: ['7','8','9','54','55','60','61','90','116','120','134'], johto: ['158','159','160','170','183','184','186','245'],
+        svgPath: '<path d="M32 12C25 22 19 29.5 19 36.5a13 13 0 0 0 26 0C45 29.5 39 22 32 12zm-5 29c-2-1.8-3.2-4.2-3.2-6.8 0-1.5.4-3 1.1-4.3-.1 4.2 2.4 7.4 6.6 8.3-1.6 1.5-3.2 2.4-4.5 2.8z" fill="#fff"/>'
+      },
+      grass: {
+        id: 'grass', name: '草', fullName: '草屬性', color: '#3FA129',
+        zhPairs: [['草','ㄘㄠˇ']],
+        strongAgainst: ['water', 'ground', 'rock'],
+        hint: '剋 水・地面・岩石', moveName: '日光束',
+        kanto: ['1','2','3','43','44','45','69','70','71','102','114'], johto: ['152','153','154','182','187','188','189','191','192'],
+        svgPath: '<path d="M46 16C31 16 18 24 18 39c0 3.5.9 6.2 2.4 8.2l14.6-14.6 2.8 2.8L23.2 50c2.2 1.2 4.9 1.8 8.3 1.8 14 0 19-12.5 19-28.5 0-2.8-.2-5.2-.5-7.3h-4z" fill="#fff"/>'
+      },
+      electric: {
+        id: 'electric', name: '電', fullName: '電屬性', color: '#FAC000',
+        zhPairs: [['電','ㄉㄧㄢˋ']],
+        strongAgainst: ['water', 'flying'],
+        hint: '剋 水・飛行', moveName: '十萬伏特',
+        kanto: ['25','26','81','82','100','101','125','135','145'], johto: ['172','179','180','181','239','243'],
+        svgPath: '<polygon points="36,11 19,35 31,35 26,53 45,28 33,28" fill="#fff"/>'
+      },
+      ice: {
+        id: 'ice', name: '冰', fullName: '冰屬性', color: '#3DCEF3',
+        zhPairs: [['冰','ㄅㄧㄥ']],
+        strongAgainst: ['grass', 'flying', 'ground', 'dragon'],
+        hint: '剋 草・飛行・龍', moveName: '急凍光線',
+        kanto: ['87','91','124','131','144'], johto: ['215','220','221','225','238'],
+        svgPath: '<g fill="#fff"><polygon points="32,12 37,22 32,27 27,22"/><polygon points="32,52 37,42 32,37 27,42"/><polygon points="14,22 24,22 27,28 21,31"/><polygon points="50,42 40,42 37,36 43,33"/><polygon points="50,22 43,31 37,28 40,22"/><polygon points="14,42 21,33 27,36 24,42"/><polygon points="32,27 37,32 32,37 27,32"/></g>'
+      },
+      fighting: {
+        id: 'fighting', name: '格鬥', fullName: '格鬥屬性', color: '#FF8000',
+        zhPairs: [['格','ㄍㄜˊ'], ['鬥','ㄉㄡˋ']],
+        strongAgainst: ['rock', 'ice'],
+        hint: '剋 岩石・冰', moveName: '波導彈',
+        kanto: ['56','57','66','67','68','106','107'], johto: ['214','236','237'],
+        svgPath: '<path d="M21 26a3.5 3.5 0 0 1 7 0v6h2v-8a3.5 3.5 0 0 1 7 0v8h2v-6a3.5 3.5 0 0 1 7 0v12c0 7-5 12-13 12h-4c-6.5 0-11-4.5-11-11v-7a3.5 3.5 0 0 1 3-6zm-3-5a3.5 3.5 0 0 1 6 0v3h-6v-3z" fill="#fff"/>'
+      },
+      flying: {
+        id: 'flying', name: '飛行', fullName: '飛行屬性', color: '#81B9EF',
+        zhPairs: [['飛','ㄈㄟ'], ['行','ㄒㄧㄥˊ']],
+        strongAgainst: ['grass', 'bug', 'fighting'],
+        hint: '剋 草・蟲・格鬥', moveName: '空氣斬',
+        kanto: ['16','17','18','21','22','83','84','85'], johto: ['163','164','176','177','178','198','227'],
+        svgPath: '<path d="M14 42c6-16 19-24 36-24-3 7-9 11-17 13 6 1 11 0 14-2-4 7-11 11-20 11 4 2 8 2 11 1-5 6-14 8-24 1z" fill="#fff"/>'
+      },
+      ground: {
+        id: 'ground', name: '地面', fullName: '地面屬性', color: '#915121',
+        zhPairs: [['地','ㄉㄧˋ'], ['面','ㄇㄧㄢˋ']],
+        strongAgainst: ['fire', 'electric', 'rock', 'poison'],
+        hint: '剋 電・火・毒・岩石', moveName: '地震',
+        kanto: ['27','28','50','51','104','105'], johto: ['194','195','207','231','232'],
+        svgPath: '<g fill="#fff"><polygon points="12,45 21,26 27,45"/><polygon points="24,45 33,19 42,19 52,45"/></g>'
+      },
+      rock: {
+        id: 'rock', name: '岩石', fullName: '岩石屬性', color: '#AFA981',
+        zhPairs: [['岩','ㄧㄢˊ'], ['石','ㄕˊ']],
+        strongAgainst: ['fire', 'flying', 'ice', 'bug'],
+        hint: '剋 火・飛行・冰・蟲', moveName: '尖石攻擊',
+        kanto: ['74','75','76','95','111','112'], johto: ['185','208','246','247','248'],
+        svgPath: '<g fill="#fff"><polygon points="20,24 34,15 44,24 38,38 22,38"/><polygon points="46,27 52,36 42,46 39,40"/><polygon points="15,39 22,40 36,41 39,48 21,49"/></g>'
+      },
+      psychic: {
+        id: 'psychic', name: '超能力', fullName: '超能力屬性', color: '#EF4179',
+        zhPairs: [['超','ㄔㄠ'], ['能','ㄋㄥˊ'], ['力','ㄌㄧˋ']],
+        strongAgainst: ['fighting', 'poison'],
+        hint: '剋 格鬥・毒', moveName: '精神強念',
+        kanto: ['63','64','65','96','97','122'], johto: ['196','199','201','202','203'],
+        svgPath: '<g fill="none" stroke="#fff" stroke-width="4"><circle cx="32" cy="32" r="17"/><circle cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="2.5" fill="#fff"/></g>'
+      },
+      bug: {
+        id: 'bug', name: '蟲', fullName: '蟲屬性', color: '#91A119',
+        zhPairs: [['蟲','ㄔㄨㄥˊ']],
+        strongAgainst: ['grass', 'psychic'],
+        hint: '剋 草・超能力', moveName: '訊號光束',
+        kanto: ['10','12','15','46','47','123','127'], johto: ['165','167','193','212','214'],
+        svgPath: '<path d="M22 16l5 6m15-6l-5 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M20 26c0-4 5-6 12-6s12 2 12 6c0 12-5 22-12 22S20 38 20 26z" fill="#fff"/><circle cx="27" cy="30" r="3" fill="#91A119"/><circle cx="37" cy="30" r="3" fill="#91A119"/>'
+      },
+      ghost: {
+        id: 'ghost', name: '幽靈', fullName: '幽靈屬性', color: '#704170',
+        zhPairs: [['幽','ㄧㄡ'], ['靈','ㄌㄧㄥˊ']],
+        strongAgainst: ['psychic', 'ghost'],
+        hint: '剋 超能力・幽靈', moveName: '暗影球',
+        kanto: ['92','93','94'], johto: ['200'],
+        svgPath: '<path d="M32 14c-10 0-17 7.5-17 17 0 6.5 3.5 12 9 14.8l-1 4.2 6-2.5 3 2.5 3-2.5 6 2.5-1-4.2c5.5-2.8 9-8.3 9-14.8 0-9.5-7-17-17-17zm-6 18a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm12 0a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" fill="#fff"/>'
+      },
+      poison: {
+        id: 'poison', name: '毒', fullName: '毒屬性', color: '#9141CB',
+        zhPairs: [['毒','ㄉㄨˊ']],
+        strongAgainst: ['grass'],
+        hint: '剋 草', moveName: '污泥炸彈',
+        kanto: ['23','24','29','32','41','88','109'], johto: ['168','169','211'],
+        svgPath: '<path d="M32 14c-9.5 0-16 6.5-16 15 0 5.5 3 10 8 12.5V48h16v-6.5c5-2.5 8-7 8-12.5 0-8.5-6.5-15-16-15zm-6 18a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm12 0a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" fill="#fff"/>'
+      },
+      dragon: {
+        id: 'dragon', name: '龍', fullName: '龍屬性', color: '#5060E1',
+        zhPairs: [['龍','ㄌㄨㄥˊ']],
+        strongAgainst: ['dragon'],
+        hint: '剋 龍', moveName: '龍之波動',
+        kanto: ['147','148','149'], johto: ['230'],
+        svgPath: '<path d="M20 46c0-14 8-28 24-30-6 6-8 12-5 17 4-2 8-1 10 2-6 3-8 8-7 13-9 2-17 0-22-2z" fill="#fff"/>'
+      }
+    };
+
+    // 12 組不重複弱點配對（每次夢幻 1v6 隨機抽 6 組，確保 6 隻對手各有不同剋制屬性）
+    const MEW_MATCHUP_POOL = [
+      { oppType: 'grass',    counterType: 'fire' },
+      { oppType: 'fire',     counterType: 'water' },
+      { oppType: 'water',    counterType: 'grass' },
+      { oppType: 'flying',   counterType: 'electric' },
+      { oppType: 'dragon',   counterType: 'ice' },
+      { oppType: 'rock',     counterType: 'fighting' },
+      { oppType: 'bug',      counterType: 'flying' },
+      { oppType: 'electric', counterType: 'ground' },
+      { oppType: 'ice',      counterType: 'rock' },
+      { oppType: 'poison',   counterType: 'psychic' },
+      { oppType: 'psychic',  counterType: 'bug' },
+      { oppType: 'ghost',    counterType: 'ghost' }
+    ];
+
+    function renderSwitchTypeIcon(typeId, size = 44) {
+      const t = SWITCH_TYPE_CATALOG[typeId] || SWITCH_TYPE_CATALOG.psychic;
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="shrink-0 drop-shadow-sm" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="${t.color}" stroke="rgba(255,255,255,0.65)" stroke-width="2.5"/>
+          ${t.svgPath}
+        </svg>`;
+    }
 
     // 3v3 訓練家屬性剋制對戰資料（每種屬性 2 招：一高威力一擊必殺、一低威力，每招限用一次）
     const TRAINER_ATTACK_TYPES = [
@@ -3317,9 +3459,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       // 依模式設定總回合數
       labState.trainerBattle = null;
+      labState.mewBattle = null;
       if (modeId === 'moves4') {
         initTrainerBattle();
         labState.total = 3; // 擊敗對手訓練家全部 3 隻寶可夢
+      } else if (modeId === 'mew_battle') {
+        initMewBattle();
+        labState.total = 6; // 夢幻 1 隻對戰對手 6 隻寶可夢
       } else if (modeId === 'evolve') {
         const chains = state.activeRegion === 'johto'
           ? EVOLVE_CHAINS.johto
@@ -3471,17 +3617,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function spawnElementalVfx(typeId = 'electric', target = 'enemy', isBig = false) {
       if (!els.labArenaBox) return;
       const themes = {
-        fire:     { flash: 'rgba(249,115,22,0.45)', ring: '#f97316', center: '<span style="font-size:4rem;line-height:1;">🔥</span>', particles: ['🔥','💥','✨','🔥','☄️'] },
-        water:    { flash: 'rgba(14,165,233,0.45)', ring: '#0ea5e9', center: '<span style="font-size:4rem;line-height:1;">🌊</span>', particles: ['💧','🌊','💦','✨','🫧'] },
-        grass:    { flash: 'rgba(34,197,94,0.45)',  ring: '#22c55e', center: '<span style="font-size:4rem;line-height:1;">🌿</span>', particles: ['🌿','🍃','🌱','✨','🍀'] },
+        fire:     { flash: 'rgba(230,40,41,0.45)',  ring: '#E62829', center: '<span style="font-size:4rem;line-height:1;">🔥</span>', particles: ['🔥','💥','✨','🔥','☄️'] },
+        water:    { flash: 'rgba(41,128,239,0.45)', ring: '#2980EF', center: '<span style="font-size:4rem;line-height:1;">🌊</span>', particles: ['💧','🌊','💦','✨','🫧'] },
+        grass:    { flash: 'rgba(63,161,41,0.45)',  ring: '#3FA129', center: '<span style="font-size:4rem;line-height:1;">🌿</span>', particles: ['🌿','🍃','🌱','✨','🍀'] },
         electric: {
-          flash: 'rgba(250,204,21,0.50)',
-          ring: '#eab308',
+          flash: 'rgba(250,192,0,0.50)',
+          ring: '#FAC000',
           center: '<svg width="84" height="96" viewBox="0 0 64 76" aria-hidden="true"><polygon points="38,2 10,42 30,42 22,74 54,32 34,32" fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/></svg>',
           particles: ['⚡','✨','💥','⚡','🌟']
         },
-        flying:   { flash: 'rgba(56,189,248,0.42)', ring: '#38bdf8', center: '<span style="font-size:4rem;line-height:1;">🌪️</span>', particles: ['💨','🪽','🌪️','✨','💨'] },
-        rock:     { flash: 'rgba(217,119,6,0.45)',  ring: '#d97706', center: '<span style="font-size:4rem;line-height:1;">🪨</span>', particles: ['🪨','💥','✨','🪨','⛰️'] }
+        ice:      { flash: 'rgba(61,206,243,0.46)', ring: '#3DCEF3', center: '<span style="font-size:4rem;line-height:1;">❄️</span>', particles: ['❄️','🧊','✨','💎','❄️'] },
+        fighting: { flash: 'rgba(255,128,0,0.46)',  ring: '#FF8000', center: '<span style="font-size:4rem;line-height:1;">🥊</span>', particles: ['💥','🥊','⚡','✨','🔥'] },
+        flying:   { flash: 'rgba(129,185,239,0.45)',ring: '#81B9EF', center: '<span style="font-size:4rem;line-height:1;">🌪️</span>', particles: ['💨','🪽','🌪️','✨','💨'] },
+        ground:   { flash: 'rgba(145,81,33,0.46)',  ring: '#915121', center: '<span style="font-size:4rem;line-height:1;">🏔️</span>', particles: ['🪨','💥','🏜️','✨','⚡'] },
+        rock:     { flash: 'rgba(175,169,129,0.48)',ring: '#AFA981', center: '<span style="font-size:4rem;line-height:1;">🪨</span>', particles: ['🪨','💥','✨','🪨','⛰️'] },
+        psychic:  { flash: 'rgba(239,65,121,0.46)', ring: '#EF4179', center: '<span style="font-size:4rem;line-height:1;">🔮</span>', particles: ['🔮','✨','💫','🌟','💖'] },
+        bug:      { flash: 'rgba(145,161,25,0.46)', ring: '#91A119', center: '<span style="font-size:4rem;line-height:1;">🦋</span>', particles: ['✨','🌿','💫','🐝','💥'] },
+        ghost:    { flash: 'rgba(112,65,112,0.48)', ring: '#704170', center: '<span style="font-size:4rem;line-height:1;">👻</span>', particles: ['👻','🟣','✨','💫','🌙'] },
+        poison:   { flash: 'rgba(145,65,203,0.46)', ring: '#9141CB', center: '<span style="font-size:4rem;line-height:1;">🟣</span>', particles: ['🫧','🟣','✨','💥','💜'] },
+        dragon:   { flash: 'rgba(80,96,225,0.48)',  ring: '#5060E1', center: '<span style="font-size:4rem;line-height:1;">🐉</span>', particles: ['🐉','💥','✨','🌟','⚡'] }
       };
       const fx = themes[typeId] || themes.electric;
 
@@ -3737,6 +3891,295 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }, 1750);
     }
 
+    // -------------------------------------------------------------------------
+    // 夢幻屬性戰（1v6）：我方只有夢幻，對手 6 隻寶可夢；戰前預習 Switch 屬性圖示
+    // -------------------------------------------------------------------------
+    function pickSwitchTypePokemon(typeId, usedIds) {
+      const t = SWITCH_TYPE_CATALOG[typeId] || SWITCH_TYPE_CATALOG.fire;
+      const rawIds = state.activeRegion === 'johto'
+        ? (t.johto && t.johto.length ? t.johto : t.kanto)
+        : (state.activeRegion === 'kanto' ? t.kanto : [...t.kanto, ...(t.johto || [])]);
+      const candidates = shuffle(rawIds.map(id => POKEMON_BY_ID.get(id)).filter(p => p && p.id !== '151' && !usedIds.has(p.id)));
+      const chosen = candidates[0] || POKEMON_BY_ID.get(rawIds[0]) || POKEMON_BY_ID.get('25');
+      if (chosen) usedIds.add(chosen.id);
+      return chosen;
+    }
+
+    function initMewBattle() {
+      const usedIds = new Set(['151']);
+      const pickedMatchups = shuffle(MEW_MATCHUP_POOL).slice(0, 6);
+      const enemyTeam = pickedMatchups.map(m => ({
+        pokemon: pickSwitchTypePokemon(m.oppType, usedIds),
+        typeId: m.oppType,
+        counterType: m.counterType,
+        hp: 100
+      }));
+      const previewTypes = pickedMatchups.map(m => m.counterType);
+      const mew = POKEMON_BY_ID.get('151') || POKEMON_BY_ID.get('25');
+
+      labState.mewBattle = {
+        phase: 'preview', // 'preview' | 'battle'
+        mew,
+        mewHp: 100,
+        enemyTeam,
+        enemyIndex: 0,
+        previewTypes,
+        seenTypes: new Set(),
+        currentChoices: []
+      };
+    }
+
+    function renderMewPreview() {
+      const mb = labState.mewBattle;
+      if (!mb) return;
+      els.labCounter.textContent = '戰前預習';
+      els.labProgressBar.style.width = '0%';
+
+      els.labEnemyZone.innerHTML = `
+        <div class="w-full flex items-center justify-center gap-3 py-1">
+          <img src="${mb.mew.img}" alt="夢幻" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain shrink-0" />
+          <div class="text-left space-y-1">
+            <div class="text-base sm:text-xl font-black">✨ 夢幻出戰前預習（1v6）</div>
+            <div class="text-xs sm:text-sm font-bold opacity-80">點一點卡片聽發音，記住 Switch 屬性圖示與國字！</div>
+          </div>
+        </div>`;
+
+      setLabBanner(`📖 這場對戰會用到以下 6 種屬性（已看過 ${mb.seenTypes.size} / 6）`);
+      els.labPlayerZone.innerHTML = '';
+
+      els.labControls.innerHTML = `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            ${mb.previewTypes.map(typeId => {
+              const t = SWITCH_TYPE_CATALOG[typeId];
+              const seen = mb.seenTypes.has(typeId);
+              return `
+                <button type="button" data-mew-preview="${typeId}"
+                  class="mew-preview-card min-h-[84px] p-2.5 rounded-2xl border-2 ${seen ? 'border-[var(--success)] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--card)]'} hover:border-[var(--primary)] cursor-pointer flex items-center gap-2.5 text-left shadow-sm">
+                  ${renderSwitchTypeIcon(typeId, 44)}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1">
+                      ${renderPhraseWithZhuyin(t.zhPairs, true)}
+                      ${seen ? '<span class="text-sm leading-none ml-auto">✅</span>' : ''}
+                    </div>
+                    <div class="text-xs font-extrabold opacity-75 truncate mt-0.5">${t.hint}</div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+          <div class="flex justify-center">
+            <button id="btn-mew-start-battle" type="button"
+              class="min-h-[68px] px-8 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-lg sm:text-xl font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
+              <span class="text-2xl leading-none">🚀</span><span>我看完了，夢幻出戰！</span>
+            </button>
+          </div>
+        </div>`;
+
+      els.labControls.querySelectorAll('.mew-preview-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const typeId = btn.dataset.mewPreview;
+          const t = SWITCH_TYPE_CATALOG[typeId];
+          if (!t) return;
+          playSelectSound();
+          speakText(`${t.fullName}，${t.hint.replace(/・/g, '和')}`);
+          mb.seenTypes.add(typeId);
+          renderMewPreview();
+        });
+      });
+
+      document.getElementById('btn-mew-start-battle').addEventListener('click', () => {
+        playStartSound();
+        mb.phase = 'battle';
+        updateLabHud();
+        renderMewBattleScene();
+        const curEnemy = mb.enemyTeam[mb.enemyIndex];
+        const oppType = SWITCH_TYPE_CATALOG[curEnemy.typeId];
+        setLabBanner(`✨ 1v6 夢幻對戰開始！對手派出 ${oppType.fullName} 的 ${curEnemy.pokemon.name}！`);
+        renderMewBattleControls();
+      });
+    }
+
+    function renderMewBattleScene() {
+      const mb = labState.mewBattle;
+      if (!mb) return;
+      const curEnemy = mb.enemyTeam[mb.enemyIndex];
+      const oppType = SWITCH_TYPE_CATALOG[curEnemy.typeId];
+      labState.enemy = curEnemy.pokemon;
+      labState.partner = mb.mew;
+      labState.enemyHp = curEnemy.hp;
+      labState.playerHp = mb.mewHp;
+
+      const enemyBalls = renderTeamBallsHtml(mb.enemyTeam, mb.enemyIndex);
+
+      els.labEnemyZone.innerHTML = `
+        <div class="flex-1 min-w-0 max-w-[280px] space-y-1.5 text-left">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-black text-[var(--primary)]">對手訓練家（6 隻）</span>
+            ${enemyBalls}
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm sm:text-base font-black">${curEnemy.pokemon.name}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">
+              ${renderSwitchTypeIcon(curEnemy.typeId, 20)}
+              <span>${oppType.fullName}</span>
+            </span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
+            <div id="tb-enemy-hp-bar" class="h-full ${curEnemy.hp > 50 ? 'bg-[var(--success)]' : (curEnemy.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-mew-speak-enemy" type="button" aria-label="念出對手屬性"
+            class="min-w-[64px] min-h-[64px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-2xl cursor-pointer flex items-center justify-center">🔊</button>
+          <img id="lab-enemy-img" src="${curEnemy.pokemon.img}" alt="${curEnemy.pokemon.name}" class="poke-img w-24 h-24 sm:w-28 sm:h-28 object-contain" />
+        </div>`;
+
+      els.labPlayerZone.innerHTML = `
+        <div class="flex items-center gap-2 shrink-0">
+          <img id="lab-player-img" src="${mb.mew.img}" alt="夢幻" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain" />
+        </div>
+        <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-right">
+          <div class="flex items-center justify-end gap-2">
+            <span class="text-sm leading-none ring-2 ring-[var(--primary)] rounded-full">🔴</span>
+            <span class="text-xs font-black text-[var(--success)]">我方王牌・全屬性招式</span>
+          </div>
+          <div class="flex items-center justify-end gap-1.5">
+            <span class="text-sm sm:text-base font-black">✨ 夢幻</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
+            <div id="tb-player-hp-bar" class="h-full ${mb.mewHp > 50 ? 'bg-[var(--success)]' : (mb.mewHp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, mb.mewHp))}%"></div>
+          </div>
+        </div>`;
+
+      const speakBtn = document.getElementById('btn-mew-speak-enemy');
+      if (speakBtn) {
+        speakBtn.addEventListener('click', () => {
+          speakText(`對手是${oppType.fullName}的${curEnemy.pokemon.name}`);
+        });
+      }
+    }
+
+    function renderMewBattleControls() {
+      const mb = labState.mewBattle;
+      if (!mb) return;
+      const curEnemy = mb.enemyTeam[mb.enemyIndex];
+      const oppType = SWITCH_TYPE_CATALOG[curEnemy.typeId];
+
+      // 從剛才預習的 6 種屬性中挑出 1 個正確剋制屬性 + 3 個干擾屬性（純國字＋注音，不放圖示以免直接靠顏色猜）
+      const distractors = shuffle(mb.previewTypes.filter(id => id !== curEnemy.counterType)).slice(0, 3);
+      const choices = shuffle([curEnemy.counterType, ...distractors]);
+      mb.currentChoices = choices;
+
+      els.labControls.innerHTML = `
+        <div class="space-y-2">
+          <div class="text-center text-xs sm:text-sm font-black opacity-80">看國字選出夢幻要使出的剋制屬性（對手：${oppType.fullName}）</div>
+          <div class="grid grid-cols-2 gap-3">
+            ${choices.map(typeId => {
+              const t = SWITCH_TYPE_CATALOG[typeId];
+              return `
+                <button type="button" data-mew-type="${typeId}"
+                  class="mew-type-btn min-h-[72px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
+                  ${renderPhraseWithZhuyin(t.zhPairs, true)}
+                </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+
+      els.labControls.querySelectorAll('.mew-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (labState.busy) return;
+          executeMewAttack(btn.dataset.mewType);
+        });
+      });
+    }
+
+    function finishMewDefeat() {
+      labState.busy = true;
+      const mb = labState.mewBattle;
+      els.labEnemyZone.innerHTML = `
+        <div class="w-full flex flex-col items-center justify-center gap-2 py-2 text-center">
+          <img src="${mb.mew.img}" alt="夢幻" class="poke-img w-20 h-20 object-contain opacity-80" />
+          <div class="text-xl sm:text-2xl font-black">夢幻需要休息一下！</div>
+        </div>`;
+      setLabBanner('再預習一次屬性國字，夢幻就能打敗全部 6 隻寶可夢喔！', 'warn');
+      els.labPlayerZone.innerHTML = '';
+      els.labControls.innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-lab-replay" type="button"
+            class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
+            <span class="text-2xl leading-none">📖</span><span>重看預習再戰</span>
+          </button>
+          <button id="btn-lab-home" type="button"
+            class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-base sm:text-lg font-black cursor-pointer shadow-sm flex items-center justify-center gap-2">
+            <span class="text-2xl leading-none">🏠</span><span>回首頁</span>
+          </button>
+        </div>`;
+      document.getElementById('btn-lab-replay').addEventListener('click', () => startBattleLab('mew_battle'));
+      document.getElementById('btn-lab-home').addEventListener('click', () => { playSelectSound(); showScreen('home', 'left'); });
+    }
+
+    function executeMewAttack(chosenTypeId) {
+      const mb = labState.mewBattle;
+      if (!mb || labState.busy) return;
+      labState.busy = true;
+
+      const curEnemy = mb.enemyTeam[mb.enemyIndex];
+      const chosenType = SWITCH_TYPE_CATALOG[chosenTypeId];
+      const oppType = SWITCH_TYPE_CATALOG[curEnemy.typeId];
+      const isSuper = chosenType.strongAgainst.includes(curEnemy.typeId);
+
+      speakText(`${chosenType.fullName}，${chosenType.moveName}`);
+      spawnElementalVfx(chosenTypeId, 'enemy', isSuper);
+
+      if (isSuper) {
+        curEnemy.hp = 0;
+        state.caughtIds.add(curEnemy.pokemon.id);
+        setTimeout(() => updateTrainerHpBar('tb-enemy-hp-bar', 0), 220);
+        setLabBanner(`💥 效果絕佳！夢幻使出【${chosenType.fullName}】${chosenType.moveName}！${curEnemy.pokemon.name} 倒下了！`, 'good');
+        labState.step += 1;
+        updateLabHud();
+
+        triggerAttackAnim(true, () => {
+          if (mb.enemyIndex + 1 >= mb.enemyTeam.length) {
+            finishLabSession();
+            return;
+          }
+          mb.enemyIndex += 1;
+          const nextEnemy = mb.enemyTeam[mb.enemyIndex];
+          const nextType = SWITCH_TYPE_CATALOG[nextEnemy.typeId];
+          renderMewBattleScene();
+          setLabBanner(`⚔️ 第 ${mb.enemyIndex + 1} 隻！對手派出 ${nextType.fullName} 的 ${nextEnemy.pokemon.name}！`);
+          labState.busy = false;
+          renderMewBattleControls();
+        }, 2000);
+        return;
+      }
+
+      // 非剋制屬性 → 效果不好，對手反擊夢幻
+      labState.mistakes += 1;
+      sessionLabWrongIds.add(curEnemy.pokemon.id);
+      curEnemy.hp = Math.max(20, curEnemy.hp - 20);
+      setTimeout(() => updateTrainerHpBar('tb-enemy-hp-bar', curEnemy.hp), 220);
+      setLabBanner(`😅 夢幻使出【${chosenType.fullName}】，對 ${oppType.fullName} 效果不好！換對手反擊！`, 'warn');
+
+      triggerAttackAnim(false, () => {
+        mb.mewHp = Math.max(0, mb.mewHp - 25);
+        setLabBanner(`💢 ${curEnemy.pokemon.name} 使出${oppType.fullName}反擊夢幻！`, 'warn');
+        setTimeout(() => updateTrainerHpBar('tb-player-hp-bar', mb.mewHp), 220);
+
+        triggerEnemyAttackAnim(() => {
+          if (mb.mewHp <= 0) {
+            finishMewDefeat();
+            return;
+          }
+          renderMewBattleScene();
+          setLabBanner(`✨ 夢幻加油！想想哪種屬性剋制「${oppType.fullName}」？`, 'neutral');
+          labState.busy = false;
+          renderMewBattleControls();
+        }, curEnemy.typeId, 1800);
+      }, 1700);
+    }
+
     function renderGymBadges() {
       const badges = [
         { icon: '🌱', name: '二字館' },
@@ -3803,11 +4246,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       state.stars += 2;
       els.starCount.textContent = String(state.stars);
 
+      const clearTitle = labState.modeId === 'moves4'
+        ? '🏆 擊敗對手訓練家！'
+        : (labState.modeId === 'mew_battle' ? '✨ 夢幻 1v6 全勝通關！' : '🎉 戰鬥特訓通關！');
+
       els.labEnemyZone.innerHTML = `
         <div class="w-full flex flex-col items-center justify-center gap-2 py-2 text-center">
           <div class="w-24 h-24">${rank.svg}</div>
           <span class="px-3 py-1 rounded-full text-sm font-black" style="${rank.badgeStyle}">${rank.name}・${acc} 分</span>
-          <div class="text-xl sm:text-2xl font-black">${labState.modeId === 'moves4' ? '🏆 擊敗對手訓練家！' : '🎉 戰鬥特訓通關！'}</div>
+          <div class="text-xl sm:text-2xl font-black">${clearTitle}</div>
         </div>`;
       setLabBanner(labState.modeId === 'gym' ? '👑 恭喜收集全部 4 枚道館徽章，登錄冠軍殿堂！' : `獲得 ⭐ 2 顆星星！共完成 ${labState.total} 回合（失誤 ${labState.mistakes} 次）`, 'good');
       els.labPlayerZone.innerHTML = '';
@@ -3855,6 +4302,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         renderTrainerBattleScene();
         setLabBanner(`⚔️ 訓練家對戰！對手派出 ${curEnemy.typeLabel}的 ${curEnemy.pokemon.name}，請先選剋制屬性！`);
         renderTrainerBattleControls();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 1.5: ✨ 夢幻屬性戰（1v6：戰前預習 Switch 屬性圖示 → 夢幻 1 隻挑戰 6 隻）
+      // -----------------------------------------------------------------------
+      if (mode === 'mew_battle') {
+        const mb = labState.mewBattle;
+        if (!mb) return;
+        if (mb.phase === 'preview') {
+          renderMewPreview();
+        } else {
+          renderMewBattleScene();
+          renderMewBattleControls();
+        }
         return;
       }
 
