@@ -3595,20 +3595,20 @@
       const playerBalls = renderTeamBallsHtml(tb.playerTeam, tb.playerIndex);
 
       els.labEnemyZone.innerHTML = `
-        <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-left">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-black text-[var(--primary)]">對手訓練家</span>
+        <div class="flex-1 min-w-0 max-w-[270px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] px-3.5 py-2.5 shadow-sm space-y-1.5 text-left">
+          <div class="flex items-center justify-between gap-2">
             ${enemyBalls}
+            <span class="px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[11px] font-black">${curEnemy.typeIcon} ${curEnemy.typeLabel}</span>
           </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-sm sm:text-base font-black">${curEnemy.pokemon.name}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curEnemy.typeIcon} ${curEnemy.typeLabel}</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-sm sm:text-base font-black truncate">${curEnemy.pokemon.name}</span>
+            <span class="text-xs sm:text-sm font-black tabular-nums shrink-0 opacity-85">Lv.50</span>
           </div>
-          <div class="space-y-1">
-            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 leading-none shrink-0">HP</span>
+            <div class="flex-1 h-3.5 rounded-full border border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.32);">
               <div id="tb-enemy-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%;background-color:${hpColorFor(curEnemy.hp)};"></div>
             </div>
-            <div id="tb-enemy-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, curEnemy.hp))} / 100</div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -3621,21 +3621,22 @@
         <div class="flex items-center gap-2 shrink-0">
           <img id="lab-player-img" src="${curPlayer.pokemon.img}" alt="${curPlayer.pokemon.name}" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain" />
         </div>
-        <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-right">
-          <div class="flex items-center justify-end gap-2 flex-wrap">
+        <div class="flex-1 min-w-0 max-w-[270px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] px-3.5 py-2.5 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-[11px] font-black">${curPlayer.typeIcon} ${curPlayer.typeLabel}</span>
             ${playerBalls}
-            <span class="text-xs font-black text-[var(--primary)]">我方訓練家</span>
           </div>
-          <div class="flex items-center justify-end gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curPlayer.typeIcon} ${curPlayer.typeLabel}</span>
-            <span class="text-sm sm:text-base font-black">${curPlayer.pokemon.name}</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-sm sm:text-base font-black truncate">${curPlayer.pokemon.name}</span>
+            <span class="text-xs sm:text-sm font-black tabular-nums shrink-0 opacity-85">Lv.50</span>
           </div>
-          <div class="space-y-1">
-            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 leading-none shrink-0">HP</span>
+            <div class="flex-1 h-3.5 rounded-full border border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.32);">
               <div id="tb-player-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curPlayer.hp))}%;background-color:${hpColorFor(curPlayer.hp)};"></div>
             </div>
-            <div id="tb-player-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, curPlayer.hp))} / 100</div>
           </div>
+          <div id="tb-player-hp-text" class="text-right text-xs font-black tabular-nums opacity-85">${Math.max(0, Math.min(100, curPlayer.hp))} / 100</div>
         </div>`;
 
       const speakBtn = document.getElementById('btn-tb-speak-enemy');
@@ -3653,9 +3654,10 @@
         bar.style.width = `${clamped}%`;
         bar.style.backgroundColor = hpColorFor(clamped);
       }
-      const textId = barId === 'tb-enemy-hp-bar' ? 'tb-enemy-hp-text' : 'tb-player-hp-text';
-      const txt = document.getElementById(textId);
-      if (txt) txt.textContent = `HP ${clamped} / 100`;
+      if (barId === 'tb-player-hp-bar') {
+        const txt = document.getElementById('tb-player-hp-text');
+        if (txt) txt.textContent = `${clamped} / 100`;
+      }
     }
 
     function spawnElementalVfx(typeId = 'electric', target = 'enemy', isBig = false) {
@@ -4014,10 +4016,11 @@
     function initMewBattle() {
       const usedIds = new Set(['151']);
       const pickedMatchups = shuffle(MEW_MATCHUP_POOL).slice(0, 6);
-      const enemyTeam = pickedMatchups.map(m => ({
+      const enemyTeam = pickedMatchups.map((m, idx) => ({
         pokemon: pickSwitchTypePokemon(m.oppType, usedIds),
         typeId: m.oppType,
         counterType: m.counterType,
+        lv: 60 + idx * 2,
         hp: 100
       }));
       const previewTypes = pickedMatchups.map(m => m.counterType);
@@ -4150,23 +4153,23 @@
       const enemyBalls = renderTeamBallsHtml(mb.enemyTeam, mb.enemyIndex);
 
       els.labEnemyZone.innerHTML = `
-        <div class="flex-1 min-w-0 max-w-[280px] space-y-1.5 text-left">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-black text-[var(--primary)]">對手訓練家（6 隻）</span>
+        <div class="flex-1 min-w-0 max-w-[275px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] px-3.5 py-2.5 shadow-sm space-y-1.5 text-left">
+          <div class="flex items-center justify-between gap-2">
             ${enemyBalls}
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm sm:text-base font-black">${curEnemy.pokemon.name}</span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">
-              ${renderSwitchTypeIcon(curEnemy.typeId, 20)}
-              <span>${oppType.fullName}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[11px] font-black shrink-0">
+              ${renderSwitchTypeIcon(curEnemy.typeId, 18)}
+              <span>${oppType.name}</span>
             </span>
           </div>
-          <div class="space-y-1">
-            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-sm sm:text-base font-black truncate">${curEnemy.pokemon.name}</span>
+            <span class="text-xs sm:text-sm font-black tabular-nums shrink-0 opacity-85">Lv.${curEnemy.lv || 65}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 leading-none shrink-0">HP</span>
+            <div class="flex-1 h-3.5 rounded-full border border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.32);">
               <div id="tb-enemy-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%;background-color:${hpColorFor(curEnemy.hp)};"></div>
             </div>
-            <div id="tb-enemy-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, curEnemy.hp))} / 100</div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -4179,20 +4182,18 @@
         <div class="flex items-center gap-2 shrink-0">
           <img id="lab-player-img" src="${mb.mew.img}" alt="夢幻" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain" />
         </div>
-        <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-right">
-          <div class="flex items-center justify-end gap-2">
-            <span class="text-sm leading-none ring-2 ring-[var(--primary)] rounded-full">🔴</span>
-            <span class="text-xs font-black text-[var(--primary)]">我方王牌・全屬性招式</span>
+        <div class="flex-1 min-w-0 max-w-[275px] rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] px-3.5 py-2.5 shadow-sm space-y-1.5">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-sm sm:text-base font-black">夢幻</span>
+            <span class="text-xs sm:text-sm font-black tabular-nums shrink-0 opacity-85">Lv.100</span>
           </div>
-          <div class="flex items-center justify-end gap-1.5">
-            <span class="text-sm sm:text-base font-black">✨ 夢幻</span>
-          </div>
-          <div class="space-y-1">
-            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 leading-none shrink-0">HP</span>
+            <div class="flex-1 h-3.5 rounded-full border border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.32);">
               <div id="tb-player-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, mb.mewHp))}%;background-color:${hpColorFor(mb.mewHp)};"></div>
             </div>
-            <div id="tb-player-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, mb.mewHp))} / 100</div>
           </div>
+          <div id="tb-player-hp-text" class="text-right text-xs font-black tabular-nums opacity-85">${Math.max(0, Math.min(100, mb.mewHp))} / 100</div>
         </div>`;
 
       const speakBtn = document.getElementById('btn-mew-speak-enemy');
