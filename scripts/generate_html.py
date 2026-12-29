@@ -305,8 +305,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       letter-spacing: 0.04em;
     }
 
-    /* 全螢幕沈浸式預習層與答題層 */
-    #view-game, #view-preview {
+    /* 全螢幕沈浸式預習層、答題層與實驗戰鬥道館層 */
+    #view-game, #view-preview, #view-battle-lab {
       position: fixed;
       inset: 0;
       z-index: 40;
@@ -315,6 +315,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       overflow-y: auto;
       background-color: var(--background);
     }
+
+    @keyframes lungeRight {
+      0% { transform: translateX(0) scale(1); }
+      40% { transform: translateX(36px) translateY(-10px) scale(1.1); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    @keyframes hitFlash {
+      0%, 100% { opacity: 1; transform: translateX(0); }
+      25% { opacity: 0.25; transform: translateX(10px); }
+      50% { opacity: 1; transform: translateX(-8px); }
+      75% { opacity: 0.35; transform: translateX(6px); }
+    }
+
+    @keyframes evolveGlow {
+      0% { filter: brightness(1) drop-shadow(0 0 0px #facc15); transform: scale(1); }
+      45% { filter: brightness(3.2) drop-shadow(0 0 28px #facc15); transform: scale(1.18); }
+      100% { filter: brightness(1) drop-shadow(0 4px 6px rgba(0,0,0,0.2)); transform: scale(1); }
+    }
+
+    .anim-lunge { animation: lungeRight 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-hit { animation: hitFlash 0.45s ease; }
+    .anim-evolve { animation: evolveGlow 0.9s ease-in-out; }
+    .silhouette-img { filter: brightness(0) contrast(1.2) drop-shadow(0 4px 8px rgba(0,0,0,0.25)); transition: filter 0.45s ease; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
@@ -404,6 +428,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <!-- 四大寶可夢難度卡片 -->
       <div id="quick-tier-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+      <!-- 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字模式 -->
+      <div id="experimental-lab-section" class="pt-5 border-t-2 border-[var(--card-border)] space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl leading-none" aria-hidden="true">🧪</span>
+            <div>
+              <h3 class="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
+                <span>實驗功能區・回合制戰鬥認字</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-black bg-[var(--primary)] text-[var(--primary-foreground)]">10 種新玩法</span>
+              </h3>
+              <p class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75">搭配上方選擇的地區（關都／城都／全部），體驗 10 種寶可夢戰鬥認字模式！</p>
+            </div>
+          </div>
+        </div>
+        <div id="lab-modes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+      </div>
 
       <!-- 分隔線 + 保留原本的客製化設定入口 -->
       <div class="pt-4 border-t-2 border-[var(--card-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -872,6 +913,59 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </div>
   </div>
+
+  <!-- ===================================================================== -->
+  <!-- 畫面四：🧪 實驗功能・全螢幕寶可夢回合制戰鬥認字舞台                        -->
+  <!-- ===================================================================== -->
+  <section id="view-battle-lab" aria-label="寶可夢回合制戰鬥認字舞台" class="hidden flex flex-col justify-between px-3 sm:px-6 py-3 sm:py-4">
+    <!-- 頂部極簡戰鬥 HUD -->
+    <div class="max-w-4xl w-full mx-auto flex items-center gap-2.5 shrink-0">
+      <button id="btn-lab-exit" type="button" title="離開戰鬥" aria-label="離開戰鬥"
+        class="w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex items-center justify-center text-lg font-black transition cursor-pointer shadow-sm shrink-0">
+        ✕
+      </button>
+      <div class="flex-1 min-w-0 flex items-center gap-2.5">
+        <span id="lab-mode-badge" class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-black shrink-0 shadow-xs">⚡ 招式四選一</span>
+        <div class="flex-1 h-4 rounded-full bg-[var(--card)] overflow-hidden border-2 border-[var(--border)] shadow-inner">
+          <div id="lab-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-300 rounded-full" style="width: 0%"></div>
+        </div>
+        <span id="lab-counter" class="text-sm sm:text-base font-black tabular-nums shrink-0">1 / 6</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-lab-zhuyin" type="button" title="切換注音" aria-label="切換注音"
+          class="w-12 h-12 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center text-base font-black transition cursor-pointer shadow-sm">
+          注
+        </button>
+        <button id="btn-lab-sound" type="button" title="切換聲音" aria-label="切換聲音"
+          class="w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] flex items-center justify-center text-xl transition cursor-pointer shadow-sm">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- 中央對戰舞台（上：對戰場景與血條，下：互動指令區） -->
+    <div class="max-w-4xl w-full mx-auto flex-1 flex flex-col justify-between gap-3 py-2.5 min-h-0">
+      <!-- 道館徽章列（僅道館模式顯示） -->
+      <div id="lab-gym-badges" class="hidden flex items-center justify-center gap-2 shrink-0"></div>
+
+      <!-- 經典寶可夢對戰場景框 -->
+      <div id="lab-arena-box" class="hc-surface flex-1 min-h-[210px] rounded-3xl border-2 border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+        <!-- 敵方區塊（右上） -->
+        <div id="lab-enemy-zone" class="flex items-center justify-between gap-3"></div>
+
+        <!-- 中央戰鬥訊息條 -->
+        <div id="lab-banner" class="my-1.5 px-4 py-2 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] text-center text-sm sm:text-base font-black transition-all">
+          準備出招！
+        </div>
+
+        <!-- 我方區塊（左下） -->
+        <div id="lab-player-zone" class="flex items-center justify-between gap-3"></div>
+      </div>
+
+      <!-- 下方指令互動區（依 10 種模式動態渲染 >=64px 大按鈕） -->
+      <div id="lab-controls" class="shrink-0 space-y-2.5"></div>
+    </div>
+  </section>
 
   <script>
     // =========================================================================
@@ -1548,7 +1642,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       parentalGateQuestion: document.getElementById('parental-gate-question'),
       parentalGateChoices: document.getElementById('parental-gate-choices'),
       parentalGateFeedback: document.getElementById('parental-gate-feedback'),
-      btnParentalCancel: document.getElementById('btn-parental-cancel')
+      btnParentalCancel: document.getElementById('btn-parental-cancel'),
+      labModesGrid: document.getElementById('lab-modes-grid'),
+      viewBattleLab: document.getElementById('view-battle-lab'),
+      btnLabExit: document.getElementById('btn-lab-exit'),
+      labModeBadge: document.getElementById('lab-mode-badge'),
+      labProgressBar: document.getElementById('lab-progress-bar'),
+      labCounter: document.getElementById('lab-counter'),
+      btnLabZhuyin: document.getElementById('btn-lab-zhuyin'),
+      btnLabSound: document.getElementById('btn-lab-sound'),
+      labGymBadges: document.getElementById('lab-gym-badges'),
+      labArenaBox: document.getElementById('lab-arena-box'),
+      labEnemyZone: document.getElementById('lab-enemy-zone'),
+      labBanner: document.getElementById('lab-banner'),
+      labPlayerZone: document.getElementById('lab-player-zone'),
+      labControls: document.getElementById('lab-controls')
     };
 
     function exitBrowserFullscreenIfActive() {
@@ -1570,10 +1678,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function setZhuyin(enabled) {
       state.showZhuyin = Boolean(enabled);
       els.zhuyinState.textContent = state.showZhuyin ? '開' : '關';
-      els.btnGameZhuyin.className = `w-12 h-12 rounded-2xl border-2 hover:opacity-90 flex items-center justify-center text-base font-black transition cursor-pointer shadow-sm ${state.showZhuyin ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]/65'}`;
+      const hudCls = `w-12 h-12 rounded-2xl border-2 hover:opacity-90 flex items-center justify-center text-base font-black transition cursor-pointer shadow-sm ${state.showZhuyin ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]/65'}`;
+      els.btnGameZhuyin.className = hudCls;
+      if (els.btnLabZhuyin) els.btnLabZhuyin.className = hudCls;
       if (state.screen === 'game') {
         renderBoard();
         requestAnimationFrame(drawAllLines);
+      }
+      if (state.screen === 'lab') {
+        els.viewBattleLab.classList.toggle('hide-zhuyin', !state.showZhuyin);
       }
       els.wrongReviewGrid.querySelectorAll('button').forEach(b => {
         b.classList.toggle('hide-zhuyin', !state.showZhuyin);
@@ -1583,9 +1696,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function showScreen(screenName, direction = 'right') {
       cancelAutoAdvance();
       state.screen = screenName;
-      const isFullscreenOverlay = (screenName === 'game' || screenName === 'preview');
+      const isFullscreenOverlay = (screenName === 'game' || screenName === 'preview' || screenName === 'lab');
 
-      // 全螢幕預習與答題時隱藏底層容器與頁面捲軸
+      // 全螢幕預習、答題與戰鬥道館時隱藏底層容器與頁面捲軸
       els.appContainer.classList.toggle('hidden', isFullscreenOverlay);
       document.body.style.overflow = isFullscreenOverlay ? 'hidden' : '';
       if (!isFullscreenOverlay) exitBrowserFullscreenIfActive();
@@ -1595,6 +1708,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         setup: els.viewSetup,
         preview: els.viewPreview,
         game: els.viewGame,
+        lab: els.viewBattleLab,
         result: els.viewResult
       };
       Object.entries(map).forEach(([name, el]) => {
@@ -2415,6 +2529,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       } else {
         state.roundErroredLeftIds.add(leftId);
+        if (typeof sessionLabWrongIds !== 'undefined') sessionLabWrongIds.add(leftId);
         if (state.appMode === 'challenge' && state.challenge.active) {
           state.challenge.mistakeCount += 1;
           state.challenge.wrongMap.set(leftId, (state.challenge.wrongMap.get(leftId) || 0) + 1);
@@ -2760,6 +2875,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const icon = state.soundEnabled ? '🔊' : '🔇';
       els.soundIcon.textContent = icon;
       els.btnGameSound.textContent = icon;
+      if (els.btnLabSound) els.btnLabSound.textContent = icon;
       els.soundState.textContent = state.soundEnabled ? '聲音開' : '靜音';
       if (state.soundEnabled) playSelectSound();
     }
@@ -2880,9 +2996,922 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
     });
 
-    // 啟動：預設顯示地區選擇＋四大寶可夢快速開玩首頁
+    // =========================================================================
+    // 18. 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字引擎
+    // =========================================================================
+    const LAB_MODES = [
+      { id: 'moves4',     icon: '⚡', name: '招式四選一',   tag: '出招認字',   desc: '4 招同字數辨識' },
+      { id: 'radical',    icon: '🔥', name: '部首道館戰',   tag: '部首歸類',   desc: '火水草蟲魚鳥石' },
+      { id: 'spell',      icon: '🧩', name: '拼字連擊',     tag: '逐字組詞',   desc: '照順序拼出名字' },
+      { id: 'catch',      icon: '🎯', name: '精靈球收服',   tag: '弱化＋捕捉', desc: '兩階段收服挑戰' },
+      { id: 'evolve',     icon: '🧬', name: '連勝進化路',   tag: '進化家族',   desc: '連勝觸發進化！' },
+      { id: 'silhouette', icon: '👂', name: '剪影聽音戰',   tag: '聽音辨字',   desc: '聽發音選國字盾' },
+      { id: 'typo',       icon: '🔍', name: '抓出錯別字',   tag: '形近字偵探', desc: '解除混亂抓錯字' },
+      { id: 'double',     icon: '🤝', name: '雙打合體技',   tag: '2v2 對戰',   desc: '兩組配對放大絕' },
+      { id: 'center',     icon: '💊', name: '寶可夢中心',   tag: '補血特訓',   desc: '溫和複習補愛心' },
+      { id: 'gym',        icon: '👑', name: '道館車輪戰',   tag: '4 關拿徽章', desc: '2→3→4字→撞字' }
+    ];
+
+    // 部首／屬性歸類表（對應 251 隻關都＋城都寶可夢）
+    const RADICAL_GROUPS = [
+      { id: 'fire',  icon: '🔥', label: '火部・火焰', chars: /[火焰熔炎燃]/ },
+      { id: 'water', icon: '💧', label: '水部・海洋', chars: /[水海沼冰]/ },
+      { id: 'grass', icon: '🌿', label: '草部・花葉', chars: /[草花葉芽樹藤葵]/ },
+      { id: 'bug',   icon: '🐛', label: '蟲部・昆蟲', chars: /[蟲蛹蝶蜂蛛蛾螳螂蜓]/ },
+      { id: 'fish',  icon: '🐟', label: '魚部・魚類', chars: /[魚鯉]/ },
+      { id: 'bird',  icon: '🐦', label: '鳥部・飛禽', chars: /[鳥雀鴨鴉鷹鳳]/ },
+      { id: 'rock',  icon: '🪨', label: '石部・岩石', chars: /[石岩鋼鐵]/ }
+    ];
+
+    // 三階段進化家族（關都＋城都）
+    const EVOLVE_CHAINS = {
+      kanto: [
+        ['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['10', '11', '12'],
+        ['16', '17', '18'], ['60', '61', '62'], ['66', '67', '68'],
+        ['74', '75', '76'], ['92', '93', '94'], ['147', '148', '149']
+      ],
+      johto: [
+        ['152', '153', '154'], ['155', '156', '157'], ['158', '159', '160'],
+        ['187', '188', '189'], ['246', '247', '248']
+      ]
+    };
+
+    // 形近字干擾對照表（供 Mode 7 抓出錯別字）
+    const CONFUSABLE_CHAR_MAP = {
+      '皮': '波', '波': '皮', '火': '大', '大': '太', '小': '少', '龍': '龐',
+      '龜': '電', '電': '雷', '雷': '電', '丘': '兵', '布': '市', '王': '玉',
+      '鳥': '烏', '烏': '鳥', '鴨': '鴉', '鴉': '鴨', '石': '右', '草': '早',
+      '花': '化', '鼠': '鼻', '猴': '候', '狗': '拘', '貓': '描', '魚': '角',
+      '角': '用', '貝': '見', '鬼': '兔', '蛋': '誕', '牛': '午', '馬': '鳥',
+      '羊': '半', '豬': '賭', '鹿': '塵', '犬': '大', '力': '刀', '白': '自',
+      '金': '全', '水': '冰', '土': '士', '日': '目', '月': '用', '人': '入',
+      '口': '日', '子': '了', '天': '夫', '山': '出', '風': '鳳', '鳳': '風',
+      '星': '早', '海': '梅', '毛': '手', '手': '毛', '頭': '頁', '尾': '毛',
+      '舌': '古', '嘴': '咀', '刺': '剌', '毒': '每', '臭': '自', '怪': '性',
+      '魔': '磨', '夢': '暮', '幻': '幼', '超': '起', '快': '塊', '巨': '臣',
+      '鐵': '銀', '鋼': '剛', '炎': '火', '光': '先', '暗': '音', '黑': '墨',
+      '綠': '緣', '藍': '籃', '葉': '業', '蟲': '虫', '蜂': '峰', '球': '求',
+      '比': '北', '卡': '下', '伊': '尹', '胖': '伴', '丁': '下', '喵': '苗',
+      '獸': '單', '蛙': '娃', '種': '重', '尼': '泥', '傑': '杰',
+      '拉': '位', '達': '遠', '克': '兄', '斯': '期', '基': '其', '洛': '落',
+      '亞': '惡', '時': '明', '熊': '能', '象': '像', '鷹': '應', '鱷': '愕'
+    };
+
+    const sessionLabWrongIds = new Set();
+
+    const labState = {
+      modeId: null,
+      step: 0,
+      total: 6,
+      score: 0,
+      mistakes: 0,
+      partner: null,
+      enemy: null,
+      enemyHp: 100,
+      playerHp: 100,
+      subPhase: 0, // 用於多階段模式（收服、拼字、錯別字、雙打、寶可夢中心）
+      spellProgress: 0,
+      typoIndex: -1,
+      typoFakeChar: '',
+      doubleEnemies: [],
+      doubleMatched: new Set(),
+      doubleSelectedEnemyId: null,
+      evolveChain: [],
+      evolveStage: 0,
+      gymBadgesEarned: 0,
+      centerQueue: [],
+      busy: false
+    };
+
+    function renderLabModesGrid() {
+      if (!els.labModesGrid) return;
+      els.labModesGrid.innerHTML = LAB_MODES.map(m => `
+        <button type="button" data-lab-mode="${m.id}"
+          class="option-card min-h-[86px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer flex flex-col items-center justify-center text-center gap-1 shadow-xs">
+          <span class="text-2xl sm:text-3xl leading-none" aria-hidden="true">${m.icon}</span>
+          <span class="text-sm font-black leading-tight">${m.name}</span>
+          <span class="text-xs font-bold text-[var(--primary)]">${m.tag}</span>
+        </button>
+      `).join('');
+
+      els.labModesGrid.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          withTransitionLock(() => {
+            playStartSound();
+            startBattleLab(btn.dataset.labMode);
+          });
+        });
+      });
+    }
+
+    function labPickSameLenOptions(target, count, preferSimilar = false) {
+      const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
+      const exclude = new Set([target.id]);
+      let pool = (regIdx.byLen.get(target.len) || regIdx.pool).filter(p => !exclude.has(p.id));
+      let distractors = [];
+      if (preferSimilar) {
+        const targetChars = new Set(Array.from(target.name));
+        const shared = shuffle(pool.filter(p => Array.from(p.name).some(ch => targetChars.has(ch))));
+        distractors.push(...shared.slice(0, count - 1));
+        distractors.forEach(d => exclude.add(d.id));
+      }
+      if (distractors.length < count - 1) {
+        const rest = shuffle(pool.filter(p => !exclude.has(p.id)));
+        distractors.push(...rest.slice(0, count - 1 - distractors.length));
+        distractors.forEach(d => exclude.add(d.id));
+      }
+      if (distractors.length < count - 1) {
+        const anyPool = shuffle(regIdx.pool.filter(p => !exclude.has(p.id)));
+        distractors.push(...anyPool.slice(0, count - 1 - distractors.length));
+      }
+      return shuffle([target, ...distractors]);
+    }
+
+    function labHpBarHtml(label, hp, isEnemy = true) {
+      const barColor = hp > 50 ? 'bg-[var(--success)]' : (hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]');
+      return `
+        <div class="flex-1 min-w-0 max-w-[230px] space-y-1 ${isEnemy ? 'text-left' : 'text-right'}">
+          <div class="text-xs sm:text-sm font-black truncate">${label}</div>
+          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
+            <div class="h-full ${barColor} transition-all duration-300 rounded-full" style="width:${Math.max(0, Math.min(100, hp))}%"></div>
+          </div>
+        </div>`;
+    }
+
+    function setLabBanner(text, tone = 'neutral') {
+      els.labBanner.textContent = text;
+      const base = 'my-1.5 px-4 py-2 rounded-2xl border-2 text-center text-sm sm:text-base font-black transition-all ';
+      if (tone === 'good') els.labBanner.className = base + 'bg-[var(--secondary)] border-[var(--success)] text-[var(--success)]';
+      else if (tone === 'warn') els.labBanner.className = base + 'bg-[var(--secondary)] border-[var(--error)] text-[var(--error)]';
+      else els.labBanner.className = base + 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
+    }
+
+    function updateLabHud() {
+      const m = LAB_MODES.find(x => x.id === labState.modeId);
+      els.labModeBadge.textContent = m ? `${m.icon} ${m.name}` : '🧪 實驗模式';
+      const shownStep = Math.min(labState.step + 1, labState.total);
+      els.labCounter.textContent = `${shownStep} / ${labState.total}`;
+      els.labProgressBar.style.width = `${Math.round((labState.step / Math.max(1, labState.total)) * 100)}%`;
+      els.viewBattleLab.classList.toggle('hide-zhuyin', !state.showZhuyin);
+      if (els.btnLabSound) els.btnLabSound.textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function startBattleLab(modeId) {
+      const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
+      labState.modeId = modeId;
+      labState.step = 0;
+      labState.score = 0;
+      labState.mistakes = 0;
+      labState.playerHp = 100;
+      labState.busy = false;
+      labState.gymBadgesEarned = 0;
+      labState.partner = POKEMON_BY_ID.get(state.activeRegion === 'johto' ? '172' : '25') || regIdx.pool[0];
+
+      // 依模式設定總回合數
+      if (modeId === 'evolve') {
+        const chains = state.activeRegion === 'johto'
+          ? EVOLVE_CHAINS.johto
+          : (state.activeRegion === 'kanto' ? EVOLVE_CHAINS.kanto : [...EVOLVE_CHAINS.kanto, ...EVOLVE_CHAINS.johto]);
+        labState.evolveChain = chains[Math.floor(Math.random() * chains.length)];
+        labState.evolveStage = 0;
+        labState.partner = POKEMON_BY_ID.get(labState.evolveChain[0]);
+        labState.total = 6; // 每 2 題進化一次（共 3 階）
+      } else if (modeId === 'gym') {
+        labState.total = 8; // 4 座道館 × 2 題
+      } else if (modeId === 'center') {
+        const wrongList = Array.from(sessionLabWrongIds).map(id => POKEMON_BY_ID.get(id)).filter(Boolean);
+        labState.centerQueue = wrongList.length > 0 ? shuffle(wrongList).slice(0, 5) : shuffle(regIdx.pool).slice(0, 4);
+        labState.total = labState.centerQueue.length;
+      } else {
+        labState.total = 5;
+      }
+
+      els.labGymBadges.classList.toggle('hidden', modeId !== 'gym');
+      showScreen('lab', 'right');
+      loadNextLabTurn();
+    }
+
+    function renderGymBadges() {
+      const badges = [
+        { icon: '🌱', name: '二字館' },
+        { icon: '🌊', name: '三字館' },
+        { icon: '🔥', name: '四字館' },
+        { icon: '⚡', name: '撞字王' }
+      ];
+      els.labGymBadges.innerHTML = badges.map((b, i) => {
+        const won = i < labState.gymBadgesEarned;
+        const cur = i === Math.floor(labState.step / 2) && labState.step < labState.total;
+        return `
+          <div class="px-3 py-1 rounded-xl border-2 text-xs sm:text-sm font-black flex items-center gap-1 ${won ? 'border-[var(--success)] bg-[var(--secondary)]' : (cur ? 'border-[var(--primary)] bg-[var(--card)]' : 'border-[var(--border)] bg-[var(--card)] opacity-50')}">
+            <span>${won ? '🏅' : b.icon}</span>
+            <span>${b.name}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderStandardBattleScene({ enemyLabel = '野生寶可夢', silhouette = false, enemyExtraHtml = '', playerExtraHtml = '' } = {}) {
+      const e = labState.enemy;
+      const p = labState.partner;
+      els.labEnemyZone.innerHTML = `
+        ${labHpBarHtml(enemyLabel, labState.enemyHp, true)}
+        <div class="flex items-center gap-2 shrink-0">
+          ${enemyExtraHtml}
+          <img id="lab-enemy-img" src="${e.img}" alt="${e.code}" class="poke-img w-24 h-24 sm:w-28 sm:h-28 object-contain ${silhouette ? 'silhouette-img' : ''}" />
+        </div>`;
+      els.labPlayerZone.innerHTML = `
+        <div class="flex items-center gap-2 shrink-0">
+          <img id="lab-player-img" src="${p.img}" alt="${p.name}" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain" />
+          ${playerExtraHtml}
+        </div>
+        ${labHpBarHtml(`我方夥伴：${p.name}`, labState.playerHp, false)}`;
+    }
+
+    function triggerAttackAnim(isCrit = false, onDone = null) {
+      const pImg = document.getElementById('lab-player-img');
+      const eImg = document.getElementById('lab-enemy-img');
+      if (pImg) { pImg.classList.remove('anim-lunge'); void pImg.offsetWidth; pImg.classList.add('anim-lunge'); }
+      if (eImg) { eImg.classList.remove('anim-hit'); void eImg.offsetWidth; eImg.classList.add('anim-hit'); }
+      if (isCrit) playFanfareSound(); else playCorrectSound();
+      if (onDone) setTimeout(onDone, 900);
+    }
+
+    function recordLabMiss(pokemonId) {
+      labState.mistakes += 1;
+      if (pokemonId) sessionLabWrongIds.add(pokemonId);
+      playWrongSound();
+    }
+
+    function finishLabSession() {
+      labState.busy = true;
+      els.labProgressBar.style.width = '100%';
+      els.labCounter.textContent = `${labState.total} / ${labState.total}`;
+      if (labState.modeId === 'gym') {
+        labState.gymBadgesEarned = 4;
+        renderGymBadges();
+      }
+      playFanfareSound();
+      launchConfetti();
+
+      const acc = Math.max(0, Math.round(((labState.total - Math.min(labState.total, labState.mistakes)) / Math.max(1, labState.total)) * 100));
+      const rank = getRankForScore(acc);
+      state.stars += 2;
+      els.starCount.textContent = String(state.stars);
+
+      els.labEnemyZone.innerHTML = `
+        <div class="w-full flex flex-col items-center justify-center gap-2 py-2 text-center">
+          <div class="w-24 h-24">${rank.svg}</div>
+          <span class="px-3 py-1 rounded-full text-sm font-black" style="${rank.badgeStyle}">${rank.name}・${acc} 分</span>
+          <div class="text-xl sm:text-2xl font-black">🎉 戰鬥特訓通關！</div>
+        </div>`;
+      setLabBanner(labState.modeId === 'gym' ? '👑 恭喜收集全部 4 枚道館徽章，登錄冠軍殿堂！' : `獲得 ⭐ 2 顆星星！共完成 ${labState.total} 回合（失誤 ${labState.mistakes} 次）`, 'good');
+      els.labPlayerZone.innerHTML = '';
+
+      els.labControls.innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-lab-replay" type="button"
+            class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
+            <span class="text-2xl leading-none">🚀</span><span>再玩一次</span>
+          </button>
+          <button id="btn-lab-home" type="button"
+            class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-base sm:text-lg font-black cursor-pointer shadow-sm flex items-center justify-center gap-2">
+            <span class="text-2xl leading-none">🏠</span><span>回首頁</span>
+          </button>
+        </div>`;
+      document.getElementById('btn-lab-replay').addEventListener('click', () => startBattleLab(labState.modeId));
+      document.getElementById('btn-lab-home').addEventListener('click', () => { playSelectSound(); showScreen('home', 'left'); });
+    }
+
+    function advanceLabTurn() {
+      labState.step += 1;
+      if (labState.step >= labState.total) {
+        finishLabSession();
+      } else {
+        loadNextLabTurn();
+      }
+    }
+
+    function loadNextLabTurn() {
+      labState.busy = false;
+      labState.enemyHp = 100;
+      labState.subPhase = 0;
+      updateLabHud();
+
+      const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
+      const mode = labState.modeId;
+
+      // -----------------------------------------------------------------------
+      // Mode 1: ⚡ 招式四選一（出招認字戰）
+      // -----------------------------------------------------------------------
+      if (mode === 'moves4') {
+        const enemy = shuffle(regIdx.pool)[0];
+        labState.enemy = enemy;
+        const opts = labPickSameLenOptions(enemy, 4, false);
+        renderStandardBattleScene({ enemyLabel: `野生寶可夢 ${enemy.code}` });
+        setLabBanner('⚡ 選出正確的寶可夢名字發動攻擊！');
+
+        els.labControls.innerHTML = `<div class="grid grid-cols-2 gap-3">${opts.map(o => `
+          <button type="button" data-ans="${o.id}" class="lab-opt min-h-[68px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
+            ${renderWordWithZhuyin(o, true)}
+          </button>`).join('')}</div>`;
+
+        els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (labState.busy) return;
+            if (btn.dataset.ans === enemy.id) {
+              labState.busy = true;
+              labState.enemyHp = 0;
+              state.caughtIds.add(enemy.id);
+              renderStandardBattleScene({ enemyLabel: `${enemy.name}（命中！）` });
+              setLabBanner(`⚡ 命中！${enemy.name} 倒下了！`, 'good');
+              speakText(enemy.name);
+              triggerAttackAnim(false, advanceLabTurn);
+            } else {
+              recordLabMiss(enemy.id);
+              btn.classList.add('is-wrong');
+              setLabBanner('💨 招式落空！再仔細看看字形喔！', 'warn');
+              setTimeout(() => btn.classList.remove('is-wrong'), 450);
+            }
+          });
+        });
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 2: 🔥 屬性部首道館戰（部首歸類剋制）
+      // -----------------------------------------------------------------------
+      if (mode === 'radical') {
+        const validGroups = RADICAL_GROUPS.map(g => ({
+          ...g,
+          members: regIdx.pool.filter(p => g.chars.test(p.name))
+        })).filter(g => g.members.length > 0);
+        const targetGroup = shuffle(validGroups)[0];
+        const enemy = shuffle(targetGroup.members)[0];
+        labState.enemy = enemy;
+
+        const wrongGroups = shuffle(validGroups.filter(g => g.id !== targetGroup.id)).slice(0, 3);
+        const choices = shuffle([targetGroup, ...wrongGroups]);
+
+        renderStandardBattleScene({
+          enemyLabel: `道館挑戰：${enemy.code}`,
+          enemyExtraHtml: `<div class="px-3 py-1.5 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)]">${renderWordWithZhuyin(enemy, true)}</div>`
+        });
+        setLabBanner('🔥 看名字裡的國字部首，選出正確的屬性招式！');
+        speakText(enemy.name);
+
+        els.labControls.innerHTML = `<div class="grid grid-cols-2 gap-3">${choices.map(g => `
+          <button type="button" data-rad="${g.id}" class="lab-opt min-h-[68px] px-4 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center gap-2.5 text-base sm:text-lg font-black shadow-sm">
+            <span class="text-2xl leading-none">${g.icon}</span>
+            <span>${g.label}</span>
+          </button>`).join('')}</div>`;
+
+        els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (labState.busy) return;
+            if (btn.dataset.rad === targetGroup.id) {
+              labState.busy = true;
+              labState.enemyHp = 0;
+              state.caughtIds.add(enemy.id);
+              renderStandardBattleScene({
+                enemyLabel: `${enemy.name}（效果絕佳！）`,
+                enemyExtraHtml: `<div class="px-3 py-1.5 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--success)]">${renderWordWithZhuyin(enemy, true)}</div>`
+              });
+              setLabBanner(`💥 效果絕佳！「${enemy.name}」屬於 ${targetGroup.icon} ${targetGroup.label}！`, 'good');
+              triggerAttackAnim(true, advanceLabTurn);
+            } else {
+              recordLabMiss(enemy.id);
+              btn.classList.add('is-wrong');
+              setLabBanner('💡 效果不太好，再看看名字裡的哪個字代表屬性喔！', 'warn');
+              setTimeout(() => btn.classList.remove('is-wrong'), 450);
+            }
+          });
+        });
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 3: 🧩 招式拼字連擊（逐字組詞攻擊）
+      // -----------------------------------------------------------------------
+      if (mode === 'spell') {
+        const pool3 = (regIdx.byLen.get(3) || regIdx.pool).filter(p => p.len >= 2 && p.len <= 4);
+        const enemy = shuffle(pool3)[0];
+        labState.enemy = enemy;
+        labState.spellProgress = 0;
+
+        const tiles = shuffle(enemy.chars.map((c, idx) => ({ ...c, origIdx: idx, used: false })));
+
+        const renderSpellUI = () => {
+          const slotsHtml = enemy.chars.map((c, i) => {
+            const filled = i < labState.spellProgress;
+            return `<div class="min-w-[54px] h-[54px] px-2 rounded-xl border-2 flex items-center justify-center text-2xl font-black ${filled ? 'border-[var(--success)] bg-[var(--secondary)]' : 'border-dashed border-[var(--border)] bg-[var(--background)]'}">${filled ? c.ch : ''}</div>`;
+          }).join('');
+
+          renderStandardBattleScene({
+            enemyLabel: `拼字連擊 ${enemy.code}`,
+            enemyExtraHtml: `<button id="btn-spell-speak" type="button" class="w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] text-xl cursor-pointer shadow-xs" title="聽提示">🔊</button>`
+          });
+          document.getElementById('btn-spell-speak')?.addEventListener('click', () => speakText(enemy.name));
+
+          els.labControls.innerHTML = `
+            <div class="flex items-center justify-center gap-2 pb-1">${slotsHtml}</div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              ${tiles.map((t, ti) => `
+                <button type="button" data-tile="${ti}" ${t.used ? 'disabled' : ''}
+                  class="min-w-[74px] min-h-[68px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] disabled:opacity-30 cursor-pointer flex items-center justify-center shadow-sm">
+                  <span class="char-unit">
+                    <span class="char-glyph-sm">${t.ch}</span>
+                    <span class="zhuyin-col">${t.tone === '˙' ? '<span class="zhuyin-neutral">˙</span>' : ''}<span class="zhuyin-phonetic">${t.syms.map(s => `<span>${s}</span>`).join('')}${t.tone && t.tone !== '˙' ? `<span class="zhuyin-tone">${t.tone}</span>` : ''}</span></span>
+                  </span>
+                </button>`).join('')}
+            </div>`;
+
+          els.labControls.querySelectorAll('[data-tile]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (labState.busy) return;
+              const ti = Number(btn.dataset.tile);
+              const tile = tiles[ti];
+              const expectedChar = enemy.chars[labState.spellProgress].ch;
+              if (tile.ch === expectedChar) {
+                tile.used = true;
+                labState.spellProgress += 1;
+                labState.enemyHp = Math.max(0, Math.round((1 - labState.spellProgress / enemy.chars.length) * 100));
+                if (labState.spellProgress >= enemy.chars.length) {
+                  labState.busy = true;
+                  state.caughtIds.add(enemy.id);
+                  renderSpellUI();
+                  setLabBanner(`💥 ${enemy.chars.length} 連擊必殺！「${enemy.name}」拼字完成！`, 'good');
+                  speakText(enemy.name);
+                  triggerAttackAnim(true, advanceLabTurn);
+                } else {
+                  playCorrectSound();
+                  setLabBanner(`⚡ ${labState.spellProgress} HIT！繼續點下一個字！`, 'good');
+                  renderSpellUI();
+                }
+              } else {
+                recordLabMiss(enemy.id);
+                btn.classList.add('is-wrong');
+                setLabBanner('💡 順序不太對喔！點旁邊 🔊 聽聽看哪個字在前面！', 'warn');
+                setTimeout(() => btn.classList.remove('is-wrong'), 450);
+              }
+            });
+          });
+        };
+
+        setLabBanner('🧩 依正確順序點擊字塊，發動拼字連擊！');
+        speakText(enemy.name);
+        renderSpellUI();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 4: 🎯 精靈球收服戰（弱化＋捕捉二階段）
+      // -----------------------------------------------------------------------
+      if (mode === 'catch') {
+        const enemy = shuffle(regIdx.pool)[0];
+        labState.enemy = enemy;
+        labState.subPhase = 1; // 1 = 削弱, 2 = 精靈球捕捉
+
+        const renderCatchPhase = () => {
+          const isPhase2 = labState.subPhase === 2;
+          const opts = labPickSameLenOptions(enemy, 3, isPhase2);
+          renderStandardBattleScene({
+            enemyLabel: isPhase2 ? `🎯 紅血可收服！${enemy.code}` : `野生寶可夢 ${enemy.code}`,
+            enemyExtraHtml: isPhase2 ? `<span class="text-3xl animate-bounce" aria-hidden="true">🔴</span>` : ''
+          });
+          setLabBanner(isPhase2 ? '🎯 第 2 階段：相似字決戰！選對就丟出精靈球收服！' : '⚔️ 第 1 階段：先選出正確名字削弱體力！');
+
+          els.labControls.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${opts.map(o => `
+            <button type="button" data-ans="${o.id}" class="lab-opt min-h-[68px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
+              ${renderWordWithZhuyin(o, true)}
+            </button>`).join('')}</div>`;
+
+          els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (labState.busy) return;
+              if (btn.dataset.ans === enemy.id) {
+                if (labState.subPhase === 1) {
+                  labState.enemyHp = 22;
+                  labState.subPhase = 2;
+                  triggerAttackAnim(false);
+                  setLabBanner('⚡ 削弱成功！快準備丟精靈球收服！', 'good');
+                  setTimeout(renderCatchPhase, 550);
+                } else {
+                  labState.busy = true;
+                  labState.enemyHp = 0;
+                  state.caughtIds.add(enemy.id);
+                  renderStandardBattleScene({ enemyLabel: `✨ 收服了 ${enemy.name}！`, enemyExtraHtml: `<span class="text-3xl">✨🔴✨</span>` });
+                  setLabBanner(`🎯 叮咚！成功收服「${enemy.name}」登錄圖鑑！`, 'good');
+                  speakText(`收服了${enemy.name}`);
+                  triggerAttackAnim(true, advanceLabTurn);
+                }
+              } else {
+                recordLabMiss(enemy.id);
+                btn.classList.add('is-wrong');
+                setLabBanner('💨 精靈球差一點點！再看一次名字！', 'warn');
+                setTimeout(() => btn.classList.remove('is-wrong'), 450);
+              }
+            });
+          });
+        };
+        renderCatchPhase();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 5: 🧬 連勝進化之路（進化家族認字）
+      // -----------------------------------------------------------------------
+      if (mode === 'evolve') {
+        const stageIdx = Math.min(2, Math.floor(labState.step / 2));
+        labState.partner = POKEMON_BY_ID.get(labState.evolveChain[stageIdx]);
+        const chainMembers = labState.evolveChain.map(id => POKEMON_BY_ID.get(id)).filter(Boolean);
+        // 考驗辨識本進化家族的成員（交替出同家族與同字數干擾）
+        const enemy = chainMembers[labState.step % chainMembers.length];
+        labState.enemy = enemy;
+        const opts = shuffle(chainMembers);
+
+        renderStandardBattleScene({
+          enemyLabel: `進化特訓・第 ${stageIdx + 1} 階`,
+          playerExtraHtml: `<span class="px-2.5 py-1 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">Lv.${(stageIdx + 1) * 16}</span>`
+        });
+        setLabBanner(`🧬 仔細分辨進化家族！圖片裡是哪一隻？`);
+
+        els.labControls.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${opts.map(o => `
+          <button type="button" data-ans="${o.id}" class="lab-opt min-h-[68px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
+            ${renderWordWithZhuyin(o, true)}
+          </button>`).join('')}</div>`;
+
+        els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (labState.busy) return;
+            if (btn.dataset.ans === enemy.id) {
+              labState.busy = true;
+              labState.enemyHp = 0;
+              state.caughtIds.add(enemy.id);
+              const willEvolve = (labState.step === 1 || labState.step === 3);
+              if (willEvolve) {
+                const nextStage = Math.min(2, stageIdx + 1);
+                const evolved = POKEMON_BY_ID.get(labState.evolveChain[nextStage]);
+                labState.partner = evolved;
+                renderStandardBattleScene({ enemyLabel: `${enemy.name} ✅` });
+                const pImg = document.getElementById('lab-player-img');
+                if (pImg) pImg.classList.add('anim-evolve');
+                setLabBanner(`✨ 恭喜！夥伴進化成「${evolved.name}」了！`, 'good');
+                speakText(`進化成${evolved.name}`);
+                playFanfareSound();
+                launchConfetti();
+                setTimeout(advanceLabTurn, 1300);
+              } else {
+                renderStandardBattleScene({ enemyLabel: `${enemy.name} ✅` });
+                setLabBanner(`🧬 答對了！這隻是「${enemy.name}」！`, 'good');
+                speakText(enemy.name);
+                triggerAttackAnim(false, advanceLabTurn);
+              }
+            } else {
+              recordLabMiss(enemy.id);
+              btn.classList.add('is-wrong');
+              setLabBanner('💡 進化家族名字很像喔！再比較一下不同的字！', 'warn');
+              setTimeout(() => btn.classList.remove('is-wrong'), 450);
+            }
+          });
+        });
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 6: 👂 剪影聽音防禦戰（聽音辨字反擊）
+      // -----------------------------------------------------------------------
+      if (mode === 'silhouette') {
+        const enemy = shuffle(regIdx.pool)[0];
+        labState.enemy = enemy;
+        const opts = labPickSameLenOptions(enemy, 3, false);
+
+        renderStandardBattleScene({
+          enemyLabel: '❓ 神秘剪影寶可夢',
+          silhouette: true,
+          enemyExtraHtml: `<button id="btn-sil-speak" type="button" class="min-w-[64px] min-h-[64px] px-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-2xl cursor-pointer shadow-sm" title="再聽一次">🔊</button>`
+        });
+        document.getElementById('btn-sil-speak')?.addEventListener('click', () => speakText(enemy.name));
+        setLabBanner('👂 仔細聽名字，舉起正確的國字盾牌反擊！');
+        setTimeout(() => speakText(enemy.name), 220);
+
+        els.labControls.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${opts.map(o => `
+          <button type="button" data-ans="${o.id}" class="lab-opt min-h-[68px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+            <span class="text-xl" aria-hidden="true">🛡️</span>
+            <span>${renderWordWithZhuyin(o, true)}</span>
+          </button>`).join('')}</div>`;
+
+        els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (labState.busy) return;
+            if (btn.dataset.ans === enemy.id) {
+              labState.busy = true;
+              labState.enemyHp = 0;
+              state.caughtIds.add(enemy.id);
+              renderStandardBattleScene({ enemyLabel: `✨ 正解：${enemy.name}！`, silhouette: false });
+              setLabBanner(`🛡️ 完美防禦並反擊！原來是「${enemy.name}」！`, 'good');
+              triggerAttackAnim(true, advanceLabTurn);
+            } else {
+              recordLabMiss(enemy.id);
+              btn.classList.add('is-wrong');
+              setLabBanner('💡 再按 🔊 聽一次發音，選出正確盾牌！', 'warn');
+              setTimeout(() => btn.classList.remove('is-wrong'), 450);
+            }
+          });
+        });
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 7: 🔍 解除混亂・抓出錯別字（形近字偵探）
+      // -----------------------------------------------------------------------
+      if (mode === 'typo') {
+        const candidates = regIdx.pool.filter(p => Array.from(p.name).some(ch => CONFUSABLE_CHAR_MAP[ch]));
+        const enemy = shuffle(candidates.length ? candidates : regIdx.pool)[0];
+        labState.enemy = enemy;
+        const validIdxs = Array.from(enemy.name).map((ch, i) => CONFUSABLE_CHAR_MAP[ch] ? i : -1).filter(i => i >= 0);
+        const typoIdx = validIdxs.length ? validIdxs[Math.floor(Math.random() * validIdxs.length)] : 0;
+        const realChar = enemy.name[typoIdx];
+        const fakeChar = CONFUSABLE_CHAR_MAP[realChar] || '大';
+        labState.typoIndex = typoIdx;
+        labState.typoFakeChar = fakeChar;
+        labState.subPhase = 1; // 1 = 點出怪怪的字, 2 = 選回正確的字
+
+        const renderTypoPhase = () => {
+          renderStandardBattleScene({
+            enemyLabel: labState.subPhase === 1 ? '💫 混亂中！抓出錯別字' : '🔧 把正確的字換回來！'
+          });
+          if (labState.subPhase === 1) {
+            setLabBanner('🔍 敵人施放了混亂！哪一個字長得怪怪的？點出來！');
+            els.labControls.innerHTML = `<div class="flex items-center justify-center gap-3 flex-wrap">${
+              Array.from(enemy.name).map((ch, idx) => {
+                const shown = idx === typoIdx ? fakeChar : ch;
+                return `<button type="button" data-typo-idx="${idx}" class="min-w-[76px] min-h-[72px] px-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-3xl font-black cursor-pointer shadow-sm">${shown}</button>`;
+              }).join('')
+            }</div>`;
+            els.labControls.querySelectorAll('[data-typo-idx]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                if (Number(btn.dataset.typoIdx) === typoIdx) {
+                  playCorrectSound();
+                  labState.subPhase = 2;
+                  renderTypoPhase();
+                } else {
+                  recordLabMiss(enemy.id);
+                  btn.classList.add('is-wrong');
+                  setLabBanner('💡 這個字是對的喔！找找看哪一個字怪怪的！', 'warn');
+                  setTimeout(() => btn.classList.remove('is-wrong'), 450);
+                }
+              });
+            });
+          } else {
+            setLabBanner(`✨ 抓到了！「${fakeChar}」應該換成哪一個正確的字？`);
+            const extraFake = shuffle(Object.values(CONFUSABLE_CHAR_MAP).filter(c => c !== realChar && c !== fakeChar))[0] || '木';
+            const charOpts = shuffle([realChar, fakeChar, extraFake]);
+            els.labControls.innerHTML = `<div class="grid grid-cols-3 gap-3 max-w-md mx-auto">${
+              charOpts.map(ch => `<button type="button" data-fix-char="${ch}" class="min-h-[72px] rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-3xl font-black cursor-pointer shadow-sm">${ch}</button>`).join('')
+            }</div>`;
+            els.labControls.querySelectorAll('[data-fix-char]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                if (labState.busy) return;
+                if (btn.dataset.fixChar === realChar) {
+                  labState.busy = true;
+                  labState.enemyHp = 0;
+                  state.caughtIds.add(enemy.id);
+                  renderStandardBattleScene({ enemyLabel: `✨ ${enemy.name}（混亂解除！）` });
+                  setLabBanner(`💥 混亂解除！正確名字是「${enemy.name}」！`, 'good');
+                  speakText(enemy.name);
+                  triggerAttackAnim(true, advanceLabTurn);
+                } else {
+                  recordLabMiss(enemy.id);
+                  btn.classList.add('is-wrong');
+                  setLabBanner('💡 再仔細看筆畫喔！', 'warn');
+                  setTimeout(() => btn.classList.remove('is-wrong'), 450);
+                }
+              });
+            });
+          }
+        };
+        speakText(enemy.name);
+        renderTypoPhase();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 8: 🤝 雙打合體技（2v2 兩次點擊配對對戰）
+      // -----------------------------------------------------------------------
+      if (mode === 'double') {
+        const pair = pickFromPool(regIdx.byLen.get(3) || regIdx.pool, 2);
+        const names = shuffle([...pair]);
+        labState.doubleEnemies = pair;
+        labState.doubleMatched = new Set();
+        labState.doubleSelectedEnemyId = null;
+
+        const renderDoubleUI = () => {
+          els.labEnemyZone.innerHTML = `<div class="w-full grid grid-cols-2 gap-3">${pair.map(e => {
+            const done = labState.doubleMatched.has(e.id);
+            const sel = labState.doubleSelectedEnemyId === e.id;
+            return `<button type="button" data-dbl-enemy="${e.id}" ${done ? 'disabled' : ''}
+              class="min-h-[92px] p-2.5 rounded-2xl border-2 cursor-pointer flex items-center justify-center gap-2 transition ${done ? 'border-[var(--success)] opacity-60' : (sel ? 'border-[var(--primary)] ring-2 ring-[var(--primary)] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--background)]')}">
+              <img src="${e.img}" alt="${e.code}" class="poke-img w-20 h-20 object-contain" />
+              <span class="text-sm font-black">${done ? '✅' : (sel ? '👈 選名字' : '點我')}</span>
+            </button>`;
+          }).join('')}</div>`;
+
+          els.labPlayerZone.innerHTML = `<div class="w-full text-center text-xs sm:text-sm font-black text-[var(--primary)]">🤝 雙打進度：${labState.doubleMatched.size} / 2 組（點上面寶可夢 ➔ 再點下面名字）</div>`;
+
+          els.labControls.innerHTML = `<div class="grid grid-cols-2 gap-3">${names.map(n => {
+            const done = labState.doubleMatched.has(n.id);
+            return `<button type="button" data-dbl-name="${n.id}" ${done ? 'disabled' : ''}
+              class="min-h-[72px] p-3 rounded-2xl border-2 cursor-pointer flex items-center justify-center shadow-sm ${done ? 'border-[var(--success)] opacity-50 bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]'}">
+              ${renderWordWithZhuyin(n, true)}
+            </button>`;
+          }).join('')}</div>`;
+
+          els.labEnemyZone.querySelectorAll('[data-dbl-enemy]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (labState.busy) return;
+              playSelectSound();
+              labState.doubleSelectedEnemyId = btn.dataset.dblEnemy;
+              renderDoubleUI();
+            });
+          });
+
+          els.labControls.querySelectorAll('[data-dbl-name]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (labState.busy) return;
+              if (!labState.doubleSelectedEnemyId) {
+                setLabBanner('👆 先點上面一隻寶可夢，再點牠的名字喔！', 'warn');
+                return;
+              }
+              const targetId = labState.doubleSelectedEnemyId;
+              if (btn.dataset.dblName === targetId) {
+                labState.doubleMatched.add(targetId);
+                labState.doubleSelectedEnemyId = null;
+                state.caughtIds.add(targetId);
+                const p = POKEMON_BY_ID.get(targetId);
+                if (p) speakText(p.name);
+                if (labState.doubleMatched.size >= 2) {
+                  labState.busy = true;
+                  renderDoubleUI();
+                  setLabBanner('💥 雙打合體必殺技！兩隻全部收服！', 'good');
+                  playFanfareSound();
+                  setTimeout(advanceLabTurn, 1000);
+                } else {
+                  playCorrectSound();
+                  setLabBanner('⚡ 配對成功 1 組！再把另一隻也連起來！', 'good');
+                  renderDoubleUI();
+                }
+              } else {
+                recordLabMiss(targetId);
+                btn.classList.add('is-wrong');
+                setLabBanner('💡 這不是牠的名字喔，再試一次！', 'warn');
+                setTimeout(() => btn.classList.remove('is-wrong'), 450);
+              }
+            });
+          });
+        };
+
+        setLabBanner('🤝 雙打合體戰！點上面寶可夢 ➔ 再點下面對應國字！');
+        renderDoubleUI();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 9: 💊 寶可夢中心補血特訓（錯題溫和複習）
+      // -----------------------------------------------------------------------
+      if (mode === 'center') {
+        const patient = labState.centerQueue[labState.step % labState.centerQueue.length];
+        labState.enemy = patient;
+        labState.enemyHp = 25; // 疲憊等待治療
+        labState.subPhase = 1; // 1 = 喬伊小姐閃卡複習, 2 = 1v2 溫和認字補血
+
+        const renderCenterPhase = () => {
+          if (labState.subPhase === 1) {
+            els.labEnemyZone.innerHTML = `
+              <div class="w-full flex flex-col items-center gap-2 py-1">
+                <div class="text-sm font-black text-pink-500">🏥 寶可夢中心・溫和特訓</div>
+                <img src="${patient.img}" alt="${patient.name}" class="poke-img w-28 h-28 object-contain" />
+                <div class="flex items-center justify-center">${renderWordWithZhuyin(patient, false)}</div>
+              </div>`;
+            els.labPlayerZone.innerHTML = '';
+            setLabBanner('💊 先記住牠的名字，等一下答對就幫牠補滿體力！');
+            speakText(patient.name);
+
+            els.labControls.innerHTML = `
+              <div class="grid grid-cols-2 gap-3">
+                <button id="btn-center-speak" type="button" class="min-h-[64px] rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] text-base font-black cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+                  <span class="text-2xl">🔊</span><span>再聽一次</span>
+                </button>
+                <button id="btn-center-heal" type="button" class="min-h-[64px] rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-black cursor-pointer flex items-center justify-center gap-2 shadow-md">
+                  <span>❤️ 開始補血測驗</span>
+                </button>
+              </div>`;
+            document.getElementById('btn-center-speak').addEventListener('click', () => speakText(patient.name));
+            document.getElementById('btn-center-heal').addEventListener('click', () => {
+              playSelectSound();
+              labState.subPhase = 2;
+              renderCenterPhase();
+            });
+          } else {
+            const opts = labPickSameLenOptions(patient, 2, false);
+            renderStandardBattleScene({ enemyLabel: `❤️ 待回復體力：${patient.code}` });
+            setLabBanner('💖 選出正確名字，幫寶可夢補滿愛心體力！');
+
+            els.labControls.innerHTML = `<div class="grid grid-cols-2 gap-3">${opts.map(o => `
+              <button type="button" data-ans="${o.id}" class="lab-opt min-h-[72px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
+                ${renderWordWithZhuyin(o, true)}
+              </button>`).join('')}</div>`;
+
+            els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+              btn.addEventListener('click', () => {
+                if (labState.busy) return;
+                if (btn.dataset.ans === patient.id) {
+                  labState.busy = true;
+                  labState.enemyHp = 100;
+                  sessionLabWrongIds.delete(patient.id);
+                  renderStandardBattleScene({ enemyLabel: `💖 ${patient.name} 體力全滿！`, enemyExtraHtml: `<span class="text-3xl">💖✨</span>` });
+                  setLabBanner(`💊 太棒了！「${patient.name}」活力滿滿地恢復了！`, 'good');
+                  speakText(patient.name);
+                  playFanfareSound();
+                  setTimeout(advanceLabTurn, 1000);
+                } else {
+                  playWrongSound();
+                  btn.classList.add('is-wrong');
+                  setLabBanner('💗 沒關係，再看一次字形慢慢選！', 'warn');
+                  setTimeout(() => btn.classList.remove('is-wrong'), 450);
+                }
+              });
+            });
+          }
+        };
+        renderCenterPhase();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 10: 👑 道館徽章車輪戰（4 關階段驗收：2字 → 3字 → 4字 → 撞字天王）
+      // -----------------------------------------------------------------------
+      if (mode === 'gym') {
+        const gymIdx = Math.floor(labState.step / 2); // 0..3
+        labState.gymBadgesEarned = gymIdx;
+        renderGymBadges();
+
+        const gymConfig = [
+          { title: '🌱 第一道館・二字道館', len: 2, similar: false },
+          { title: '🌊 第二道館・三字道館', len: 3, similar: false },
+          { title: '🔥 第三道館・四字道館', len: 4, similar: false },
+          { title: '⚡ 最終天王・撞字天王', len: 3, similar: true }
+        ][gymIdx];
+
+        const pool = regIdx.byLen.get(gymConfig.len) || regIdx.pool;
+        const enemy = shuffle(pool)[0];
+        labState.enemy = enemy;
+        const opts = labPickSameLenOptions(enemy, 3, gymConfig.similar);
+
+        renderStandardBattleScene({ enemyLabel: `${gymConfig.title} (${(labState.step % 2) + 1}/2)` });
+        setLabBanner(`👑 ${gymConfig.title}！打敗對手贏取道館徽章！`);
+
+        els.labControls.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${opts.map(o => `
+          <button type="button" data-ans="${o.id}" class="lab-opt min-h-[68px] p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center shadow-sm">
+            ${renderWordWithZhuyin(o, true)}
+          </button>`).join('')}</div>`;
+
+        els.labControls.querySelectorAll('.lab-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (labState.busy) return;
+            if (btn.dataset.ans === enemy.id) {
+              labState.busy = true;
+              labState.enemyHp = 0;
+              state.caughtIds.add(enemy.id);
+              const earnedBadgeNow = (labState.step % 2 === 1);
+              if (earnedBadgeNow) {
+                labState.gymBadgesEarned = gymIdx + 1;
+                renderGymBadges();
+              }
+              renderStandardBattleScene({ enemyLabel: `${enemy.name} ✅` });
+              setLabBanner(earnedBadgeNow ? `🏅 恭喜打敗 ${gymConfig.title}，獲得道館徽章！` : `⚡ 命中「${enemy.name}」！再贏 1 場就拿徽章！`, 'good');
+              speakText(enemy.name);
+              triggerAttackAnim(earnedBadgeNow, advanceLabTurn);
+            } else {
+              recordLabMiss(enemy.id);
+              btn.classList.add('is-wrong');
+              setLabBanner('💡 道館館主閃過了！再仔細看一次名字！', 'warn');
+              setTimeout(() => btn.classList.remove('is-wrong'), 450);
+            }
+          });
+        });
+      }
+    }
+
+    els.btnLabExit.addEventListener('click', () => {
+      playSelectSound();
+      showScreen('home', 'left');
+    });
+    els.btnLabZhuyin.addEventListener('click', toggleZhuyin);
+    els.btnLabSound.addEventListener('click', toggleSound);
+
+    // 啟動：預設顯示地區選擇＋四大寶可夢快速開玩首頁＋實驗功能區
     renderRegionTabs();
     renderQuickTiers();
+    renderLabModesGrid();
     renderStep1UI();
     renderDifficultyCards();
     renderLengthCards();
