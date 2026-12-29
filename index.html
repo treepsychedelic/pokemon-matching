@@ -3951,70 +3951,97 @@
         enemyTeam,
         enemyIndex: 0,
         previewTypes,
-        seenTypes: new Set(),
+        previewIndex: 0,
         currentChoices: []
       };
     }
 
-    function renderMewPreview() {
+    function renderMewPreview(autoSpeak = true) {
       const mb = labState.mewBattle;
       if (!mb) return;
-      els.labCounter.textContent = '戰前預習';
-      els.labProgressBar.style.width = '0%';
+      const total = mb.previewTypes.length;
+      const idx = mb.previewIndex;
+      const typeId = mb.previewTypes[idx];
+      const t = SWITCH_TYPE_CATALOG[typeId];
+      const isFirst = idx === 0;
+      const isLast = idx === total - 1;
+
+      els.labCounter.textContent = `預習 ${idx + 1} / ${total}`;
+      els.labProgressBar.style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
 
       els.labEnemyZone.innerHTML = `
-        <div class="w-full flex items-center justify-center gap-3 py-1">
-          <img src="${mb.mew.img}" alt="夢幻" class="poke-img w-20 h-20 sm:w-24 sm:h-24 object-contain shrink-0" />
-          <div class="text-left space-y-1">
-            <div class="text-base sm:text-xl font-black">✨ 夢幻出戰前預習（1v6）</div>
-            <div class="text-xs sm:text-sm font-bold opacity-80">點一點卡片聽發音，記住 Switch 屬性圖示與國字！</div>
-          </div>
+        <div class="w-full flex flex-col items-center justify-center py-2">
+          <button id="mew-flashcard-btn" type="button" aria-label="再聽一次${t.fullName}"
+            class="w-full max-w-[380px] min-h-[175px] p-5 rounded-3xl border-4 bg-[var(--background)] hover:scale-[1.01] active:scale-[0.98] transition-transform cursor-pointer flex flex-col items-center justify-center gap-3 shadow-md"
+            style="border-color:${t.color};">
+            <div class="flex items-center justify-center gap-4">
+              ${renderSwitchTypeIcon(typeId, 88)}
+              <div class="flex items-center justify-center">${renderPhraseWithZhuyin(t.zhPairs, 'xl')}</div>
+            </div>
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <span class="px-3 py-1 rounded-full text-sm font-black text-white shadow-xs" style="background:${t.color};">${t.hint}</span>
+              <span class="px-3 py-1 rounded-full text-sm font-black bg-[var(--secondary)] border border-[var(--border)]">招式：${t.moveName}</span>
+            </div>
+          </button>
         </div>`;
 
-      setLabBanner(`📖 這場對戰會用到以下 6 種屬性（已看過 ${mb.seenTypes.size} / 6）`);
+      setLabDialogueBox(`📖 夢幻屬性預習（${idx + 1} / ${total}）：記住「${t.fullName}」的圖示與國字！`, 'neutral', false);
       els.labPlayerZone.innerHTML = '';
 
       els.labControls.innerHTML = `
         <div class="space-y-3">
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            ${mb.previewTypes.map(typeId => {
-              const t = SWITCH_TYPE_CATALOG[typeId];
-              const seen = mb.seenTypes.has(typeId);
-              return `
-                <button type="button" data-mew-preview="${typeId}"
-                  class="mew-preview-card min-h-[84px] p-2.5 rounded-2xl border-2 ${seen ? 'border-[var(--success)] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--card)]'} hover:border-[var(--primary)] cursor-pointer flex items-center gap-2.5 text-left shadow-sm">
-                  ${renderSwitchTypeIcon(typeId, 44)}
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1">
-                      ${renderPhraseWithZhuyin(t.zhPairs, true)}
-                      ${seen ? '<span class="text-sm leading-none ml-auto">✅</span>' : ''}
-                    </div>
-                    <div class="text-xs font-extrabold opacity-75 truncate mt-0.5">${t.hint}</div>
-                  </div>
-                </button>`;
-            }).join('')}
-          </div>
           <div class="flex justify-center">
-            <button id="btn-mew-start-battle" type="button"
-              class="min-h-[68px] px-8 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-lg sm:text-xl font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
-              <span class="text-2xl leading-none">🚀</span><span>我看完了，夢幻出戰！</span>
+            <button id="btn-mew-replay-voice" type="button"
+              class="min-h-[68px] w-full sm:w-auto sm:min-w-[260px] px-7 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-lg font-black cursor-pointer shadow-sm flex items-center justify-center gap-2.5">
+              <span class="text-2xl leading-none">🔊</span><span>再聽一次</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btn-mew-prev-type" type="button" ${isFirst ? 'disabled' : ''}
+              class="min-h-[68px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] ${isFirst ? 'opacity-40 cursor-not-allowed' : 'hover:border-[var(--primary)] cursor-pointer'} text-base sm:text-lg font-black flex items-center justify-center gap-2">
+              <span class="text-2xl leading-none">⬅️</span><span>上一個</span>
+            </button>
+            <button id="btn-mew-next-type" type="button"
+              class="min-h-[68px] px-5 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
+              <span class="text-2xl leading-none">${isLast ? '🚀' : '➡️'}</span><span>${isLast ? '夢幻出戰！' : '下一個'}</span>
             </button>
           </div>
         </div>`;
 
-      els.labControls.querySelectorAll('.mew-preview-card').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const typeId = btn.dataset.mewPreview;
-          const t = SWITCH_TYPE_CATALOG[typeId];
-          if (!t) return;
-          playSelectSound();
-          speakText(`${t.fullName}，${t.hint.replace(/・/g, '和')}`);
-          mb.seenTypes.add(typeId);
-          renderMewPreview();
-        });
+      const speakCurrentType = () => {
+        speakText(`${t.fullName}，${t.hint.replace(/・/g, '和')}`);
+      };
+
+      if (autoSpeak) {
+        clearLabDialogueTimers();
+        const tid = setTimeout(speakCurrentType, 220);
+        labState.dialogueTimers.push(tid);
+      }
+
+      document.getElementById('mew-flashcard-btn').addEventListener('click', () => {
+        playSelectSound();
+        speakCurrentType();
       });
 
-      document.getElementById('btn-mew-start-battle').addEventListener('click', () => {
+      document.getElementById('btn-mew-replay-voice').addEventListener('click', () => {
+        playSelectSound();
+        speakCurrentType();
+      });
+
+      document.getElementById('btn-mew-prev-type').addEventListener('click', () => {
+        if (mb.previewIndex <= 0) return;
+        playSelectSound();
+        mb.previewIndex -= 1;
+        renderMewPreview(true);
+      });
+
+      document.getElementById('btn-mew-next-type').addEventListener('click', () => {
+        if (!isLast) {
+          playSelectSound();
+          mb.previewIndex += 1;
+          renderMewPreview(true);
+          return;
+        }
         playStartSound();
         mb.phase = 'battle';
         labState.busy = true;
