@@ -3435,6 +3435,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function setLabBanner(text, tone = 'neutral') {
+      els.labBanner.classList.remove('hidden');
       els.labBanner.textContent = text;
       const base = 'my-1.5 px-4 py-2 rounded-2xl border-2 text-center text-sm sm:text-base font-black transition-all ';
       if (tone === 'good') els.labBanner.className = base + 'bg-[var(--secondary)] border-[var(--success)] text-[var(--success)]';
@@ -3442,14 +3443,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       else els.labBanner.className = base + 'bg-[var(--secondary)] border-[var(--border)] text-[var(--foreground)]';
     }
 
-    function setLabDialogueBox(text, tone = 'neutral', showCaret = false) {
-      const base = 'my-2 px-5 py-3 rounded-2xl border-4 text-base sm:text-lg font-black shadow-md transition-all flex items-center justify-between gap-3 ';
-      if (tone === 'good') els.labBanner.className = base + 'bg-[var(--card)] border-[var(--success)] text-[var(--success)]';
-      else if (tone === 'warn') els.labBanner.className = base + 'bg-[var(--card)] border-[var(--error)] text-[var(--error)]';
-      else els.labBanner.className = base + 'bg-[var(--card)] border-[var(--primary)] text-[var(--foreground)]';
-      els.labBanner.innerHTML = `
-        <span class="flex-1 text-center">${text}</span>
-        ${showCaret ? '<span class="text-sm animate-bounce shrink-0 opacity-80" aria-hidden="true">▼</span>' : ''}`;
+    function setBottomDialogueBox(text, tone = 'neutral', showCaret = false) {
+      els.labBanner.classList.add('hidden');
+      const borderCls = tone === 'good'
+        ? 'border-[var(--success)] text-[var(--success)]'
+        : (tone === 'warn' ? 'border-[var(--error)] text-[var(--error)]' : 'border-[var(--primary)] text-[var(--foreground)]');
+      els.labControls.innerHTML = `
+        <div class="min-h-[168px] w-full px-6 py-5 rounded-3xl border-4 ${borderCls} bg-[var(--card)] shadow-md flex items-center justify-between gap-4 animate-pop">
+          <div class="flex-1 text-left sm:text-center text-xl sm:text-2xl font-black leading-relaxed">${text}</div>
+          ${showCaret ? '<span class="text-xl animate-bounce shrink-0 opacity-80" aria-hidden="true">▼</span>' : ''}
+        </div>`;
     }
 
     function playDialogueSequence(steps, onComplete) {
@@ -3461,7 +3464,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
         const st = steps[idx];
         const hasMore = idx < steps.length - 1;
-        setLabDialogueBox(st.text, st.tone || 'neutral', hasMore);
+        setBottomDialogueBox(st.text, st.tone || 'neutral', hasMore);
         if (typeof st.onShow === 'function') st.onShow();
         const tid = setTimeout(() => runStep(idx + 1), st.durationMs || 2200);
         labState.dialogueTimers.push(tid);
@@ -3583,6 +3586,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderTrainerBattleScene() {
       const tb = labState.trainerBattle;
       if (!tb) return;
+      els.labBanner.classList.add('hidden');
       const curEnemy = tb.enemyTeam[tb.enemyIndex];
       const curPlayer = tb.playerTeam[tb.playerIndex];
       labState.enemy = curEnemy.pokemon;
@@ -3775,7 +3779,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             playSelectSound();
             speakText(chosen.name);
             tb.selectedTypeId = chosen.id;
-            setLabBanner(`已選擇「${chosen.name}」！請挑選 1 個招式攻擊（每招限用一次）`);
             renderTrainerBattleControls();
           });
         });
@@ -3811,7 +3814,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (labState.busy) return;
         playSelectSound();
         tb.selectedTypeId = null;
-        setLabBanner(`對手是 ${curEnemy.typeLabel} 的 ${curEnemy.pokemon.name}！請先選剋制屬性！`);
         renderTrainerBattleControls();
       });
 
@@ -3843,86 +3845,150 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       else if (!isSuperEffective && moveObj.high) damage = 35;
 
       curEnemy.hp = Math.max(0, curEnemy.hp - damage);
-      speakText(moveObj.name);
-      spawnElementalVfx(typeObj.id, 'enemy', isSuperEffective && moveObj.high);
-      setTimeout(() => updateTrainerHpBar('tb-enemy-hp-bar', curEnemy.hp), 220);
 
       if (curEnemy.hp <= 0) {
         state.caughtIds.add(curEnemy.pokemon.id);
-        const msg = (isSuperEffective && moveObj.high)
-          ? `💥 效果絕佳！${moveObj.name} 一擊必殺！對手 ${curEnemy.pokemon.name} 倒下了！`
-          : `⚡ ${moveObj.name} 命中！對手 ${curEnemy.pokemon.name} 倒下了！`;
-        setLabBanner(msg, 'good');
-        labState.step += 1;
-        updateLabHud();
+        const steps = [
+          {
+            text: `${curPlayer.pokemon.name} 使出 ${moveObj.name}！`,
+            tone: 'neutral',
+            durationMs: 2200,
+            onShow: () => {
+              speakText(`${curPlayer.pokemon.name}使出${moveObj.name}`);
+              spawnElementalVfx(typeObj.id, 'enemy', isSuperEffective && moveObj.high);
+              triggerAttackAnim(false, null, 0);
+            }
+          },
+          {
+            text: isSuperEffective ? '效果絕佳！' : '命中了！',
+            tone: 'good',
+            durationMs: 2100,
+            onShow: () => {
+              updateTrainerHpBar('tb-enemy-hp-bar', 0);
+              playFanfareSound();
+            }
+          },
+          {
+            text: `對手的 ${curEnemy.pokemon.name} 倒下了！`,
+            tone: 'good',
+            durationMs: 2100,
+            onShow: () => {
+              const eImg = document.getElementById('lab-enemy-img');
+              if (eImg) eImg.classList.add('opacity-25', 'scale-90', 'transition-all', 'duration-500');
+              labState.step += 1;
+              updateLabHud();
+            }
+          }
+        ];
 
-        triggerAttackAnim(isSuperEffective && moveObj.high, () => {
-          if (tb.enemyIndex + 1 >= tb.enemyTeam.length) {
+        const hasNext = tb.enemyIndex + 1 < tb.enemyTeam.length;
+        if (hasNext) {
+          const nextEnemy = tb.enemyTeam[tb.enemyIndex + 1];
+          steps.push({
+            text: `對手派出了 ${nextEnemy.pokemon.name}！`,
+            tone: 'neutral',
+            durationMs: 2100,
+            onShow: () => {
+              tb.enemyIndex += 1;
+              const counterIdx = tb.playerTeam.findIndex(m => m.hp > 0 && m.typeId === nextEnemy.counterType);
+              if (counterIdx >= 0) tb.playerIndex = counterIdx;
+              if (tb.usedMoves.size >= TRAINER_ATTACK_TYPES.length * 2) tb.usedMoves.clear();
+              renderTrainerBattleScene();
+              playSelectSound();
+            }
+          });
+        }
+
+        playDialogueSequence(steps, () => {
+          if (!hasNext) {
             finishLabSession();
             return;
           }
-          // 切換對手下一隻寶可夢，並派出我方對應剋制的健康寶可夢（維持對手為弱屬）
-          tb.enemyIndex += 1;
-          const nextEnemy = tb.enemyTeam[tb.enemyIndex];
-          const counterIdx = tb.playerTeam.findIndex(m => m.hp > 0 && m.typeId === nextEnemy.counterType);
-          if (counterIdx >= 0) tb.playerIndex = counterIdx;
-          const nextPlayer = tb.playerTeam[tb.playerIndex];
-
-          // 防止 8 招全部用光卡關
-          if (tb.usedMoves.size >= TRAINER_ATTACK_TYPES.length * 2) {
-            tb.usedMoves.clear();
-          }
-
-          renderTrainerBattleScene();
-          setLabBanner(`⚔️ 對手派出 ${nextEnemy.typeLabel}的 ${nextEnemy.pokemon.name}！我方派出 ${nextPlayer.pokemon.name} 應戰！`);
           labState.busy = false;
           renderTrainerBattleControls();
-        }, 2000);
+        });
         return;
       }
 
-      // 沒有一擊必殺 → 換對手寶可夢攻擊！
+      // 沒有一擊必殺 → 下方對話框逐句演出，接著換對手寶可夢攻擊
       if (!isSuperEffective) {
         labState.mistakes += 1;
         sessionLabWrongIds.add(curEnemy.pokemon.id);
-        setLabBanner(`😅 ${typeObj.name}沒有剋制${curEnemy.typeLabel}！沒有一擊必殺，換對手攻擊！`, 'warn');
-      } else {
-        setLabBanner(`✨ ${moveObj.name} 沒有一擊必殺！準備迎接對手反擊！`, 'warn');
+      }
+      curPlayer.hp = Math.max(0, curPlayer.hp - 50);
+
+      const oppMoveName = (SWITCH_TYPE_CATALOG[curEnemy.typeId] && SWITCH_TYPE_CATALOG[curEnemy.typeId].moveName) || '撞擊';
+      const steps = [
+        {
+          text: `${curPlayer.pokemon.name} 使出 ${moveObj.name}！`,
+          tone: 'neutral',
+          durationMs: 2200,
+          onShow: () => {
+            speakText(`${curPlayer.pokemon.name}使出${moveObj.name}`);
+            spawnElementalVfx(typeObj.id, 'enemy', false);
+            triggerAttackAnim(false, null, 0);
+          }
+        },
+        {
+          text: isSuperEffective ? '沒有一擊必殺⋯⋯' : '效果不太好⋯⋯',
+          tone: 'warn',
+          durationMs: 2100,
+          onShow: () => {
+            updateTrainerHpBar('tb-enemy-hp-bar', curEnemy.hp);
+            playWrongSound();
+          }
+        },
+        {
+          text: `對手的 ${curEnemy.pokemon.name} 使出 ${oppMoveName}！`,
+          tone: 'warn',
+          durationMs: 2200,
+          onShow: () => {
+            speakText(`${curEnemy.pokemon.name}使出${oppMoveName}`);
+            triggerEnemyAttackAnim(null, curEnemy.typeId, 0);
+            setTimeout(() => updateTrainerHpBar('tb-player-hp-bar', curPlayer.hp), 250);
+          }
+        }
+      ];
+
+      let nextAliveIdx = -1;
+      if (curPlayer.hp <= 0) {
+        nextAliveIdx = tb.playerTeam.findIndex(m => m.hp > 0);
+        steps.push({
+          text: `我方的 ${curPlayer.pokemon.name} 倒下了⋯⋯`,
+          tone: 'warn',
+          durationMs: 2100,
+          onShow: () => {
+            const pImg = document.getElementById('lab-player-img');
+            if (pImg) pImg.classList.add('opacity-25', 'scale-90', 'transition-all', 'duration-500');
+          }
+        });
+        if (nextAliveIdx >= 0) {
+          const nextPlayer = tb.playerTeam[nextAliveIdx];
+          steps.push({
+            text: `去吧！${nextPlayer.pokemon.name}！`,
+            tone: 'neutral',
+            durationMs: 2000,
+            onShow: () => {
+              tb.playerIndex = nextAliveIdx;
+              renderTrainerBattleScene();
+              playSelectSound();
+            }
+          });
+        }
       }
 
-      triggerAttackAnim(false, () => {
-        // 對手反擊回合（帶入對手屬性對應特效＋平滑扣血）
-        curPlayer.hp = Math.max(0, curPlayer.hp - 50);
-        setLabBanner(`💢 換對手攻擊！${curEnemy.pokemon.name} 使出${curEnemy.typeLabel}反擊！`, 'warn');
-        setTimeout(() => updateTrainerHpBar('tb-player-hp-bar', curPlayer.hp), 220);
-
-        triggerEnemyAttackAnim(() => {
-          if (curPlayer.hp <= 0) {
-            const nextAliveIdx = tb.playerTeam.findIndex(m => m.hp > 0);
-            if (nextAliveIdx < 0) {
-              finishTrainerDefeat();
-              return;
-            }
-            const faintedName = curPlayer.pokemon.name;
-            tb.playerIndex = nextAliveIdx;
-            const nextPlayer = tb.playerTeam[tb.playerIndex];
-            renderTrainerBattleScene();
-            setLabBanner(`🔄 ${faintedName} 倒下了！派出 ${nextPlayer.pokemon.name} 繼續戰鬥！`, 'neutral');
-          } else {
-            renderTrainerBattleScene();
-            setLabBanner(`輪到你了！對手是 ${curEnemy.typeLabel}，請選屬性與還沒用過的招式！`, 'neutral');
-          }
-
-          // 若極端情況下全部 8 招都用完，自動補滿 PP 避免卡關
-          if (tb.usedMoves.size >= TRAINER_ATTACK_TYPES.length * 2) {
-            tb.usedMoves.clear();
-            setLabBanner('✨ 訓練家使用 PP 回復劑！全部招式次數已恢復！', 'good');
-          }
-
-          labState.busy = false;
-          renderTrainerBattleControls();
-        }, curEnemy.typeId, 1850);
-      }, 1750);
+      playDialogueSequence(steps, () => {
+        if (curPlayer.hp <= 0 && nextAliveIdx < 0) {
+          finishTrainerDefeat();
+          return;
+        }
+        if (tb.usedMoves.size >= TRAINER_ATTACK_TYPES.length * 2) {
+          tb.usedMoves.clear();
+        }
+        renderTrainerBattleScene();
+        labState.busy = false;
+        renderTrainerBattleControls();
+      });
     }
 
     // -------------------------------------------------------------------------
@@ -3992,7 +4058,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </button>
         </div>`;
 
-      setLabDialogueBox(`📖 夢幻屬性預習（${idx + 1} / ${total}）：記住「${t.fullName}」的圖示與國字！`, 'neutral', false);
+      setLabBanner(`📖 夢幻屬性預習（${idx + 1} / ${total}）：記住「${t.fullName}」的圖示與國字！`, 'neutral');
       els.labPlayerZone.innerHTML = '';
 
       els.labControls.innerHTML = `
@@ -4054,13 +4120,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         labState.busy = true;
         updateLabHud();
         renderMewBattleScene();
-        renderMewBattleControls();
         const curEnemy = mb.enemyTeam[mb.enemyIndex];
         playDialogueSequence([
           { text: `對手派出了 ${curEnemy.pokemon.name}！`, tone: 'neutral', durationMs: 2100 }
         ], () => {
-          setLabDialogueBox('夢幻要做什麼？選出剋制對手的屬性！', 'neutral', false);
           labState.busy = false;
+          renderMewBattleControls();
         });
       });
     }
@@ -4068,6 +4133,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderMewBattleScene() {
       const mb = labState.mewBattle;
       if (!mb) return;
+      els.labBanner.classList.add('hidden');
       const curEnemy = mb.enemyTeam[mb.enemyIndex];
       const oppType = SWITCH_TYPE_CATALOG[curEnemy.typeId];
       labState.enemy = curEnemy.pokemon;
@@ -4251,7 +4317,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             finishLabSession();
             return;
           }
-          setLabDialogueBox('夢幻要做什麼？選出剋制對手的屬性！', 'neutral', false);
           labState.busy = false;
           renderMewBattleControls();
         });
@@ -4314,7 +4379,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           return;
         }
         renderMewBattleScene();
-        setLabDialogueBox('夢幻要做什麼？選出剋制對手的屬性！', 'neutral', false);
         labState.busy = false;
         renderMewBattleControls();
       });
@@ -4439,9 +4503,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const tb = labState.trainerBattle;
         if (!tb) return;
         const curEnemy = tb.enemyTeam[tb.enemyIndex];
+        labState.busy = true;
         renderTrainerBattleScene();
-        setLabBanner(`⚔️ 訓練家對戰！對手派出 ${curEnemy.typeLabel}的 ${curEnemy.pokemon.name}，請先選剋制屬性！`);
-        renderTrainerBattleControls();
+        playDialogueSequence([
+          { text: `對手派出了 ${curEnemy.pokemon.name}！`, tone: 'neutral', durationMs: 2100 }
+        ], () => {
+          labState.busy = false;
+          renderTrainerBattleControls();
+        });
         return;
       }
 
