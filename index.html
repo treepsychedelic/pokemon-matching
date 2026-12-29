@@ -3410,13 +3410,17 @@
       return shuffle([target, ...distractors]);
     }
 
+    function hpColorFor(hp) {
+      return hp > 50 ? '#22c55e' : (hp > 25 ? '#f59e0b' : '#ef4444');
+    }
+
     function labHpBarHtml(label, hp, isEnemy = true) {
-      const barColor = hp > 50 ? 'bg-[var(--success)]' : (hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]');
+      const clamped = Math.max(0, Math.min(100, hp));
       return `
         <div class="flex-1 min-w-0 max-w-[230px] space-y-1 ${isEnemy ? 'text-left' : 'text-right'}">
           <div class="text-xs sm:text-sm font-black truncate">${label}</div>
-          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div class="h-full ${barColor} transition-all duration-300 rounded-full" style="width:${Math.max(0, Math.min(100, hp))}%"></div>
+          <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+            <div class="h-full transition-all duration-500 rounded-full" style="width:${clamped}%;background-color:${hpColorFor(clamped)};"></div>
           </div>
         </div>`;
     }
@@ -3600,8 +3604,11 @@
             <span class="text-sm sm:text-base font-black">${curEnemy.pokemon.name}</span>
             <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curEnemy.typeIcon} ${curEnemy.typeLabel}</span>
           </div>
-          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div id="tb-enemy-hp-bar" class="h-full ${curEnemy.hp > 50 ? 'bg-[var(--success)]' : (curEnemy.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%"></div>
+          <div class="space-y-1">
+            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+              <div id="tb-enemy-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%;background-color:${hpColorFor(curEnemy.hp)};"></div>
+            </div>
+            <div id="tb-enemy-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, curEnemy.hp))} / 100</div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -3617,14 +3624,17 @@
         <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-right">
           <div class="flex items-center justify-end gap-2 flex-wrap">
             ${playerBalls}
-            <span class="text-xs font-black text-[var(--success)]">我方訓練家</span>
+            <span class="text-xs font-black text-[var(--primary)]">我方訓練家</span>
           </div>
           <div class="flex items-center justify-end gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-black">${curPlayer.typeIcon} ${curPlayer.typeLabel}</span>
             <span class="text-sm sm:text-base font-black">${curPlayer.pokemon.name}</span>
           </div>
-          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div id="tb-player-hp-bar" class="h-full ${curPlayer.hp > 50 ? 'bg-[var(--success)]' : (curPlayer.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curPlayer.hp))}%"></div>
+          <div class="space-y-1">
+            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+              <div id="tb-player-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curPlayer.hp))}%;background-color:${hpColorFor(curPlayer.hp)};"></div>
+            </div>
+            <div id="tb-player-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, curPlayer.hp))} / 100</div>
           </div>
         </div>`;
 
@@ -3638,11 +3648,14 @@
 
     function updateTrainerHpBar(barId, hp) {
       const bar = document.getElementById(barId);
-      if (!bar) return;
       const clamped = Math.max(0, Math.min(100, hp));
-      bar.style.width = `${clamped}%`;
-      bar.classList.remove('bg-[var(--success)]', 'bg-amber-500', 'bg-[var(--error)]');
-      bar.classList.add(clamped > 50 ? 'bg-[var(--success)]' : (clamped > 25 ? 'bg-amber-500' : 'bg-[var(--error)]'));
+      if (bar) {
+        bar.style.width = `${clamped}%`;
+        bar.style.backgroundColor = hpColorFor(clamped);
+      }
+      const textId = barId === 'tb-enemy-hp-bar' ? 'tb-enemy-hp-text' : 'tb-player-hp-text';
+      const txt = document.getElementById(textId);
+      if (txt) txt.textContent = `HP ${clamped} / 100`;
     }
 
     function spawnElementalVfx(typeId = 'electric', target = 'enemy', isBig = false) {
@@ -4149,8 +4162,11 @@
               <span>${oppType.fullName}</span>
             </span>
           </div>
-          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div id="tb-enemy-hp-bar" class="h-full ${curEnemy.hp > 50 ? 'bg-[var(--success)]' : (curEnemy.hp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%"></div>
+          <div class="space-y-1">
+            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+              <div id="tb-enemy-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, curEnemy.hp))}%;background-color:${hpColorFor(curEnemy.hp)};"></div>
+            </div>
+            <div id="tb-enemy-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, curEnemy.hp))} / 100</div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -4166,13 +4182,16 @@
         <div class="flex-1 min-w-0 max-w-[260px] space-y-1.5 text-right">
           <div class="flex items-center justify-end gap-2">
             <span class="text-sm leading-none ring-2 ring-[var(--primary)] rounded-full">🔴</span>
-            <span class="text-xs font-black text-[var(--success)]">我方王牌・全屬性招式</span>
+            <span class="text-xs font-black text-[var(--primary)]">我方王牌・全屬性招式</span>
           </div>
           <div class="flex items-center justify-end gap-1.5">
             <span class="text-sm sm:text-base font-black">✨ 夢幻</span>
           </div>
-          <div class="w-full h-3.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden">
-            <div id="tb-player-hp-bar" class="h-full ${mb.mewHp > 50 ? 'bg-[var(--success)]' : (mb.mewHp > 25 ? 'bg-amber-500' : 'bg-[var(--error)]')} transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, mb.mewHp))}%"></div>
+          <div class="space-y-1">
+            <div class="w-full h-4 rounded-full border-2 border-[var(--border)] overflow-hidden" style="background:rgba(100,116,139,0.28);">
+              <div id="tb-player-hp-bar" class="h-full transition-all duration-700 rounded-full" style="width:${Math.max(0, Math.min(100, mb.mewHp))}%;background-color:${hpColorFor(mb.mewHp)};"></div>
+            </div>
+            <div id="tb-player-hp-text" class="text-xs font-black tabular-nums opacity-80">HP ${Math.max(0, Math.min(100, mb.mewHp))} / 100</div>
           </div>
         </div>`;
 
