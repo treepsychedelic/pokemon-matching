@@ -13,6 +13,42 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <title>寶可夢國字連連看（關都＋城都 251 全收錄）</title>
   <meta name="description" content="專為小朋友設計的寶可夢國字連連看互動學習遊戲，完整收錄關都地區 #001–#151 與城都地區（金銀版）#152–#251 共 251 隻，支援分區快速挑戰、考前閃卡預習與四級精靈球計分。" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    (function () {
+      const cs = getComputedStyle(document.documentElement);
+      if (cs.getPropertyValue('--background').trim()) return;
+      const s = document.createElement('style');
+      s.textContent = `
+        :root {
+          --background: #f8fafc;
+          --foreground: #0f172a;
+          --card: #ffffff;
+          --secondary: #e2e8f0;
+          --border: #94a3b8;
+          --primary: #2563eb;
+          --primary-foreground: #ffffff;
+          --success: #16a34a;
+          --error: #dc2626;
+          --placeholder: #64748b;
+        }
+        @media (prefers-color-scheme: dark) {
+          :root {
+            --background: #0f172a;
+            --foreground: #f8fafc;
+            --card: #1e293b;
+            --secondary: #334155;
+            --border: #64748b;
+            --primary: #60a5fa;
+            --primary-foreground: #0f172a;
+            --success: #22c55e;
+            --error: #f87171;
+            --placeholder: #94a3b8;
+          }
+        }
+      `;
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
     * {
       box-sizing: border-box;
