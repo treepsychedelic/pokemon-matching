@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_PATH = ROOT / "data" / "pokemon_386_full.json"
+DATA_PATH = ROOT / "data" / "pokemon_506_full.json"
 HTML_PATH = ROOT / "index.html"
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -10,8 +10,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>寶可夢國字連連看（關都＋城都＋豐緣 386 全收錄）</title>
-  <meta name="description" content="專為小朋友設計的寶可夢國字連連看互動學習遊戲，完整收錄關都 #001–#151、城都 #152–#251 與豐緣 #252–#386 共 386 隻寶可夢。" />
+  <title>寶可夢國字連連看（關都＋城都＋豐緣＋帕底亞 506 全收錄）</title>
+  <meta name="description" content="專為小朋友設計的寶可夢國字連連看互動學習遊戲，完整收錄關都、城都、豐緣與帕底亞共 506 隻寶可夢。" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script>
     (function () {
@@ -477,7 +477,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight truncate">寶可夢國字連連看 <span class="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] align-middle ml-1">關都・城都・豐緣 386</span></h1>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight truncate">寶可夢國字連連看 <span class="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border-2 border-[var(--border)] align-middle ml-1">關都・城都・豐緣・帕底亞 506</span></h1>
           <p class="text-sm text-[var(--foreground)]/80 font-semibold truncate">選好地區與難度，立刻全螢幕開玩！</p>
         </div>
       </div>
@@ -506,7 +506,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 shadow-sm">
           <span class="text-xl leading-none" aria-hidden="true">📖</span>
           <span>圖鑑</span>
-          <span id="caught-badge" class="px-2 py-0.5 rounded-lg bg-black/25 text-xs sm:text-sm font-black tabular-nums">0/386</span>
+          <span id="caught-badge" class="px-2 py-0.5 rounded-lg bg-black/25 text-xs sm:text-sm font-black tabular-nums">0/506</span>
         </button>
       </div>
     </header>
@@ -956,14 +956,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </main>
 
-  <!-- 寶可夢國字圖鑑複習彈窗（關都＋城都＋豐緣 386） -->
+  <!-- 寶可夢國字圖鑑複習彈窗（關都＋城都＋豐緣＋帕底亞 506） -->
   <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/60">
     <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl w-full max-w-5xl h-[92dvh] max-h-[92dvh] flex flex-col shadow-xl overflow-hidden animate-pop">
       <!-- 單行精簡頂部標題列（不佔版面、不遮擋寶可夢） -->
       <div class="shrink-0 px-4 py-3 border-b-2 border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--card)]">
         <div class="min-w-0">
           <h2 class="text-base sm:text-lg font-black truncate">📖 寶可夢國字圖鑑</h2>
-          <p id="dex-summary" class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75 truncate">已收服 0 / 386 隻</p>
+          <p id="dex-summary" class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75 truncate">已收服 0 / 506 隻</p>
         </div>
         <button id="btn-close-dex" type="button"
           class="shrink-0 min-h-[42px] px-3.5 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm font-black cursor-pointer">
@@ -975,10 +975,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 bg-[var(--background)]">
         <!-- 地區切換（單行橫向滑動，不折行佔高） -->
         <div id="dex-region-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-dex-region="all" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">🌏 全部 (386)</button>
+          <button type="button" data-dex-region="all" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">🌏 全部 (506)</button>
           <button type="button" data-dex-region="kanto" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌿 關都 (151)</button>
           <button type="button" data-dex-region="johto" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌙 城都 (100)</button>
           <button type="button" data-dex-region="hoenn" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🌊 豐緣 (135)</button>
+          <button type="button" data-dex-region="paldea" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🍇 帕底亞 (120)</button>
         </div>
 
         <!-- 搜尋與字數篩選 -->
@@ -1111,7 +1112,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return {
         id: String(num),
         num,
-        region: num <= 151 ? 'kanto' : (num <= 251 ? 'johto' : 'hoenn'),
+        region: num <= 151 ? 'kanto' : (num <= 251 ? 'johto' : (num <= 386 ? 'hoenn' : 'paldea')),
         code: '#' + String(num).padStart(3, '0'),
         name,
         len: name.length,
@@ -1128,7 +1129,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       { id: 'kanto', icon: '🌿', name: '關都地區', shortName: '關都', count: 151, range: '#001–#151' },
       { id: 'johto', icon: '🌙', name: '城都地區', shortName: '城都', count: 100, range: '#152–#251' },
       { id: 'hoenn', icon: '🌊', name: '豐緣地區', shortName: '豐緣', count: 135, range: '#252–#386' },
-      { id: 'all', icon: '🌏', name: '全部地區', shortName: '全地區', count: 386, range: '#001–#386' }
+      { id: 'paldea', icon: '🍇', name: '帕底亞地區', shortName: '帕底亞', count: 120, range: '#906–#1025' },
+      { id: 'all', icon: '🌏', name: '全部地區', shortName: '全地區', count: 506, range: '#001–#1025' }
     ];
 
     function buildRegionIndex(regionId) {
@@ -1159,6 +1161,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       kanto: buildRegionIndex('kanto'),
       johto: buildRegionIndex('johto'),
       hoenn: buildRegionIndex('hoenn'),
+      paldea: buildRegionIndex('paldea'),
       all: buildRegionIndex('all')
     };
 
@@ -1235,11 +1238,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         { id: 'hoenn-3', name: '火焰雞級', subtitle: '豐緣・烈焰雙配對', pokemonIds: ['257'] },
         { id: 'hoenn-4', name: '烈空坐／固拉多級', subtitle: '豐緣・傳說撞字魔王', pokemonIds: ['384', '383'] }
       ],
+      paldea: [
+        { id: 'paldea-1', name: '新葉喵級', subtitle: '帕底亞・新手冒險', pokemonIds: ['906'] },
+        { id: 'paldea-2', name: '大電海燕級', subtitle: '帕底亞・進階疾風', pokemonIds: ['941'] },
+        { id: 'paldea-3', name: '紅蓮鎧騎級', subtitle: '帕底亞・烈焰雙配對', pokemonIds: ['936'] },
+        { id: 'paldea-4', name: '故勒頓／密勒頓級', subtitle: '帕底亞・傳說撞字魔王', pokemonIds: ['1007', '1008'] }
+      ],
       all: [
-        { id: 'all-1', name: '綠毛蟲／木守宮級', subtitle: '全地區・新手冒險', pokemonIds: ['10', '252'] },
+        { id: 'all-1', name: '綠毛蟲／新葉喵級', subtitle: '全地區・新手冒險', pokemonIds: ['10', '906'] },
         { id: 'all-2', name: '大比鳥／大王燕級', subtitle: '全地區・進階飛行', pokemonIds: ['18', '277'] },
-        { id: 'all-3', name: '噴火龍／火焰雞級', subtitle: '全地區・烈焰雙配對', pokemonIds: ['6', '257'] },
-        { id: 'all-4', name: '超夢／烈空坐級', subtitle: '全地區・雙傳說魔王', pokemonIds: ['150', '384'] }
+        { id: 'all-3', name: '噴火龍／紅蓮鎧騎級', subtitle: '全地區・烈焰雙配對', pokemonIds: ['6', '936'] },
+        { id: 'all-4', name: '超夢／密勒頓級', subtitle: '全地區・雙傳說魔王', pokemonIds: ['150', '1008'] }
       ]
     };
 
@@ -2494,7 +2503,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       els.starCount.textContent = String(state.stars);
       els.gameStarCount.textContent = String(state.stars);
-      els.caughtBadge.textContent = `${state.caughtIds.size}/386`;
+      els.caughtBadge.textContent = `${state.caughtIds.size}/506`;
     }
 
     function renderBoard() {
@@ -2772,7 +2781,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }, 240);
         const praises = ['太棒了！全部連對了！', '好厲害喔！寶可夢大師！', '答對了！你好會認國字！', '超強的！又收服寶可夢囉！'];
         els.clearTitle.textContent = praises[(state.roundNumber - 1) % praises.length];
-        els.clearSubtitle.textContent = `目前累積 ⭐ ${state.stars} 顆星星・圖鑑已收服 ${state.caughtIds.size} / 386 隻`;
+        els.clearSubtitle.textContent = `目前累積 ⭐ ${state.stars} 顆星星・圖鑑已收服 ${state.caughtIds.size} / 506 隻`;
         els.btnNextRound.textContent = '下一題 ➡️';
       }
 
@@ -2886,13 +2895,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 16. 關都＋城都＋豐緣 386 寶可夢圖鑑彈窗
+    // 16. 關都＋城都＋豐緣＋帕底亞 506 寶可夢圖鑑彈窗
     // =========================================================================
     function renderDexGrid() {
       const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
       const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
-      const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251).length;
-      els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 386 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135）`;
+      const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
+      const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
+      els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）`;
       const q = state.dexQuery.trim();
       const filtered = POKEMON_LIST.filter(p => {
         if (state.dexRegion !== 'all' && p.region !== state.dexRegion) return false;
@@ -2908,7 +2918,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       els.dexGrid.innerHTML = filtered.map(p => {
         const caught = state.caughtIds.has(p.id);
-        const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : '豐緣');
+        const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : (p.region === 'hoenn' ? '豐緣' : '帕底亞'));
         return `
           <button type="button" data-dex-speak="${p.name}"
             class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
@@ -3222,7 +3232,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['火','ㄏㄨㄛˇ']],
         strongAgainst: ['grass', 'ice', 'bug'],
         hint: '剋 草・冰・蟲', moveName: '噴射火焰',
-        kanto: ['6','38','59','78','136','146'], johto: ['157','219','229','244','250'], hoenn: ['257','323','324'],
+        kanto: ['6','38','59','78','136','146'], johto: ['157','219','229','244','250'], hoenn: ['257','323','324'], paldea: ['911','936','937','952','994','1004','1020'],
         svgPath: '<path d="M32 12c2 8 11 12 11 23a11 11 0 1 1-22 0c0-5 2.5-9.5 5.5-13-0.5 4 1.5 6.5 3.5 7-1-5.5 0-12 2-17zm0 21c-2.5 2.5-4 4.8-4 7.5a4 4 0 0 0 8 0c0-2.7-1.5-5-4-7.5z" fill="#fff"/>'
       },
       water: {
@@ -3230,7 +3240,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['水','ㄕㄨㄟˇ']],
         strongAgainst: ['fire', 'ground', 'rock'],
         hint: '剋 火・地面・岩石', moveName: '水砲',
-        kanto: ['9','55','62','91','121','130','131','134'], johto: ['160','171','184','186','195','224','230','245'], hoenn: ['260','272','279','319','321','340','342','350','365','382'],
+        kanto: ['9','55','62','91','121','130','131','134'], johto: ['160','171','184','186','195','224','230','245'], hoenn: ['260','272','279','319','321','340','342','350','365','382'], paldea: ['914','964','977','978','991','1009'],
         svgPath: '<path d="M32 12C25 22 19 29.5 19 36.5a13 13 0 0 0 26 0C45 29.5 39 22 32 12zm-5 29c-2-1.8-3.2-4.2-3.2-6.8 0-1.5.4-3 1.1-4.3-.1 4.2 2.4 7.4 6.6 8.3-1.6 1.5-3.2 2.4-4.5 2.8z" fill="#fff"/>'
       },
       grass: {
@@ -3238,7 +3248,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['草','ㄘㄠˇ']],
         strongAgainst: ['water', 'ground', 'rock'],
         hint: '剋 水・地面・岩石', moveName: '日光束',
-        kanto: ['3','45','71','103'], johto: ['154','182','189','192','251'], hoenn: ['254','272','275','286','332','346','357'],
+        kanto: ['3','45','71','103'], johto: ['154','182','189','192','251'], hoenn: ['254','272','275','286','332','346','357'], paldea: ['908','930','947','949','952','986','1001','1010','1017','1019'],
         svgPath: '<path d="M46 16C31 16 18 24 18 39c0 3.5.9 6.2 2.4 8.2l14.6-14.6 2.8 2.8L23.2 50c2.2 1.2 4.9 1.8 8.3 1.8 14 0 19-12.5 19-28.5 0-2.8-.2-5.2-.5-7.3h-4z" fill="#fff"/>'
       },
       electric: {
@@ -3246,7 +3256,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['電','ㄉㄧㄢˋ']],
         strongAgainst: ['water', 'flying'],
         hint: '剋 水・飛行', moveName: '十萬伏特',
-        kanto: ['26','101','135','145'], johto: ['181','243'], hoenn: ['310','311','312'],
+        kanto: ['26','101','135','145'], johto: ['181','243'], hoenn: ['310','311','312'], paldea: ['923','939','941','989','992','995','1008','1021'],
         svgPath: '<polygon points="36,11 19,35 31,35 26,53 45,28 33,28" fill="#fff"/>'
       },
       ice: {
@@ -3254,7 +3264,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['冰','ㄅㄧㄥ']],
         strongAgainst: ['grass', 'flying', 'ground', 'dragon'],
         hint: '剋 草・飛行・龍', moveName: '急凍光線',
-        kanto: ['87','91','124','131','144'], johto: ['131','144','225'], hoenn: ['362','365','378'],
+        kanto: ['87','91','124','131','144'], johto: ['131','144','225'], hoenn: ['362','365','378'], paldea: ['975','991','998','1002'],
         svgPath: '<g fill="#fff"><polygon points="32,12 37,22 32,27 27,22"/><polygon points="32,52 37,42 32,37 27,42"/><polygon points="14,22 24,22 27,28 21,31"/><polygon points="50,42 40,42 37,36 43,33"/><polygon points="50,22 43,31 37,28 40,22"/><polygon points="14,42 21,33 27,36 24,42"/><polygon points="32,27 37,32 32,37 27,32"/></g>'
       },
       fighting: {
@@ -3262,7 +3272,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['格','ㄍㄜˊ'], ['鬥','ㄉㄡˋ']],
         strongAgainst: ['rock', 'ice'],
         hint: '剋 岩石・冰', moveName: '波導彈',
-        kanto: ['57','68','106','107'], johto: ['214','237'], hoenn: ['257','286','297','308'],
+        kanto: ['57','68','106','107'], johto: ['214','237'], hoenn: ['257','286','297','308'], paldea: ['914','923','973','979','984','988','992','1006','1007'],
         svgPath: '<path d="M21 26a3.5 3.5 0 0 1 7 0v6h2v-8a3.5 3.5 0 0 1 7 0v8h2v-6a3.5 3.5 0 0 1 7 0v12c0 7-5 12-13 12h-4c-6.5 0-11-4.5-11-11v-7a3.5 3.5 0 0 1 3-6zm-3-5a3.5 3.5 0 0 1 6 0v3h-6v-3z" fill="#fff"/>'
       },
       flying: {
@@ -3270,7 +3280,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['飛','ㄈㄟ'], ['行','ㄒㄧㄥˊ']],
         strongAgainst: ['grass', 'bug', 'fighting'],
         hint: '剋 草・蟲・格鬥', moveName: '空氣斬',
-        kanto: ['18','22','85','142','145','146'], johto: ['164','169','178','227','249'], hoenn: ['277','279','291','334','357','373','384'],
+        kanto: ['18','22','85','142','145','146'], johto: ['164','169','178','227','249'], hoenn: ['277','279','291','334','357','373','384'], paldea: ['931','941','962','973','993'],
         svgPath: '<path d="M14 42c6-16 19-24 36-24-3 7-9 11-17 13 6 1 11 0 14-2-4 7-11 11-20 11 4 2 8 2 11 1-5 6-14 8-24 1z" fill="#fff"/>'
       },
       ground: {
@@ -3278,7 +3288,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['地','ㄉㄧˋ'], ['面','ㄇㄧㄢˋ']],
         strongAgainst: ['fire', 'electric', 'rock', 'poison'],
         hint: '剋 電・火・毒・岩石', moveName: '地震',
-        kanto: ['28','31','34','51','76','105'], johto: ['195','208','232'], hoenn: ['260','323','330','340','344','383'],
+        kanto: ['28','31','34','51','76','105'], johto: ['195','208','232'], hoenn: ['260','323','330','340','344','383'], paldea: ['949','980','984','989','990','1003'],
         svgPath: '<g fill="#fff"><polygon points="12,45 21,26 27,45"/><polygon points="24,45 33,19 42,19 52,45"/></g>'
       },
       rock: {
@@ -3286,7 +3296,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['岩','ㄧㄢˊ'], ['石','ㄕˊ']],
         strongAgainst: ['fire', 'flying', 'ice', 'bug'],
         hint: '剋 火・飛行・冰・蟲', moveName: '尖石攻擊',
-        kanto: ['76','139','141','142'], johto: ['185','248'], hoenn: ['306','337','338','346','348','369','377'],
+        kanto: ['76','139','141','142'], johto: ['185','248'], hoenn: ['306','337','338','346','348','369','377'], paldea: ['934','950','970','995','1022'],
         svgPath: '<g fill="#fff"><polygon points="20,24 34,15 44,24 38,38 22,38"/><polygon points="46,27 52,36 42,46 39,40"/><polygon points="15,39 22,40 36,41 39,48 21,49"/></g>'
       },
       psychic: {
@@ -3294,7 +3304,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['超','ㄔㄠ'], ['能','ㄋㄥˊ'], ['力','ㄌㄧˋ']],
         strongAgainst: ['fighting', 'poison'],
         hint: '剋 格鬥・毒', moveName: '精神強念',
-        kanto: ['65','80','97','122','150'], johto: ['196','199','202','249'], hoenn: ['282','308','344','376','380','381','385','386'],
+        kanto: ['65','80','97','122','150'], johto: ['196','199','202','249'], hoenn: ['282','308','344','376','380','381','385','386'], paldea: ['936','956','976','981','985','1010','1015','1023'],
         svgPath: '<g fill="none" stroke="#fff" stroke-width="4"><circle cx="32" cy="32" r="17"/><circle cx="32" cy="32" r="9"/><circle cx="32" cy="32" r="2.5" fill="#fff"/></g>'
       },
       bug: {
@@ -3302,7 +3312,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['蟲','ㄔㄨㄥˊ']],
         strongAgainst: ['grass', 'psychic'],
         hint: '剋 草・超能力', moveName: '訊號光束',
-        kanto: ['12','15','47','49','127'], johto: ['166','168','205','212','214'], hoenn: ['267','269','284','291','348'],
+        kanto: ['12','15','47','49','127'], johto: ['166','168','205','212','214'], hoenn: ['267','269','284','291','348'], paldea: ['918','920','954','988'],
         svgPath: '<path d="M22 16l5 6m15-6l-5 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M20 26c0-4 5-6 12-6s12 2 12 6c0 12-5 22-12 22S20 38 20 26z" fill="#fff"/><circle cx="27" cy="30" r="3" fill="#91A119"/><circle cx="37" cy="30" r="3" fill="#91A119"/>'
       },
       ghost: {
@@ -3310,7 +3320,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['幽','ㄧㄡ'], ['靈','ㄌㄧㄥˊ']],
         strongAgainst: ['psychic', 'ghost'],
         hint: '剋 超能力・幽靈', moveName: '暗影球',
-        kanto: ['94'], johto: ['94'], hoenn: ['292','302','354'],
+        kanto: ['94'], johto: ['94'], hoenn: ['292','302','354'], paldea: ['911','937','947','972','979','987','1000','1013','1025'],
         svgPath: '<path d="M32 14c-10 0-17 7.5-17 17 0 6.5 3.5 12 9 14.8l-1 4.2 6-2.5 3 2.5 3-2.5 6 2.5-1-4.2c5.5-2.8 9-8.3 9-14.8 0-9.5-7-17-17-17zm-6 18a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm12 0a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" fill="#fff"/>'
       },
       poison: {
@@ -3318,7 +3328,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['毒','ㄉㄨˊ']],
         strongAgainst: ['grass'],
         hint: '剋 草', moveName: '污泥炸彈',
-        kanto: ['24','31','34','89','110'], johto: ['168','169','211'], hoenn: ['269','317','336'],
+        kanto: ['24','31','34','89','110'], johto: ['168','169','211'], hoenn: ['269','317','336'], paldea: ['945','966','970','980','994','1014','1015','1016','1025'],
         svgPath: '<path d="M32 14c-9.5 0-16 6.5-16 15 0 5.5 3 10 8 12.5V48h16v-6.5c5-2.5 8-7 8-12.5 0-8.5-6.5-15-16-15zm-6 18a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm12 0a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z" fill="#fff"/>'
       },
       dragon: {
@@ -3326,7 +3336,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         zhPairs: [['龍','ㄌㄨㄥˊ']],
         strongAgainst: ['dragon'],
         hint: '剋 龍', moveName: '龍之波動',
-        kanto: ['149'], johto: ['230'], hoenn: ['330','334','373','380','381','384'],
+        kanto: ['149'], johto: ['230'], hoenn: ['330','334','373','380','381','384'], paldea: ['967','978','998','1005','1007','1008','1009','1018','1019','1020','1021'],
         svgPath: '<path d="M20 46c0-14 8-28 24-30-6 6-8 12-5 17 4-2 8-1 10 2-6 3-8 8-7 13-9 2-17 0-22-2z" fill="#fff"/>'
       }
     };
@@ -3412,12 +3422,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     ];
 
     const TYPE_POKEMON_POOLS = {
-      fire:     { kanto: ['4','5','6','37','38','58','59','77','78','126','136','146'], johto: ['155','156','157','218','219','228','229','240','244','250'], hoenn: ['255','256','257','322','323','324'] },
-      water:    { kanto: ['7','8','9','54','55','60','61','86','90','98','116','120','131','134'], johto: ['158','159','160','170','183','184','186','194','195','223','224','245'], hoenn: ['258','259','260','272','319','321','340','342','350','365','382'] },
-      grass:    { kanto: ['1','2','3','43','44','45','69','70','71','102','103','114'], johto: ['152','153','154','182','187','188','189','191','192','251'], hoenn: ['252','253','254','272','275','286','332','357'] },
-      electric: { kanto: ['25','26','81','82','100','101','125','135','145'], johto: ['172','179','180','181','239','243'], hoenn: ['309','310','311','312'] },
-      flying:   { kanto: ['16','17','18','21','22','83','84','85'], johto: ['163','164','176','177','178','198','227'], hoenn: ['276','277','278','279','333','334','357','373','384'] },
-      rock:     { kanto: ['74','75','76','95','111','112'], johto: ['185','208','246','247','248'], hoenn: ['299','304','305','306','337','338','348','377'] }
+      fire:     { kanto: ['4','5','6','37','38','58','59','77','78','126','136','146'], johto: ['155','156','157','218','219','228','229','240','244','250'], hoenn: ['255','256','257','322','323','324'], paldea: ['909','910','911','936','937','952','1004','1020'] },
+      water:    { kanto: ['7','8','9','54','55','60','61','86','90','98','116','120','131','134'], johto: ['158','159','160','170','183','184','186','194','195','223','224','245'], hoenn: ['258','259','260','272','319','321','340','342','350','365','382'], paldea: ['912','913','914','964','977','978','991','1009'] },
+      grass:    { kanto: ['1','2','3','43','44','45','69','70','71','102','103','114'], johto: ['152','153','154','182','187','188','189','191','192','251'], hoenn: ['252','253','254','272','275','286','332','357'], paldea: ['906','907','908','930','947','952','986','1017','1019'] },
+      electric: { kanto: ['25','26','81','82','100','101','125','135','145'], johto: ['172','179','180','181','239','243'], hoenn: ['309','310','311','312'], paldea: ['921','922','923','939','941','992','1008','1021'] },
+      flying:   { kanto: ['16','17','18','21','22','83','84','85'], johto: ['163','164','176','177','178','198','227'], hoenn: ['276','277','278','279','333','334','357','373','384'], paldea: ['931','940','941','962','973','993'] },
+      rock:     { kanto: ['74','75','76','95','111','112'], johto: ['185','208','246','247','248'], hoenn: ['299','304','305','306','337','338','348','377'], paldea: ['932','933','934','950','970','995','1022'] }
     };
 
     function renderPhraseWithZhuyin(pairs, compact = true) {
@@ -3433,7 +3443,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return renderWordWithZhuyin(fake, compact);
     }
 
-    // 部首／屬性歸類表（對應 386 隻關都＋城都＋豐緣寶可夢）
+    // 部首／屬性歸類表（對應 506 隻關都＋城都＋豐緣＋帕底亞寶可夢）
     const RADICAL_GROUPS = [
       { id: 'fire',  icon: '🔥', label: '火部・火焰', chars: /[火焰熔炎燃]/ },
       { id: 'water', icon: '💧', label: '水部・海洋', chars: /[水海沼冰]/ },
@@ -3444,7 +3454,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       { id: 'rock',  icon: '🪨', label: '石部・岩石', chars: /[石岩鋼鐵]/ }
     ];
 
-    // 三階段進化家族（關都＋城都＋豐緣）
+    // 三階段進化家族（關都＋城都＋豐緣＋帕底亞）
     const EVOLVE_CHAINS = {
       kanto: [
         ['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['10', '11', '12'],
@@ -3458,6 +3468,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       hoenn: [
         ['252', '253', '254'], ['255', '256', '257'], ['258', '259', '260'],
         ['280', '281', '282'], ['304', '305', '306'], ['371', '372', '373'], ['374', '375', '376']
+      ],
+      paldea: [
+        ['906', '907', '908'], ['909', '910', '911'], ['912', '913', '914'],
+        ['932', '933', '934'], ['957', '958', '959'], ['996', '997', '998']
       ]
     };
 
@@ -3631,7 +3645,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       labState.playerHp = 100;
       labState.busy = false;
       labState.gymBadgesEarned = 0;
-      const defaultPartnerId = state.activeRegion === 'johto' ? '172' : (state.activeRegion === 'hoenn' ? '258' : '25');
+      const defaultPartnerId = state.activeRegion === 'johto'
+        ? '172'
+        : (state.activeRegion === 'hoenn' ? '258' : (state.activeRegion === 'paldea' ? '906' : '25'));
       labState.partner = POKEMON_BY_ID.get(defaultPartnerId) || regIdx.pool[0];
 
       // 依模式設定總回合數
@@ -3644,11 +3660,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         initMewBattle();
         labState.total = 6; // 夢幻 1 隻對戰對手 6 隻寶可夢
       } else if (modeId === 'evolve') {
-        const chains = state.activeRegion === 'johto'
-          ? EVOLVE_CHAINS.johto
-          : (state.activeRegion === 'hoenn'
-            ? EVOLVE_CHAINS.hoenn
-            : (state.activeRegion === 'kanto' ? EVOLVE_CHAINS.kanto : [...EVOLVE_CHAINS.kanto, ...EVOLVE_CHAINS.johto, ...EVOLVE_CHAINS.hoenn]));
+        const chains = state.activeRegion === 'all'
+          ? [...EVOLVE_CHAINS.kanto, ...EVOLVE_CHAINS.johto, ...EVOLVE_CHAINS.hoenn, ...EVOLVE_CHAINS.paldea]
+          : (EVOLVE_CHAINS[state.activeRegion] || EVOLVE_CHAINS.kanto);
         labState.evolveChain = chains[Math.floor(Math.random() * chains.length)];
         labState.evolveStage = 0;
         labState.partner = POKEMON_BY_ID.get(labState.evolveChain[0]);
@@ -3670,11 +3684,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function pickPokemonForType(typeId, usedIds) {
       const poolObj = TYPE_POKEMON_POOLS[typeId] || TYPE_POKEMON_POOLS.fire;
-      const rawIds = state.activeRegion === 'johto'
-        ? poolObj.johto
-        : (state.activeRegion === 'hoenn'
-          ? poolObj.hoenn
-          : (state.activeRegion === 'kanto' ? poolObj.kanto : [...poolObj.kanto, ...poolObj.johto, ...poolObj.hoenn]));
+      const rawIds = state.activeRegion === 'all'
+        ? [...poolObj.kanto, ...poolObj.johto, ...poolObj.hoenn, ...poolObj.paldea]
+        : (poolObj[state.activeRegion] || poolObj.kanto);
       const candidates = shuffle(rawIds.map(id => POKEMON_BY_ID.get(id)).filter(p => p && !usedIds.has(p.id)));
       const chosen = candidates[0] || POKEMON_BY_ID.get(rawIds[0]) || POKEMON_BY_ID.get('25');
       if (chosen) usedIds.add(chosen.id);
@@ -4151,11 +4163,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // -------------------------------------------------------------------------
     function pickSwitchTypePokemon(typeId, usedIds) {
       const t = SWITCH_TYPE_CATALOG[typeId] || SWITCH_TYPE_CATALOG.fire;
-      const rawIds = state.activeRegion === 'johto'
-        ? (t.johto && t.johto.length ? t.johto : t.kanto)
-        : (state.activeRegion === 'hoenn'
-          ? (t.hoenn && t.hoenn.length ? t.hoenn : t.kanto)
-          : (state.activeRegion === 'kanto' ? t.kanto : [...t.kanto, ...(t.johto || []), ...(t.hoenn || [])]));
+      const rawIds = state.activeRegion === 'all'
+        ? [...t.kanto, ...(t.johto || []), ...(t.hoenn || []), ...(t.paldea || [])]
+        : ((t[state.activeRegion] && t[state.activeRegion].length) ? t[state.activeRegion] : t.kanto);
       const candidates = shuffle(rawIds.map(id => POKEMON_BY_ID.get(id)).filter(p => p && p.id !== '151' && !usedIds.has(p.id)));
       const chosen = candidates[0] || POKEMON_BY_ID.get(rawIds[0]) || POKEMON_BY_ID.get('25');
       if (chosen) usedIds.add(chosen.id);
