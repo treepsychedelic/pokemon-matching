@@ -1016,6 +1016,44 @@
     </div>
   </div>
 
+  <!-- 答錯時的錯誤選項寶可夢介紹卡（閃卡教學風格） -->
+  <div id="wrong-card-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65" role="dialog" aria-modal="true" aria-labelledby="wrong-card-speech">
+    <div id="wrong-card-box"
+      class="hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-lg p-5 sm:p-7 shadow-2xl flex flex-col items-center gap-4 animate-pop text-center">
+      <div class="w-full flex items-center justify-between gap-2 text-sm font-bold">
+        <span id="wrong-card-code" class="font-mono font-black text-[var(--foreground)]/75 text-base">#025・關都</span>
+        <span class="px-3 py-1 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-xs sm:text-sm font-extrabold text-[var(--primary)]">
+          💡 認識一下我！
+        </span>
+      </div>
+
+      <div id="wrong-card-speech"
+        class="w-full px-4 py-3 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--primary)]/50 text-base sm:text-lg font-black leading-snug text-[var(--foreground)]">
+        💬 真可惜，我不是皮卡丘，我是伊布！
+      </div>
+
+      <button id="btn-wrong-card-art" type="button" title="點擊聽發音"
+        class="min-h-[64px] min-w-[64px] p-2 rounded-3xl hover:scale-[1.03] transition cursor-pointer flex items-center justify-center">
+        <img id="wrong-card-img" src="" alt="" class="poke-img anim-float w-36 h-36 sm:w-44 sm:h-44 object-contain" />
+      </button>
+
+      <div id="wrong-card-word" class="flex items-center justify-center flex-wrap py-1"></div>
+
+      <div class="w-full grid grid-cols-2 gap-3 pt-1">
+        <button id="btn-wrong-card-speak" type="button"
+          class="min-h-[64px] px-4 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base sm:text-lg font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+          <span class="text-2xl leading-none">🔊</span>
+          <span>再聽一次</span>
+        </button>
+        <button id="btn-wrong-card-close" type="button"
+          class="min-h-[64px] px-4 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base sm:text-lg font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-md">
+          <span class="text-2xl leading-none">👌</span>
+          <span>我知道了</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- 畫面四：🧪 實驗功能・全螢幕寶可夢回合制戰鬥認字舞台                        -->
   <!-- ===================================================================== -->
@@ -1527,11 +1565,19 @@
       '吼爆彈': '吼爆蛋'
     };
 
+    function applySpeechOverrides(text) {
+      let spoken = String(text || '');
+      for (const [k, v] of Object.entries(SPEECH_OVERRIDE)) {
+        if (spoken.includes(k)) spoken = spoken.split(k).join(v);
+      }
+      return spoken;
+    }
+
     function speakText(text) {
       if (!state.soundEnabled || !('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const spoken = SPEECH_OVERRIDE[text] || text;
+        const spoken = applySpeechOverrides(text);
         const utter = new SpeechSynthesisUtterance(spoken);
         utter.lang = 'zh-TW';
         utter.rate = 0.9;
@@ -1844,6 +1890,15 @@
       parentalGateChoices: document.getElementById('parental-gate-choices'),
       parentalGateFeedback: document.getElementById('parental-gate-feedback'),
       btnParentalCancel: document.getElementById('btn-parental-cancel'),
+      wrongCardModal: document.getElementById('wrong-card-modal'),
+      wrongCardBox: document.getElementById('wrong-card-box'),
+      wrongCardCode: document.getElementById('wrong-card-code'),
+      wrongCardSpeech: document.getElementById('wrong-card-speech'),
+      btnWrongCardArt: document.getElementById('btn-wrong-card-art'),
+      wrongCardImg: document.getElementById('wrong-card-img'),
+      wrongCardWord: document.getElementById('wrong-card-word'),
+      btnWrongCardSpeak: document.getElementById('btn-wrong-card-speak'),
+      btnWrongCardClose: document.getElementById('btn-wrong-card-close'),
       labModesGrid: document.getElementById('lab-modes-grid'),
       viewBattleLab: document.getElementById('view-battle-lab'),
       btnLabExit: document.getElementById('btn-lab-exit'),
@@ -1889,6 +1944,9 @@
       if (state.screen === 'lab') {
         els.viewBattleLab.classList.toggle('hide-zhuyin', !state.showZhuyin);
       }
+      if (els.wrongCardModal) {
+        els.wrongCardModal.classList.toggle('hide-zhuyin', !state.showZhuyin);
+      }
       els.wrongReviewGrid.querySelectorAll('button').forEach(b => {
         b.classList.toggle('hide-zhuyin', !state.showZhuyin);
       });
@@ -1896,6 +1954,7 @@
 
     function showScreen(screenName, direction = 'right') {
       cancelAutoAdvance();
+      if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
       state.screen = screenName;
       const isFullscreenOverlay = (screenName === 'game' || screenName === 'preview' || screenName === 'lab');
 
@@ -2781,6 +2840,55 @@
           c.classList.add('is-wrong');
           setTimeout(() => c.classList.remove('is-wrong'), 450);
         });
+
+        if (wrongIntroTimer) clearTimeout(wrongIntroTimer);
+        wrongIntroTimer = setTimeout(() => {
+          wrongIntroTimer = null;
+          if (state.screen === 'game' && !state.roundCleared) {
+            openWrongIntroModal(leftId, rightId);
+          }
+        }, 380);
+      }
+    }
+
+    let wrongIntroTimer = null;
+    let lastWrongSpeechText = '';
+
+    function openWrongIntroModal(leftId, rightId) {
+      const leftP = POKEMON_BY_ID.get(leftId);
+      const rightP = POKEMON_BY_ID.get(rightId);
+      if (!leftP || !rightP || !els.wrongCardModal) return;
+
+      const regTag = rightP.region === 'kanto' ? '關都'
+        : (rightP.region === 'johto' ? '城都'
+        : (rightP.region === 'hoenn' ? '豐緣' : '帕底亞'));
+
+      els.wrongCardCode.textContent = `${rightP.code}・${regTag}`;
+      els.wrongCardSpeech.textContent = `💬 真可惜，我不是「${leftP.name}」，我是「${rightP.name}」！`;
+      els.wrongCardImg.src = rightP.img;
+      els.wrongCardImg.alt = rightP.name;
+      els.wrongCardWord.innerHTML = renderWordWithZhuyin(rightP, 'xl');
+      els.wrongCardBox.style.backgroundImage = `linear-gradient(180deg, ${rightP.bgTint}, transparent 60%)`;
+      els.wrongCardModal.classList.toggle('hide-zhuyin', !state.showZhuyin);
+      els.wrongCardModal.classList.remove('hidden');
+      els.wrongCardModal.classList.add('flex');
+
+      lastWrongSpeechText = `真可惜，我不是${leftP.name}，我是${rightP.name}`;
+      speakText(lastWrongSpeechText);
+    }
+
+    function closeWrongIntroModal(playSound = true) {
+      if (wrongIntroTimer) {
+        clearTimeout(wrongIntroTimer);
+        wrongIntroTimer = null;
+      }
+      if (!els.wrongCardModal) return;
+      const wasOpen = !els.wrongCardModal.classList.contains('hidden');
+      els.wrongCardModal.classList.add('hidden');
+      els.wrongCardModal.classList.remove('flex');
+      if (wasOpen) {
+        try { window.speechSynthesis?.cancel(); } catch (e) {}
+        if (playSound) playSelectSound();
       }
     }
 
@@ -3013,6 +3121,21 @@
     els.btnParentalCancel.addEventListener('click', () => { playSelectSound(); closeParentalGate(); });
     els.parentalGateModal.addEventListener('click', e => {
       if (e.target === els.parentalGateModal) closeParentalGate();
+    });
+
+    els.btnWrongCardSpeak.addEventListener('click', () => {
+      playSelectSound();
+      if (lastWrongSpeechText) speakText(lastWrongSpeechText);
+    });
+    els.btnWrongCardArt.addEventListener('click', () => {
+      playSelectSound();
+      if (lastWrongSpeechText) speakText(lastWrongSpeechText);
+    });
+    els.btnWrongCardClose.addEventListener('click', () => {
+      closeWrongIntroModal(true);
+    });
+    els.wrongCardModal.addEventListener('click', e => {
+      if (e.target === els.wrongCardModal) closeWrongIntroModal(true);
     });
 
     // =========================================================================
