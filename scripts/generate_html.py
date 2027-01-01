@@ -1116,6 +1116,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         name,
         len: name.length,
         chars,
+        color: color || 'gray',
         bgTint: COLOR_TINTS[color] || COLOR_TINTS.gray,
         img
       };
@@ -1192,13 +1193,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       {
         difficultyIndex: 4, // 2對3
         lengthModeId: 'same',
-        questionCount: 12,
+        questionCount: 10,
         autoAdvanceMs: 2000,
         stars: '★★★☆',
         badgeStyle: 'background:#ea580c;color:#ffffff;',
         cardBg: 'radial-gradient(circle at 85% 25%, rgba(249, 115, 22, 0.24), transparent 65%)',
         arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(249, 115, 22, 0.15), transparent 62%)',
-        spec: '2對3 ・ 12 題 ・ 同字數含干擾',
+        spec: '2對3 ・ 10 題 ・ 同字數含干擾',
         desc: '一次連 2 隻寶可夢，再加 1 個同字數干擾項，熱血升級！'
       },
       {
@@ -1561,7 +1562,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return REGIONS.find(r => r.id === state.activeRegion) || REGIONS[0];
     }
 
-    function generateRoundItems(leftCount, rightCount, modeId) {
+    function generateRoundItems(leftCount, rightCount, modeId, sessionUsedIds = new Set()) {
       const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
       const regMeta = getActiveRegionMeta();
 
@@ -1584,43 +1585,124 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
 
       const needed = rightCount;
+      // 嚴格優先從本場未使用過的寶可夢挑選，避免整場測驗出現重複題目
+      const unusedPool = regIdx.pool.filter(p => !sessionUsedIds.has(p.id));
+      const activePool = unusedPool.length >= needed ? unusedPool : regIdx.pool;
 
       if (modeId === 'mix') {
-        const picked = pickFromPool(regIdx.pool, needed);
+        const picked = pickFromPool(activePool, needed);
         return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・混合字數` };
       }
 
       if (modeId === 'len2' || modeId === 'len3' || modeId === 'len4') {
         const targetLen = Number(modeId.slice(3));
-        const picked = pickFromPool(regIdx.byLen.get(targetLen) || regIdx.pool, needed);
+        const lenUnused = (regIdx.byLen.get(targetLen) || []).filter(p => !sessionUsedIds.has(p.id));
+        const sourcePool = lenUnused.length >= needed ? lenUnused : (regIdx.byLen.get(targetLen) || activePool);
+        const picked = pickFromPool(sourcePool, needed);
         return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・同為 ${targetLen} 個字` };
       }
 
       if (modeId === 'similar') {
-        const eligible = regIdx.similar.filter(g => g.members.length >= needed);
-        if (eligible.length > 0) {
-          const grp = eligible[Math.floor(Math.random() * eligible.length)];
+        // 方案 A（主規則）：同字數＋共享同一個國字（全為本場未使用）
+        const tierAMap = new Map();
+        for (const p of activePool) {
+          for (const ch of new Set(Array.from(p.name))) {
+            const key = `${p.len}|${ch}`;
+            if (!tierAMap.has(key)) tierAMap.set(key, { len: p.len, ch, members: [] });
+            tierAMap.get(key).members.push(p);
+          }
+        }
+        const tierA = Array.from(tierAMap.values()).filter(g => g.members.length >= needed);
+        if (tierA.length > 0) {
+          const grp = tierA[Math.floor(Math.random() * tierA.length)];
           const picked = pickFromPool(grp.members, needed);
           return {
             leftPicked: picked.slice(0, leftCount),
             rightPicked: shuffle(picked),
-            label: `撞字挑戰：${grp.len} 個字・都有「${grp.sharedChar}」`
+            label: `撞字挑戰：${grp.len} 個字・都有「${grp.ch}」`
           };
         }
-        const fallback = regIdx.similar[Math.floor(Math.random() * regIdx.similar.length)];
-        const picked = pickFromPool(fallback ? fallback.members : regIdx.pool, needed);
-        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・同為 ${fallback ? fallback.len : 3} 個字` };
+
+        // 替代方案 1：跨字數撞字（字數不同但共享同一個國字，全未使用）
+        const tierBMap = new Map();
+        for (const p of activePool) {
+          for (const ch of new Set(Array.from(p.name))) {
+            if (!tierBMap.has(ch)) tierBMap.set(ch, { ch, members: [] });
+            tierBMap.get(ch).members.push(p);
+          }
+        }
+        const tierB = Array.from(tierBMap.values()).filter(g => g.members.length >= needed);
+        if (tierB.length > 0) {
+          const grp = tierB[Math.floor(Math.random() * tierB.length)];
+          const picked = pickFromPool(grp.members, needed);
+          return {
+            leftPicked: picked.slice(0, leftCount),
+            rightPicked: shuffle(picked),
+            label: `跨字數撞字：都有「${grp.ch}」`
+          };
+        }
+
+        // 替代方案 2：同字數＋同音／近音注音干擾（忽略聲調共享相同注音音節，考驗字形而非只靠猜音）
+        const tierCMap = new Map();
+        for (const p of activePool) {
+          const baseSyls = new Set(p.chars.map(c => c.syms.join('')).filter(Boolean));
+          for (const syl of baseSyls) {
+            const key = `${p.len}|${syl}`;
+            if (!tierCMap.has(key)) tierCMap.set(key, { len: p.len, syl, members: [] });
+            tierCMap.get(key).members.push(p);
+          }
+        }
+        const tierC = Array.from(tierCMap.values()).filter(g => g.members.length >= needed);
+        if (tierC.length > 0) {
+          const grp = tierC[Math.floor(Math.random() * tierC.length)];
+          const picked = pickFromPool(grp.members, needed);
+          return {
+            leftPicked: picked.slice(0, leftCount),
+            rightPicked: shuffle(picked),
+            label: `同音近音挑戰：${grp.len} 個字・都有「${grp.syl}」音`
+          };
+        }
+
+        // 替代方案 3：同字數＋同色系視覺混淆（外型配色相近且字數相同，考驗精準認字）
+        const tierDMap = new Map();
+        for (const p of activePool) {
+          const key = `${p.len}|${p.color}`;
+          if (!tierDMap.has(key)) tierDMap.set(key, { len: p.len, color: p.color, members: [] });
+          tierDMap.get(key).members.push(p);
+        }
+        const tierD = Array.from(tierDMap.values()).filter(g => g.members.length >= needed);
+        if (tierD.length > 0) {
+          const grp = tierD[Math.floor(Math.random() * tierD.length)];
+          const picked = pickFromPool(grp.members, needed);
+          return {
+            leftPicked: picked.slice(0, leftCount),
+            rightPicked: shuffle(picked),
+            label: `同色系挑戰：${grp.len} 個字・相似色干擾`
+          };
+        }
+
+        // 終極保底：從未使用池挑選
+        const picked = pickFromPool(activePool, needed);
+        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・進階魔王混合` };
       }
 
-      const candidates = [2, 3, 4].filter(l => (regIdx.byLen.get(l) || []).length >= needed);
-      const weighted = [];
-      for (const l of candidates) {
-        const cnt = regIdx.byLen.get(l).length;
-        for (let i = 0; i < cnt; i++) weighted.push(l);
+      const lenBuckets = [2, 3, 4].map(l => ({
+        len: l,
+        members: activePool.filter(p => p.len === l)
+      })).filter(b => b.members.length >= needed);
+
+      if (lenBuckets.length > 0) {
+        const weighted = [];
+        for (const b of lenBuckets) {
+          for (let i = 0; i < b.members.length; i++) weighted.push(b);
+        }
+        const chosen = weighted[Math.floor(Math.random() * weighted.length)];
+        const picked = pickFromPool(chosen.members, needed);
+        return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・皆為 ${chosen.len} 個字` };
       }
-      const chosenLen = weighted[Math.floor(Math.random() * weighted.length)] || 3;
-      const picked = pickFromPool(regIdx.byLen.get(chosenLen) || regIdx.pool, needed);
-      return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・皆為 ${chosenLen} 個字` };
+
+      const picked = pickFromPool(activePool, needed);
+      return { leftPicked: picked.slice(0, leftCount), rightPicked: shuffle(picked), label: `${regMeta.shortName}・不重複進階挑戰` };
     }
 
     function renderWordWithZhuyin(pokemon, mode = false) {
@@ -2194,9 +2276,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const effectiveRight = isRetry ? Math.max(2, Math.min(3, diff.right)) : diff.right;
       const effectiveLeft = isRetry ? 1 : diff.left;
       const roundQueue = [];
+      const sessionUsedIds = new Set();
       for (let i = 0; i < totalQ; i++) {
         state.challenge.currentQuestion = i + 1;
-        const round = generateRoundItems(effectiveLeft, effectiveRight, state.lengthModeId);
+        const round = generateRoundItems(effectiveLeft, effectiveRight, state.lengthModeId, sessionUsedIds);
+        for (const p of round.rightPicked) sessionUsedIds.add(p.id);
         for (const p of round.leftPicked) state.recentIds.push(p.id);
         if (state.recentIds.length > 40) state.recentIds = state.recentIds.slice(-40);
         roundQueue.push(round);
