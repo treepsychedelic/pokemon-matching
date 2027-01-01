@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "pokemon_506_full.json"
+TRAINER_AVATARS_PATH = ROOT / "data" / "trainer_avatars.json"
 HTML_PATH = ROOT / "index.html"
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -5764,39 +5765,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 歷代基礎御三家寶可夢（關都 / 城都 / 豐緣 / 帕底亞 共 12 隻）
     const STARTER_AVATAR_IDS = ['1', '4', '7', '152', '155', '158', '252', '255', '258', '906', '909', '912'];
 
-    // 歷代本傳遊戲經典訓練家 SVG 頭像（8 款，全離線不破圖）
-    const CLASSIC_TRAINER_AVATARS = [
-      { id: 'red',     name: '關都・赤紅',   bg: '#fee2e2', cap: '#dc2626', accent: '#ffffff', hair: '#1f2937', skin: '#fde68a', shirt: '#dc2626' },
-      { id: 'leaf',    name: '關都・碧藍',   bg: '#dcfce7', cap: '#ffffff', accent: '#ef4444', hair: '#92400e', skin: '#fde68a', shirt: '#16a34a' },
-      { id: 'ethan',   name: '城都・阿響',   bg: '#fef9c3', cap: '#eab308', accent: '#1f2937', hair: '#1f2937', skin: '#fde68a', shirt: '#dc2626' },
-      { id: 'lyra',    name: '城都・琴音',   bg: '#fce7f3', cap: '#ffffff', accent: '#ec4899', hair: '#78350f', skin: '#fde68a', shirt: '#2563eb' },
-      { id: 'brendan', name: '豐緣・祐樹',   bg: '#e0f2fe', cap: '#f8fafc', accent: '#16a34a', hair: '#1f2937', skin: '#fde68a', shirt: '#ef4444' },
-      { id: 'may',     name: '豐緣・小遙',   bg: '#ffedd5', cap: '#ef4444', accent: '#ffffff', hair: '#92400e', skin: '#fde68a', shirt: '#f97316' },
-      { id: 'florian', name: '帕底亞・橘子', bg: '#ffedd5', cap: '#f97316', accent: '#fbbf24', hair: '#374151', skin: '#fde68a', shirt: '#ea580c' },
-      { id: 'juliana', name: '帕底亞・葡萄', bg: '#f3e8ff', cap: '#7c3aed', accent: '#f59e0b', hair: '#451a03', skin: '#fde68a', shirt: '#6d28d9' }
-    ];
+    // 歷代本傳遊戲經典訓練家精靈圖（12 款，內嵌離線不破圖）
+    const CLASSIC_TRAINER_AVATARS = __TRAINER_AVATARS_JSON__;
 
     function renderClassicTrainerSvg(t) {
       return `
-        <svg viewBox="0 0 80 80" class="w-full h-full" aria-hidden="true">
-          <rect width="80" height="80" rx="20" fill="${t.bg}"/>
-          <!-- 肩膀衣服 -->
-          <path d="M16 80 C18 62, 62 62, 64 80 Z" fill="${t.shirt}" stroke="#1f2937" stroke-width="2.5"/>
-          <path d="M34 65 L40 75 L46 65" fill="${t.accent}" stroke="#1f2937" stroke-width="2" stroke-linejoin="round"/>
-          <!-- 頭髮與臉 -->
-          <circle cx="40" cy="42" r="19" fill="${t.hair}"/>
-          <circle cx="40" cy="45" r="16" fill="${t.skin}" stroke="#1f2937" stroke-width="2.2"/>
-          <!-- 眼睛與微笑 -->
-          <circle cx="34" cy="45" r="2.4" fill="#1f2937"/>
-          <circle cx="46" cy="45" r="2.4" fill="#1f2937"/>
-          <circle cx="33.2" cy="44.2" r="0.8" fill="#ffffff"/>
-          <circle cx="45.2" cy="44.2" r="0.8" fill="#ffffff"/>
-          <path d="M35 52 Q40 56 45 52" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/>
-          <!-- 經典訓練家帽子 -->
-          <path d="M21 36 C21 20, 59 20, 59 36 Z" fill="${t.cap}" stroke="#1f2937" stroke-width="2.4"/>
-          <path d="M18 35 Q40 30 62 35 Q62 39 58 39 Q40 35 22 39 Q18 39 18 35 Z" fill="${t.cap}" stroke="#1f2937" stroke-width="2.2"/>
-          <path d="M31 28 A9 9 0 0 1 49 28 Z" fill="${t.accent}" stroke="#1f2937" stroke-width="1.6"/>
-        </svg>`;
+        <div class="w-full h-full flex items-center justify-center rounded-xl overflow-hidden" style="background: ${t.bg || 'transparent'};">
+          <img src="${t.img}" alt="${t.name}" class="w-full h-full object-contain" style="image-rendering: pixelated;" />
+        </div>`;
     }
 
     function renderAvatarHtml(avatarType, avatarId, sizeCls = 'w-full h-full') {
@@ -6401,7 +6377,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
 def main():
     raw_json = DATA_PATH.read_text(encoding="utf-8")
-    html = HTML_TEMPLATE.replace("__POKEMON_JSON__", raw_json)
+    trainers_json = TRAINER_AVATARS_PATH.read_text(encoding="utf-8")
+    html = HTML_TEMPLATE.replace("__POKEMON_JSON__", raw_json).replace("__TRAINER_AVATARS_JSON__", trainers_json)
     HTML_PATH.write_text(html, encoding="utf-8")
     print(f"Wrote {HTML_PATH} ({len(html)/1024:.1f} KB)")
 

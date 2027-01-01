@@ -168,7 +168,7 @@ async function runSuite() {
       `);
       assert(info.trainerVisible && info.headerHidden, `Should boot on trainer view with header hidden: ${JSON.stringify(info)}`);
       assert(info.starterCount === 12, `Expected 12 starter avatars, got ${info.starterCount}`);
-      assert(info.classicCount === 8, `Expected 8 classic trainer avatars, got ${info.classicCount}`);
+      assert(info.classicCount === 12, `Expected 12 classic trainer avatars, got ${info.classicCount}`);
       assert(info.emptyErrShown, 'Empty trainer name should show validation message');
       assert(info.enteredHome && info.headerVisible && info.headerName === '小智' && info.hasPokeballSvg,
         `Entering home after create failed: ${JSON.stringify(info)}`);
