@@ -1205,13 +1205,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       {
         difficultyIndex: 5, // 3對3
         lengthModeId: 'similar',
-        questionCount: 12,
+        questionCount: 10,
         autoAdvanceMs: 2000,
         stars: '★★★★',
         badgeStyle: 'background:#7c3aed;color:#ffffff;',
         cardBg: 'radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.25), transparent 65%)',
         arenaBg: 'radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.16), transparent 62%)',
-        spec: '3對3 ・ 12 題 ・ 同字又撞字',
+        spec: '3對3 ・ 10 題 ・ 同字又撞字',
         desc: '3 組同字數又含相同國字的終極考驗，挑戰傳說大師球！'
       }
     ];
