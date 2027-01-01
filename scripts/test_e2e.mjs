@@ -291,17 +291,23 @@ async function runSuite() {
       const wrongModalCheck = await evalJS(`
         const modal = document.getElementById('wrong-card-modal');
         const visible = !modal.classList.contains('hidden') && getComputedStyle(modal).display === 'flex';
-        const speech = document.getElementById('wrong-card-speech').textContent;
+        const modalText = modal.textContent;
+        const leftName = document.getElementById('left-card-' + ${JSON.stringify('')}) ? '' : '';
+        const hasSpeechBubble = !!document.getElementById('wrong-card-speech');
         const hasImg = !!document.getElementById('wrong-card-img').getAttribute('src');
+        const wrongAlt = document.getElementById('wrong-card-img').getAttribute('alt') || '';
         const hasZhuyin = document.getElementById('wrong-card-word').querySelectorAll('.char-unit').length > 0;
+        const leftImgAlt = document.querySelector('#left-card-' + ${JSON.stringify('')} + ' img')?.getAttribute('alt') || '';
         document.getElementById('btn-wrong-card-speak').click();
         document.getElementById('btn-wrong-card-close').click();
         const closed = modal.classList.contains('hidden');
-        return { visible, speech, hasImg, hasZhuyin, closed };
+        return { visible, modalText, hasSpeechBubble, hasImg, wrongAlt, hasZhuyin, closed };
       `);
+      const targetName = await evalJS(`return document.querySelector('#left-card-' + ${JSON.stringify(wrongTrigger.leftId)} + ' img')?.getAttribute('alt') || '';`);
       assert(wrongModalCheck.visible, 'Wrong-option intro modal should open after wrong match');
-      assert(wrongModalCheck.speech.includes('真可惜，我不是') && wrongModalCheck.speech.includes('我是'),
-        `Unexpected wrong speech text: ${wrongModalCheck.speech}`);
+      assert(!wrongModalCheck.hasSpeechBubble, 'Wrong-option modal should NOT render a speech text bubble');
+      assert(targetName && !wrongModalCheck.modalText.includes(targetName),
+        `Wrong-option modal must NOT leak target answer "${targetName}" in text: ${wrongModalCheck.modalText}`);
       assert(wrongModalCheck.hasImg && wrongModalCheck.hasZhuyin, 'Wrong modal should render image and Zhuyin');
       assert(wrongModalCheck.closed, 'Wrong modal should close on click');
 
