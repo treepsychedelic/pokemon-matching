@@ -585,10 +585,24 @@ async function runSuite() {
         const secondTrainerCard = document.querySelectorAll('#trainer-cards-grid button[data-select-trainer]')[1];
         secondTrainerCard.click();
         const secondTrainerTierFlags = [...document.querySelectorAll('#quick-tier-grid button')].map(b => b.dataset.tierLocked);
+
+        // 測試透過個人檔案＋家長鎖刪除第二位訓練家「小霞」
+        document.getElementById('btn-open-profile').click();
+        document.getElementById('btn-delete-trainer').click();
+        const deleteGateOpened = !document.getElementById('parental-gate-modal').classList.contains('hidden');
+        const qText = document.getElementById('parental-gate-question').textContent;
+        const m = qText.match(/(\\d+)\\s*\\+\\s*(\\d+)/);
+        const ans = Number(m[1]) + Number(m[2]);
+        const rightBtn = [...document.querySelectorAll('#parental-gate-choices button')].find(b => Number(b.dataset.gateVal) === ans);
+        rightBtn.click();
+        const returnedToTrainerAfterDelete = !document.getElementById('view-trainer').classList.contains('hidden');
+        const remainingTrainers = document.querySelectorAll('#trainer-cards-grid button[data-select-trainer]').length;
+
         return {
           inResult, ballCountText, retryVisible, wrongCardsCount,
           profileHasBallAndWrong, dexOpenedOnResult, dexClosedOnResult,
-          caughtInDex, retryStarted, backHome, secondTrainerTierFlags
+          caughtInDex, retryStarted, backHome, secondTrainerTierFlags,
+          deleteGateOpened, returnedToTrainerAfterDelete, remainingTrainers
         };
       `);
       assert(resultCheck.inResult, 'Should transition to result screen after last question');
@@ -602,6 +616,8 @@ async function runSuite() {
         `Retry wrong / return home failed: ${JSON.stringify(resultCheck)}`);
       assert(JSON.stringify(resultCheck.secondTrainerTierFlags) === JSON.stringify(['0', '1', '1', '1']),
         `Second trainer should still have Tier 1..3 locked independently, got ${JSON.stringify(resultCheck.secondTrainerTierFlags)}`);
+      assert(resultCheck.deleteGateOpened && resultCheck.returnedToTrainerAfterDelete && resultCheck.remainingTrainers === 1,
+        `Delete trainer via Parental Gate failed: ${JSON.stringify(resultCheck)}`);
     });
 
     assert(pageErrors.length === 0, `Uncaught page errors detected: ${pageErrors.join(' | ')}`);

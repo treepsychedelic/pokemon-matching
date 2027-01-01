@@ -6074,6 +6074,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       renderAvatarPickerGrid();
     }
 
+    function deleteTrainerById(trainerId) {
+      trainerIndex = trainerIndex.filter(t => t.id !== trainerId);
+      try { localStorage.removeItem(LS_STATS_PREFIX + trainerId); } catch (e) {}
+      setCookie(LS_STATS_PREFIX + trainerId, '', -1);
+
+      const deletedActive = (activeTrainerId === trainerId);
+      if (deletedActive) {
+        activeTrainerId = null;
+        activeTrainerStats = createEmptyStats();
+        state.caughtIds = new Set();
+        state.stars = 0;
+        setCookie(COOKIE_ACTIVE_KEY, '', -1);
+        try { localStorage.removeItem(COOKIE_ACTIVE_KEY); } catch (e) {}
+      }
+      saveTrainerIndex();
+      if (typeof closeProfileModal === 'function') closeProfileModal(false);
+      renderTrainerScreen();
+      if (deletedActive || state.screen !== 'trainer') {
+        showScreen('trainer', 'left');
+      }
+    }
+
+    function requestDeleteTrainer(trainerId) {
+      const meta = trainerIndex.find(t => t.id === trainerId);
+      if (!meta) return;
+      openParentalGate(
+        `確定要永久刪除訓練家「${meta.name}」的精靈球與圖鑑紀錄嗎？請大人完成驗證：`,
+        () => deleteTrainerById(trainerId)
+      );
+    }
+
     function renderTrainerScreen() {
       if (trainerIndex.length === 0) {
         openTrainerCreator(false);
@@ -6086,26 +6117,40 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const caughtCnt = t.caughtCount || 0;
         const isLast = t.id === activeTrainerId;
         return `
-          <button type="button" data-select-trainer="${t.id}"
-            class="min-h-[120px] p-4 rounded-2xl border-2 ${isLast ? 'border-[var(--primary)] bg-[var(--secondary)]/70' : 'border-[var(--border)] bg-[var(--background)]'} hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer flex items-center gap-4 text-left shadow-sm">
-            <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0">
-              ${renderAvatarHtml(t.avatarType, t.avatarId)}
-            </div>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-lg sm:text-xl font-black truncate">${escapeHtmlSimple(t.name)}</span>
-                ${isLast ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">上次</span>' : ''}
+          <div class="relative">
+            <button type="button" data-select-trainer="${t.id}"
+              class="w-full min-h-[120px] p-4 pr-12 rounded-2xl border-2 ${isLast ? 'border-[var(--primary)] bg-[var(--secondary)]/70' : 'border-[var(--border)] bg-[var(--background)]'} hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer flex items-center gap-4 text-left shadow-sm">
+              <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0">
+                ${renderAvatarHtml(t.avatarType, t.avatarId)}
               </div>
-              <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]/75">🔴 精靈球：${totalBalls} 顆</div>
-              <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]/75">📖 圖鑑：${caughtCnt} / 506</div>
-            </div>
-          </button>`;
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-lg sm:text-xl font-black truncate">${escapeHtmlSimple(t.name)}</span>
+                  ${isLast ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">上次</span>' : ''}
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]/75">🔴 精靈球：${totalBalls} 顆</div>
+                <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]/75">📖 圖鑑：${caughtCnt} / 506</div>
+              </div>
+            </button>
+            <button type="button" data-delete-trainer="${t.id}" title="刪除訓練家（需家長驗證）" aria-label="刪除訓練家 ${escapeHtmlSimple(t.name)}"
+              class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--card)]/90 hover:border-[var(--error)] hover:text-[var(--error)] text-sm font-bold flex items-center justify-center cursor-pointer transition opacity-70 hover:opacity-100">
+              🗑️
+            </button>
+          </div>`;
       }).join('');
 
       els.trainerCardsGrid.querySelectorAll('button[data-select-trainer]').forEach(btn => {
         btn.addEventListener('click', () => {
           playSelectSound();
           selectTrainerAndEnterHome(btn.dataset.selectTrainer);
+        });
+      });
+
+      els.trainerCardsGrid.querySelectorAll('button[data-delete-trainer]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          playSelectSound();
+          requestDeleteTrainer(btn.dataset.deleteTrainer);
         });
       });
     }
@@ -6264,6 +6309,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </div>
           </div>
         ` : ''}
+
+        <!-- 7. 家長管理區：刪除訓練家（低顯眼度＋家長鎖保護） -->
+        <div class="pt-2 border-t border-[var(--border)]/50 flex justify-end">
+          <button id="btn-delete-trainer" type="button"
+            class="min-h-[48px] px-4 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--error)] hover:text-[var(--error)] text-xs sm:text-sm font-extrabold text-[var(--foreground)]/70 cursor-pointer transition flex items-center gap-1.5">
+            <span>🗑️</span>
+            <span>刪除這位訓練家（需家長驗證）</span>
+          </button>
+        </div>
       `;
 
       els.profileBody.querySelectorAll('button[data-profile-speak]').forEach(btn => {
@@ -6272,6 +6326,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           speakText(btn.dataset.profileSpeak);
         });
       });
+
+      const delBtn = document.getElementById('btn-delete-trainer');
+      if (delBtn) {
+        delBtn.addEventListener('click', () => {
+          playSelectSound();
+          requestDeleteTrainer(activeTrainerId);
+        });
+      }
     }
 
     function openProfileModal() {

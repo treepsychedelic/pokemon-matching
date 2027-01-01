@@ -13,15 +13,15 @@
 
 | ID | 畫面 / 彈窗 | DOM 選擇器 | 全螢幕模式 | 可開啟的彈窗 | 說明 |
 |---|---|---|---|---|---|
-| `trainer` | 訓練家選擇與新增頁（啟動預設頁） | `#view-trainer` | 否（隱藏 `#app-header`） | 無 | 重新整理網站時優先顯示；可選擇既有訓練家或輸入名字＋選頭像（12 隻歷代基礎御三家／12 款歷代本傳遊戲訓練家精靈圖）建立新訓練家，以 Cookie＋localStorage 保存 |
+| `trainer` | 訓練家選擇與新增頁（啟動預設頁） | `#view-trainer` | 否（隱藏 `#app-header`） | `parental`（刪除訓練家時） | 重新整理網站時優先顯示；可選擇既有訓練家、輸入名字＋選頭像（12 隻歷代基礎御三家／12 款歷代本傳遊戲訓練家精靈圖）建立新訓練家，或經家長鎖刪除訓練家 |
 | `home` | 首頁快速開玩 | `#view-home` | 否（顯示 `#app-header`） | `dex`, `profile`, `parental` | 選地區、切換預習開關、點擊四大難度直接開玩 |
 | `setup` | 進階自訂精靈（3 步驟） | `#view-setup` | 否（顯示 `#app-header`） | `dex`, `profile` | 需通過家長鎖進入；自由練習 / 題數挑戰、連線數、字數、自動跳題 |
 | `preview` | 考前全螢幕閃卡預習 | `#view-preview` | 是（隱藏 `#app-header`） | 無 | 逐張預習本回合寶可夢國字＋注音＋語音，支援上下張與跳過 |
 | `game` | 全螢幕連連看答題舞台 | `#view-game` | 是（隱藏 `#app-header`） | `wrongCard`, `parental`（關聲音時） | 兩點點擊＋拖曳連線、答對自動跳題、答錯跳出錯誤選項寶可夢介紹卡；右上顯示已收集精靈球數 |
 | `result` | 挑戰成績單與錯題複習 | `#view-result` | 否（顯示 `#app-header`） | `dex`, `profile`, `parental`（進自訂設定時） | 精靈球四階評分（首次完成計入訓練家收集球數）、答錯複習卡片、錯題重考、再玩一次 |
 | `dex`（彈窗） | 506 寶可夢國字圖鑑 | `#dex-modal` | 覆蓋層（鎖定 body 捲軸） | 互斥（關閉其他彈窗） | 分批渲染（40 隻/批）、未收服寶可夢僅顯示黑影與 `？？？`（不顯示名字、搜尋不洩漏名字）、已收服顯示彩圖與注音並可點卡發音 |
-| `profile`（彈窗） | 訓練家個人檔案 | `#trainer-profile-modal` | 覆蓋層（鎖定 body 捲軸） | 互斥（關閉其他彈窗） | 顯示四種精靈球收集數（首次完成分數）、首次答對率、總答對數、最高連勝、打卡天數、各地區圖鑑進度、最常搞錯的國字與寶可夢、最熟練寶可夢、最近紀錄與「🔄 切換訓練家」按鈕 |
-| `parental`（彈窗） | 家長鎖驗證 | `#parental-gate-modal` | 覆蓋層 | 互斥（關閉其他彈窗） | 簡單加法 3 選 1，保護「進階自訂設定」與「關閉聲音」 |
+| `profile`（彈窗） | 訓練家個人檔案 | `#trainer-profile-modal` | 覆蓋層（鎖定 body 捲軸） | 互斥（關閉其他彈窗） | 顯示四種精靈球收集數（首次完成分數）、首次答對率、總答對數、最高連勝、打卡天數、各地區圖鑑進度、最常搞錯的國字與寶可夢、最熟練寶可夢、最近紀錄、「🔄 切換訓練家」與家長鎖保護的「🗑️ 刪除訓練家」 |
+| `parental`（彈窗） | 家長鎖驗證 | `#parental-gate-modal` | 覆蓋層 | 互斥（關閉其他彈窗） | 簡單加法 3 選 1，保護「進階自訂設定」、「關閉聲音」與「刪除訓練家」 |
 | `wrongCard`（彈窗） | 答錯寶可夢介紹閃卡 | `#wrong-card-modal` | 覆蓋層 | 互斥（關閉其他彈窗） | 答錯時顯示誤點寶可夢大圖與直式注音，**僅以語音**提示「真可惜，我不是ooo，我是xxx」（畫面不顯示正解文字，避免劇透） |
 
 > **排除項目**：首頁 `#experimental-lab-section` 及 `#view-battle-lab`（回合制戰鬥認字實驗區）屬實驗性質，不納入本路線表與發布閘門必測項目。
@@ -36,6 +36,7 @@
 | F-00B | `trainer` | 點擊既有訓練家卡片（`[data-select-trainer]`） | 已有訓練家 | `home` | 載入該訓練家的收服圖鑑、精靈球數與答題統計並進入 `home` | `CreateOrSelectTrainer` | `T00_TrainerSelectCreateAndProfile` |
 | F-00C | `home`/`setup`/`result` | 點擊上方訓練家按鈕（`#btn-open-profile`）或精靈球計數（`#btn-ball-counter`） | `hasTrainer = true` | `profile`（彈窗） | 開啟訓練家檔案、鎖定 `body` 捲軸；關閉後還原捲軸 | `OpenProfile` / `CloseProfile` | `T00_TrainerSelectCreateAndProfile` |
 | F-00D | `profile`（彈窗） | 點擊「🔄 切換訓練家」（`#btn-switch-trainer`） | `modal = profile` | `trainer` | 關閉檔案彈窗並返回訓練家選擇頁，隱藏 `#app-header` | `SwitchTrainer` | `T00_TrainerSelectCreateAndProfile` |
+| F-00E | `trainer` / `profile` | 點擊刪除訓練家鈕（`[data-delete-trainer]` / `#btn-delete-trainer`） | 必須通過家長鎖驗證 | `parental` → `trainer` | 通過家長驗證後永久刪除該訓練家 Cookie 與統計資料；若刪除的是目前訓練家則退回 `trainer` 畫面 | `RequestDeleteTrainer` / `SolveParentalGate` | `T06_ChallengeResultAndRetry` |
 | F-01 | `home` | 點擊地區分頁（`#region-tabs button`） | 無彈窗開啟 | `home` | 切換 `activeRegion`（關都/城都/豐緣/帕底亞/全部）並更新 4 張難度代表寶可夢 | `SelectRegion` | `T01_HomeAndRegions` |
 | F-02 | `home` | 點擊考前閃卡預習開關（`#btn-toggle-preview`） | 無彈窗開啟 | `home` | 切換 `previewEnabled`（開 ⇄ 關） | `TogglePreview` | `T02_GlobalToggles` |
 | F-03 | `home`/`setup`/`result` | 點擊上方「注音」鈕（`#btn-toggle-zhuyin`） | 無彈窗開啟 | 原畫面 | 切換 `showZhuyin`（預設開），同步遊戲 HUD、圖鑑與答錯閃卡 | `ToggleZhuyin` | `T02_GlobalToggles` |

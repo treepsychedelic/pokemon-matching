@@ -43,7 +43,7 @@ FullscreenScreens == {"preview", "game"}
 HeaderScreens == {"home", "setup", "result"}
 Modals == {"none", "dex", "profile", "parental", "wrongCard"}
 ScrollLockModals == {"dex", "profile"}
-GateActions == {"none", "open_setup", "mute_sound"}
+GateActions == {"none", "open_setup", "mute_sound", "delete_trainer"}
 Regions == {"kanto", "johto", "hoenn", "paldea", "all"}
 
 \* ---------------------------------------------------------------------------
@@ -197,7 +197,7 @@ CloseDex ==
                  dexBatches, currentQ, roundCleared, hasWrongItems>>
 
 \* ---------------------------------------------------------------------------
-\* F-14：家長鎖（進入進階自訂設定 / 關閉聲音）
+\* F-14, F-00E：家長鎖（進入進階自訂設定 / 關閉聲音 / 刪除訓練家）
 \* ---------------------------------------------------------------------------
 RequestCustomSetup ==
   /\ screen \in {"home", "result"}
@@ -208,20 +208,45 @@ RequestCustomSetup ==
                  previewEnabled, showZhuyin, soundEnabled, bodyLocked,
                  dexBatches, currentQ, roundCleared, hasWrongItems>>
 
+RequestDeleteTrainer ==
+  /\ ((screen = "trainer" /\ modal = "none") \/ (modal = "profile"))
+  /\ modal' = "parental"
+  /\ gateAction' = "delete_trainer"
+  /\ bodyLocked' = (screen \in FullscreenScreens)
+  /\ UNCHANGED <<screen, hasTrainer, unlockedTier, activeTierIdx, entrySource, appMode, region,
+                 previewEnabled, showZhuyin, soundEnabled,
+                 dexBatches, currentQ, roundCleared, hasWrongItems>>
+
 SolveParentalGate ==
   /\ modal = "parental"
   /\ modal' = "none"
   /\ gateAction' = "none"
   /\ IF gateAction = "open_setup" THEN
        /\ screen' = "setup"
+       /\ hasTrainer' = hasTrainer
+       /\ unlockedTier' = unlockedTier
        /\ bodyLocked' = FALSE
        /\ soundEnabled' = soundEnabled
+       /\ currentQ' = currentQ
+       /\ roundCleared' = roundCleared
+     ELSE IF gateAction = "delete_trainer" THEN
+       /\ screen' = "trainer"
+       /\ hasTrainer' = FALSE
+       /\ unlockedTier' = 0
+       /\ bodyLocked' = FALSE
+       /\ soundEnabled' = soundEnabled
+       /\ currentQ' = 0
+       /\ roundCleared' = FALSE
      ELSE \* mute_sound
        /\ screen' = screen
+       /\ hasTrainer' = hasTrainer
+       /\ unlockedTier' = unlockedTier
        /\ bodyLocked' = bodyLocked
        /\ soundEnabled' = FALSE
-  /\ UNCHANGED <<hasTrainer, unlockedTier, activeTierIdx, entrySource, appMode, region, previewEnabled, showZhuyin,
-                 dexBatches, currentQ, roundCleared, hasWrongItems>>
+       /\ currentQ' = currentQ
+       /\ roundCleared' = roundCleared
+  /\ UNCHANGED <<activeTierIdx, entrySource, appMode, region, previewEnabled, showZhuyin,
+                 dexBatches, hasWrongItems>>
 
 CancelParentalGate ==
   /\ modal = "parental"
@@ -426,6 +451,7 @@ Next ==
   \/ DexFilterReset
   \/ CloseDex
   \/ RequestCustomSetup
+  \/ RequestDeleteTrainer
   \/ SolveParentalGate
   \/ CancelParentalGate
   \/ \E t \in 0..MaxTier : StartQuickTier(t)
