@@ -3,7 +3,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "pokemon_506_full.json"
-COVERS_PATH = ROOT / "data" / "region_covers.json"
 HTML_PATH = ROOT / "index.html"
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -1082,7 +1081,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 1. 初代 001-151 寶可夢資料
     // =========================================================================
     const RAW_POKEMON = __POKEMON_JSON__;
-    const REGION_COVERS = __REGION_COVERS_JSON__;
 
     const COLOR_TINTS = {
       red: 'rgba(239, 68, 68, 0.14)',
@@ -1128,11 +1126,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const POKEMON_BY_ID = new Map(POKEMON_LIST.map(p => [p.id, p]));
 
     const REGIONS = [
-      { id: 'kanto', icon: '🌿', name: '關都地區', shortName: '關都', count: 151, range: '#001–#151' },
-      { id: 'johto', icon: '🌙', name: '城都地區', shortName: '城都', count: 100, range: '#152–#251' },
-      { id: 'hoenn', icon: '🌊', name: '豐緣地區', shortName: '豐緣', count: 135, range: '#252–#386' },
-      { id: 'paldea', icon: '🍇', name: '帕底亞地區', shortName: '帕底亞', count: 120, range: '#906–#1025' },
-      { id: 'all', icon: '🌏', name: '全部地區', shortName: '全地區', count: 506, range: '#001–#1025' }
+      { id: 'kanto',  icon: '🌿', mascotIds: ['25'],           name: '關都地區', shortName: '關都', count: 151, range: '#001–#151' },
+      { id: 'johto',  icon: '🌙', mascotIds: ['250', '249'],   name: '城都地區', shortName: '城都', count: 100, range: '#152–#251' },
+      { id: 'hoenn',  icon: '🌊', mascotIds: ['384'],          name: '豐緣地區', shortName: '豐緣', count: 135, range: '#252–#386' },
+      { id: 'paldea', icon: '🍇', mascotIds: ['1007', '1008'], name: '帕底亞地區', shortName: '帕底亞', count: 120, range: '#906–#1025' },
+      { id: 'all',    icon: '🌏', mascotIds: [],               name: '全部地區', shortName: '全地區', count: 506, range: '#001–#1025' }
     ];
 
     function buildRegionIndex(regionId) {
@@ -2027,20 +2025,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // =========================================================================
     // 9. 首頁地區選擇與四大寶可夢難度渲染
     // =========================================================================
+    function renderRegionMascotHtml(region, size = 'lg') {
+      const ids = region && region.mascotIds ? region.mascotIds : [];
+      if (!ids.length) {
+        return `<span class="${size === 'sm' ? 'text-base' : 'text-2xl'} leading-none">${region ? region.icon : '🌏'}</span>`;
+      }
+      const isPair = ids.length > 1;
+      const imgCls = size === 'sm'
+        ? (isPair ? 'w-6 h-6 object-contain poke-img' : 'w-7 h-7 object-contain poke-img')
+        : (isPair ? 'w-10 h-10 sm:w-11 sm:h-11 object-contain poke-img' : 'w-11 h-11 sm:w-12 sm:h-12 object-contain poke-img');
+      const wrapCls = isPair ? (size === 'sm' ? 'inline-flex items-center -space-x-2 shrink-0' : 'inline-flex items-center -space-x-3 shrink-0') : 'inline-flex items-center shrink-0';
+      return `<span class="${wrapCls}">${ids.map(pid => {
+        const p = POKEMON_BY_ID.get(pid);
+        return p ? `<img src="${p.img}" alt="${p.name}" class="${imgCls}" />` : '';
+      }).join('')}</span>`;
+    }
+
     function renderRegionTabs() {
       els.regionTabs.innerHTML = REGIONS.map(r => {
         const active = r.id === state.activeRegion;
         const cls = active
           ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] shadow-md'
           : 'border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] hover:border-[var(--primary)]';
-        const cover = REGION_COVERS[r.id];
-        const visualHtml = cover
-          ? `<img src="${cover}" alt="${r.name}封面" class="h-11 sm:h-12 w-auto max-w-[84px] rounded-lg shadow-sm border border-black/20 object-contain shrink-0 bg-black/5" />`
-          : `<span class="text-2xl leading-none">${r.icon}</span>`;
         return `
           <button type="button" role="tab" aria-selected="${active}" data-region-id="${r.id}"
-            class="min-h-[64px] px-3.5 py-2 rounded-2xl border-2 text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2.5 ${cls}">
-            ${visualHtml}
+            class="min-h-[64px] px-3.5 py-2 rounded-2xl border-2 text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 ${cls}">
+            ${renderRegionMascotHtml(r, 'lg')}
             <span class="flex flex-col items-start leading-tight">
               <span>${r.name}</span>
               <span class="mt-0.5 px-1.5 py-0.5 rounded-md text-[11px] font-black ${active ? 'bg-black/25' : 'bg-[var(--card)] border border-[var(--border)]'}">${r.count}隻</span>
@@ -2060,16 +2070,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         });
       });
 
-      // 同步把圖鑑地區分頁換成遊戲封面縮圖
+      // 同步把圖鑑地區分頁換成寶可夢代表縮圖
       if (els.dexRegionTabs && !els.dexRegionTabs.dataset.coversHydrated) {
         els.dexRegionTabs.dataset.coversHydrated = '1';
         els.dexRegionTabs.querySelectorAll('.dex-region-btn').forEach(btn => {
           const rid = btn.dataset.dexRegion;
-          const cover = REGION_COVERS[rid];
           const meta = REGIONS.find(x => x.id === rid);
-          if (cover && meta) {
+          if (meta && meta.mascotIds && meta.mascotIds.length) {
             btn.classList.add('inline-flex', 'items-center', 'gap-1.5');
-            btn.innerHTML = `<img src="${cover}" alt="${meta.shortName}封面" class="h-6 w-auto max-w-[44px] rounded object-contain shrink-0" /><span>${meta.shortName} (${meta.count})</span>`;
+            btn.innerHTML = `${renderRegionMascotHtml(meta, 'sm')}<span>${meta.shortName} (${meta.count})</span>`;
           }
         });
       }
@@ -5312,12 +5321,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
 def main():
     raw_json = DATA_PATH.read_text(encoding="utf-8")
-    covers_json = COVERS_PATH.read_text(encoding="utf-8")
-    html = (
-        HTML_TEMPLATE
-        .replace("__POKEMON_JSON__", raw_json)
-        .replace("__REGION_COVERS_JSON__", covers_json)
-    )
+    html = HTML_TEMPLATE.replace("__POKEMON_JSON__", raw_json)
     HTML_PATH.write_text(html, encoding="utf-8")
     print(f"Wrote {HTML_PATH} ({len(html)/1024:.1f} KB)")
 
