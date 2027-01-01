@@ -1239,9 +1239,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         { id: 'hoenn-4', name: '烈空坐／固拉多級', subtitle: '豐緣・傳說撞字魔王', pokemonIds: ['384', '383'] }
       ],
       paldea: [
-        { id: 'paldea-1', name: '新葉喵級', subtitle: '帕底亞・新手冒險', pokemonIds: ['906'] },
-        { id: 'paldea-2', name: '大電海燕級', subtitle: '帕底亞・進階疾風', pokemonIds: ['941'] },
-        { id: 'paldea-3', name: '紅蓮鎧騎級', subtitle: '帕底亞・烈焰雙配對', pokemonIds: ['936'] },
+        { id: 'paldea-1', name: '布撥級', subtitle: '帕底亞・新手冒險', pokemonIds: ['921'] },
+        { id: 'paldea-2', name: '土王級', subtitle: '帕底亞・進階挑戰', pokemonIds: ['980'] },
+        { id: 'paldea-3', name: '蒼炎刃鬼級', subtitle: '帕底亞・烈焰雙配對', pokemonIds: ['937'] },
         { id: 'paldea-4', name: '故勒頓／密勒頓級', subtitle: '帕底亞・傳說撞字魔王', pokemonIds: ['1007', '1008'] }
       ],
       all: [
