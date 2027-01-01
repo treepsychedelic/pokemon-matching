@@ -41,13 +41,13 @@
 | F-03 | `home`/`setup`/`result` | 點擊上方「注音」鈕（`#btn-toggle-zhuyin`） | 無彈窗開啟 | 原畫面 | 切換 `showZhuyin`（預設開），同步遊戲 HUD、圖鑑與答錯閃卡 | `ToggleZhuyin` | `T02_GlobalToggles` |
 | F-04 | `home`/`setup`/`result`/`game` | 點擊「聲音」鈕（`#btn-toggle-sound` / `#btn-game-sound`） | 若目前聲音為開，需經家長鎖；若為關則直接開啟 | `parental` 或原畫面 | 關聲音必經 `parental` 驗證，防止幼兒誤關；開聲音直接生效 | `RequestMute` / `UnmuteSound` | `T02_GlobalToggles`, `T05_ParentalGate` |
 | F-05 | `home`/`setup`/`result` | 點擊上方「📖 圖鑑」鈕（`#btn-open-dex`） | 非全螢幕畫面 | `dex`（彈窗） | 開啟圖鑑、鎖定 `body` 捲軸、首批渲染 ≤40 隻；未收服顯示黑影＋`？？？`且名字搜尋不洩漏；已收服顯示彩圖＋注音可點卡發音 | `OpenDex` / `CloseDex` | `T03_PokedexModal` |
-| F-06 | `home` | 點擊任一快速難度卡（`#quick-tier-grid button`） | `previewEnabled = true` | `preview` | 依所選地區與難度生成 10 題不重複題庫，先進入全螢幕閃卡預習（強制開注音） | `StartQuickTier` | `T04_QuickPlayPreviewAndGame` |
-| F-07 | `home` | 點擊任一快速難度卡（`#quick-tier-grid button`） | `previewEnabled = false` | `game` | 直接進入全螢幕連連看答題（隱藏上方標題列與設定列） | `StartQuickTier` | `T04_QuickPlayPreviewAndGame` |
+| F-06 | `home` | 點擊已解鎖的快速難度卡（`#quick-tier-grid button[data-tier-locked="0"]`） | `tierIdx <= unlockedTier[region]` 且 `previewEnabled = true` | `preview` | 依所選地區與難度生成 10 題不重複題庫，先進入全螢幕閃卡預習（強制開注音）；點擊未解鎖關卡（`data-tier-locked="1"`）僅輕微晃動＋語音引導，不進入遊戲 | `StartQuickTier` | `T04_QuickPlayPreviewAndGame` |
+| F-07 | `home` | 點擊已解鎖的快速難度卡（`#quick-tier-grid button[data-tier-locked="0"]`） | `tierIdx <= unlockedTier[region]` 且 `previewEnabled = false` | `game` | 直接進入全螢幕連連看答題（隱藏上方標題列與設定列） | `StartQuickTier` | `T04_QuickPlayPreviewAndGame` |
 | F-08 | `preview` | 點擊「上一張 / 下一張 / 跳過」（`#btn-preview-prev`, `#btn-preview-next`, `#btn-preview-skip`） | `screen = preview` | `preview` 或 `game` | 翻卡朗讀名字；最後一張或跳過即進入 `game` 正式作答 | `FinishOrSkipPreview` | `T04_QuickPlayPreviewAndGame` |
 | F-09 | `preview` | 點擊左上「✕」（`#btn-preview-exit`） | `screen = preview` | `home` 或 `setup` | 取消挑戰並回到入口畫面，恢復頁面捲軸 | `ExitPreview` | `T04_QuickPlayPreviewAndGame` |
 | F-10 | `game` | 兩點配對正確（`leftId === rightId`） | `modal = none` | `game` | 畫出連線、收服該寶可夢點亮圖鑑、記錄連勝與熟練度、朗讀名字；全數配對完成觸發過關鼓勵條 | `ClearRound` | `T04_QuickPlayPreviewAndGame` |
 | F-11 | `game` | 兩點配對錯誤（`leftId !== rightId`） | `modal = none` | `wrongCard`（彈窗） | 記錄錯題與最常搞錯的國字、晃動後跳出誤點寶可夢介紹閃卡，僅以語音提示「真可惜，我不是ooo，我是xxx」 | `MatchWrong` / `CloseWrongCard` | `T04_QuickPlayPreviewAndGame` |
-| F-12 | `game` | 點擊「下一題 / 看成績單」（`#btn-next-round`） | `roundCleared = true` | `game` 或 `result` | 尚有題數則出下一題；最後一題完成進入 `result`，**首次完成挑戰**計入訓練家精靈球收集數（重考不重複加球） | `NextRound` | `T06_ChallengeResultAndRetry` |
+| F-12 | `game` | 點擊「下一題 / 看成績單」（`#btn-next-round`） | `roundCleared = true` | `game` 或 `result` | 尚有題數則出下一題；最後一題完成進入 `result`，**首次完成挑戰**計入訓練家精靈球收集數；快速難度達 **60 分（超級球）以上**自動解鎖該地區下一關難度 | `NextRound` | `T04_QuickPlayPreviewAndGame`, `T06_ChallengeResultAndRetry` |
 | F-13 | `game` | 點擊左上返回鈕（`#btn-back-setup`） | `screen = game` | `home` 或 `setup` | 取消自動跳題與彈窗，回到來源畫面 | `ExitGame` | `T04_QuickPlayPreviewAndGame` |
 | F-14 | `home` / `result` | 點擊「⚙️ 進階自訂設定」（`#btn-open-custom` / `#btn-result-setup`） | 無彈窗開啟 | `parental` → `setup` | 必須通過家長鎖加法驗證才能進入 3 步驟自訂精靈 | `RequestCustomSetup` / `SolveParentalGate` | `T05_ParentalGateAndCustomSetup` |
 | F-15 | `setup` | 切換 3 步驟並點「開始遊戲」（`#btn-start-game`） | `screen = setup` | `preview` 或 `game` | 支援自由練習與自訂題數挑戰（1～50 題）、連線數與字數篩選 | `LaunchCustomGame` | `T05_ParentalGateAndCustomSetup` |
@@ -58,10 +58,11 @@
 ## 3. 核心安全不變量（Invariants）
 
 1. **訓練家前置不變量（Trainer Required Before Play）**：重整啟動必先進入 `trainer` 畫面；未選定訓練家前不可進入 `home` / `setup` / `preview` / `game` / `result`。
-2. **彈窗互斥（Modal Exclusivity）**：任一時刻最多只能有一個彈窗開啟（`dex`, `profile`, `parental`, `wrongCard` 四者互斥）。
-3. **圖鑑與檔案全螢幕隔離（Header-Only Modals）**：`dex` 與 `profile` 僅能在有頂部工具列的畫面（`home`, `setup`, `result`）開啟；切換畫面（`showScreen`）必定自動關閉所有彈窗。
-4. **答錯閃卡範圍與防劇透（WrongCard Game-Only & No Spoiler）**：`wrongCard` 僅允許在 `screen = game` 且回合尚未過關時出現，且畫面不顯示正解國字。
-5. **圖鑑未收服保密（Silhouette Confidentiality）**：未成功答對過的寶可夢在圖鑑中僅顯示黑影與 `？？？`，且搜尋未收服名字不會命中。
-6. **家長鎖保護（Parental Gate Enforcement）**：未通過家長驗證不可直接從 `home`/`result` 進入 `setup`，也不可關閉全域聲音（`soundEnabled: true -> false`）。
-7. **零未捕獲例外（Zero Runtime Errors）**：所有核心路線操作期間 `console.error` 與 `pageerror` 皆必須為 0。
-8. **圖鑑分批渲染上限（Dex Batch Bound）**：開啟圖鑑時初始 DOM 卡片數 ≤ `DEX_PAGE_SIZE (40)`。
+2. **依序解鎖不變量（Progressive Tier Lock）**：快速開玩永遠僅允許進入 `tierIdx <= unlockedTier[region]` 的關卡；新訓練家各地區初始皆為第 1 關（`0`），需達 60 分以上通關才逐級解鎖下一關，避免跳級直衝傳說難度。
+3. **彈窗互斥（Modal Exclusivity）**：任一時刻最多只能有一個彈窗開啟（`dex`, `profile`, `parental`, `wrongCard` 四者互斥）。
+4. **圖鑑與檔案全螢幕隔離（Header-Only Modals）**：`dex` 與 `profile` 僅能在有頂部工具列的畫面（`home`, `setup`, `result`）開啟；切換畫面（`showScreen`）必定自動關閉所有彈窗。
+5. **答錯閃卡範圍與防劇透（WrongCard Game-Only & No Spoiler）**：`wrongCard` 僅允許在 `screen = game` 且回合尚未過關時出現，且畫面不顯示正解國字。
+6. **圖鑑未收服保密（Silhouette Confidentiality）**：未成功答對過的寶可夢在圖鑑中僅顯示黑影與 `？？？`，且搜尋未收服名字不會命中。
+7. **家長鎖保護（Parental Gate Enforcement）**：未通過家長驗證不可直接從 `home`/`result` 進入 `setup`，也不可關閉全域聲音（`soundEnabled: true -> false`）。
+8. **零未捕獲例外（Zero Runtime Errors）**：所有核心路線操作期間 `console.error` 與 `pageerror` 皆必須為 0。
+9. **圖鑑分批渲染上限（Dex Batch Bound）**：開啟圖鑑時初始 DOM 卡片數 ≤ `DEX_PAGE_SIZE (40)`。

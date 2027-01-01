@@ -307,9 +307,68 @@ async function runSuite() {
     });
 
     // -----------------------------------------------------------------------
-    // T04: 快速開玩 → 考前閃卡預習 → 全螢幕配對 → 答錯介紹卡（不洩漏正解） → 過關返回
+    // T04: 依序難度鎖定 → 通關第 1 關解鎖第 2 關 → 閃卡預習 → 全螢幕配對 → 答錯介紹卡
     // -----------------------------------------------------------------------
     await runTest('T04_QuickPlayPreviewAndGame', async () => {
+      // 1. 新訓練家只有第 1 關解鎖，第 2~4 關鎖定；點擊傳說第 4 關不可進入遊戲
+      const lockCheck = await evalJS(`
+        const tiers = [...document.querySelectorAll('#quick-tier-grid button')];
+        const lockedFlags = tiers.map(b => b.dataset.tierLocked);
+        tiers[3].click(); // 嘗試跳級點傳說關卡
+        const stayedHome = !document.getElementById('view-home').classList.contains('hidden');
+        return { lockedFlags, stayedHome };
+      `);
+      assert(
+        JSON.stringify(lockCheck.lockedFlags) === JSON.stringify(['0', '1', '1', '1']) && lockCheck.stayedHome,
+        `Initial tier lock failed: ${JSON.stringify(lockCheck)}`
+      );
+
+      // 2. 通關第 1 關（先關閉預習快速完賽 10 題）以解鎖第 2 關
+      await evalJS(`
+        if (document.getElementById('preview-toggle-badge').textContent.trim() === '開') {
+          document.getElementById('btn-toggle-preview').click();
+        }
+        document.querySelectorAll('#quick-tier-grid button')[0].click();
+      `);
+      await sleep(250);
+
+      for (let q = 0; q < 10; q++) {
+        await evalJS(`
+          const tapCard = el => {
+            const r = el.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, isPrimary: true }));
+            window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, isPrimary: true }));
+          };
+          const ids = [...document.querySelectorAll('#left-column [id^="left-card-"]')].map(c => c.id.replace('left-card-', ''));
+          for (const id of ids) {
+            tapCard(document.getElementById('left-card-' + id));
+            tapCard(document.getElementById('right-card-' + id));
+          }
+          document.getElementById('btn-next-round').click();
+        `);
+        await sleep(360);
+      }
+
+      const unlockCheck = await evalJS(`
+        const inResult = !document.getElementById('view-result').classList.contains('hidden');
+        const bannerText = document.getElementById('tier-unlock-banner').textContent;
+        const bannerVisible = !document.getElementById('tier-unlock-banner').classList.contains('hidden');
+        document.getElementById('btn-result-home').click();
+        const flagsAfterClear = [...document.querySelectorAll('#quick-tier-grid button')].map(b => b.dataset.tierLocked);
+        // 切回預習開，準備測試第 2 關預習與答錯介紹卡
+        if (document.getElementById('preview-toggle-badge').textContent.trim() === '關') {
+          document.getElementById('btn-toggle-preview').click();
+        }
+        return { inResult, bannerVisible, bannerText, flagsAfterClear };
+      `);
+      assert(unlockCheck.inResult && unlockCheck.bannerVisible && unlockCheck.bannerText.includes('解鎖下一關'),
+        `Tier unlock banner failed: ${JSON.stringify(unlockCheck)}`);
+      assert(JSON.stringify(unlockCheck.flagsAfterClear) === JSON.stringify(['0', '0', '1', '1']),
+        `Expected Tier 0 & 1 unlocked after clearing Tier 0, got ${JSON.stringify(unlockCheck.flagsAfterClear)}`);
+
+      // 3. 進入剛解鎖的第 2 關（至少 2 個選項，方便測閃卡預習與答錯彈窗）
       const previewInfo = await evalJS(`
         const tiers = [...document.querySelectorAll('#quick-tier-grid button')];
         tiers[1].click();
@@ -501,7 +560,7 @@ async function runSuite() {
         // 檢查訓練家檔案已記錄精靈球與最常搞錯的國字
         document.getElementById('btn-open-profile').click();
         const profileText = document.getElementById('profile-body').textContent;
-        const profileHasBallAndWrong = profileText.includes('共 1 顆') && profileText.includes('錯 ');
+        const profileHasBallAndWrong = profileText.includes('共 2 顆') && profileText.includes('錯 ');
         document.getElementById('btn-close-profile').click();
 
         // 成績單頁開啟圖鑑，確認已答對的寶可夢已點亮（有 data-dex-speak）
@@ -515,27 +574,34 @@ async function runSuite() {
         document.getElementById('btn-retry-wrong').click();
         const retryStarted = !document.getElementById('view-game').classList.contains('hidden');
 
-        // 返回首頁
+        // 返回首頁並切換至第二位訓練家「小霞」，驗證兩位訓練家的難度解鎖進度各自獨立
         document.getElementById('btn-back-setup').click();
         if (!document.getElementById('view-setup').classList.contains('hidden')) {
           document.getElementById('btn-setup-home').click();
         }
         const backHome = !document.getElementById('view-home').classList.contains('hidden');
+        document.getElementById('btn-open-profile').click();
+        document.getElementById('btn-switch-trainer').click();
+        const secondTrainerCard = document.querySelectorAll('#trainer-cards-grid button[data-select-trainer]')[1];
+        secondTrainerCard.click();
+        const secondTrainerTierFlags = [...document.querySelectorAll('#quick-tier-grid button')].map(b => b.dataset.tierLocked);
         return {
           inResult, ballCountText, retryVisible, wrongCardsCount,
           profileHasBallAndWrong, dexOpenedOnResult, dexClosedOnResult,
-          caughtInDex, retryStarted, backHome
+          caughtInDex, retryStarted, backHome, secondTrainerTierFlags
         };
       `);
       assert(resultCheck.inResult, 'Should transition to result screen after last question');
-      assert(resultCheck.ballCountText === '1', `Expected 1 collected Pokéball after first challenge, got ${resultCheck.ballCountText}`);
-      assert(resultCheck.profileHasBallAndWrong, `Profile should record ball and wrong chars: ${JSON.stringify(resultCheck)}`);
+      assert(resultCheck.ballCountText === '2', `Expected 2 collected Pokéballs after Tier 0 + custom challenge, got ${resultCheck.ballCountText}`);
+      assert(resultCheck.profileHasBallAndWrong, `Profile should record 2 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.retryVisible && resultCheck.wrongCardsCount >= 1,
         `Wrong review/retry should appear: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.dexOpenedOnResult && resultCheck.dexClosedOnResult,
         'Pokédex should open and close cleanly from result screen');
       assert(resultCheck.retryStarted && resultCheck.backHome,
         `Retry wrong / return home failed: ${JSON.stringify(resultCheck)}`);
+      assert(JSON.stringify(resultCheck.secondTrainerTierFlags) === JSON.stringify(['0', '1', '1', '1']),
+        `Second trainer should still have Tier 1..3 locked independently, got ${JSON.stringify(resultCheck.secondTrainerTierFlags)}`);
     });
 
     assert(pageErrors.length === 0, `Uncaught page errors detected: ${pageErrors.join(' | ')}`);

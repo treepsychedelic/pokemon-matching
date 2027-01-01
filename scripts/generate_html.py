@@ -872,6 +872,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div id="wrong-review-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </div>
 
+      <!-- 難度通關解鎖提示卡 -->
+      <div id="tier-unlock-banner" class="hidden rounded-2xl border-2 border-[var(--primary)] bg-[var(--secondary)] p-4 text-center text-base font-black text-[var(--foreground)]"></div>
+
       <!-- 滿分零錯題賀卡 -->
       <div id="perfect-banner" class="hidden rounded-2xl border-2 border-[var(--success)] bg-[var(--background)] p-4 text-center text-base font-black text-[var(--success)]">
         🌟 零失誤完美通關！沒有任何答錯的寶可夢，太佩服你了！
@@ -1984,6 +1987,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       wrongReviewSection: document.getElementById('wrong-review-section'),
       wrongCountPill: document.getElementById('wrong-count-pill'),
       wrongReviewGrid: document.getElementById('wrong-review-grid'),
+      tierUnlockBanner: document.getElementById('tier-unlock-banner'),
       perfectBanner: document.getElementById('perfect-banner'),
       btnToggleZhuyin: document.getElementById('btn-toggle-zhuyin'),
       zhuyinState: document.getElementById('zhuyin-state'),
@@ -2300,33 +2304,53 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderQuickTiers() {
       const tiers = getQuickTiers(state.activeRegion);
-      els.quickTierGrid.innerHTML = tiers.map(tier => {
+      const unlockedIdx = typeof getTrainerUnlockedTier === 'function'
+        ? getTrainerUnlockedTier(state.activeRegion)
+        : 0;
+
+      els.quickTierGrid.innerHTML = tiers.map((tier, idx) => {
+        const locked = idx > unlockedIdx;
+        const cleared = idx < unlockedIdx;
+        const prevTier = idx > 0 ? tiers[idx - 1] : null;
         const imgs = tier.pokemonIds.map((pid, i) => {
           const p = POKEMON_BY_ID.get(pid);
           if (!p) return '';
           const sizeCls = tier.pokemonIds.length > 1
             ? (i === 0 ? 'w-20 h-20 sm:w-24 sm:h-24 -mr-3' : 'w-16 h-16 sm:w-20 sm:h-20 mt-4')
             : 'w-24 h-24 sm:w-28 sm:h-28';
-          return `<img src="${p.img}" alt="${p.name}" class="poke-img anim-float ${sizeCls} object-contain" />`;
+          const filterStyle = locked ? 'style="filter: grayscale(0.65) opacity(0.75);"' : '';
+          return `<img src="${p.img}" alt="${p.name}" ${filterStyle} class="poke-img ${locked ? '' : 'anim-float'} ${sizeCls} object-contain" />`;
         }).join('');
 
         return `
-          <button type="button" data-quick-tier="${tier.id}"
-            class="tier-card group text-left p-4 sm:p-5 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden"
+          <button type="button" data-quick-tier="${tier.id}" data-tier-index="${idx}" data-tier-locked="${locked ? '1' : '0'}"
+            aria-disabled="${locked ? 'true' : 'false'}"
+            class="tier-card group text-left p-4 sm:p-5 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] cursor-pointer flex items-center justify-between gap-3 relative overflow-hidden ${locked ? 'opacity-75' : ''}"
             style="background-image: ${tier.cardBg};">
             <div class="space-y-2 min-w-0 flex-1 z-10">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black tracking-wide" style="${tier.badgeStyle}">${tier.stars}</span>
                 <span class="text-sm font-extrabold text-[var(--foreground)]/80">${tier.subtitle}</span>
+                ${cleared ? '<span class="px-2 py-0.5 rounded-full text-xs font-black bg-[var(--success)] text-white">✅ 已通關</span>' : ''}
               </div>
-              <div class="text-2xl font-black tracking-tight">${tier.name}</div>
+              <div class="text-2xl font-black tracking-tight flex items-center gap-1.5">
+                ${locked ? '<span aria-hidden="true">🔒</span>' : ''}
+                <span>${tier.name}</span>
+              </div>
               <div class="text-sm font-black text-[var(--primary)]">${tier.spec}</div>
-              <p class="text-sm font-semibold text-[var(--foreground)]/80 leading-relaxed">${tier.desc}</p>
+              <p class="text-sm font-semibold text-[var(--foreground)]/80 leading-relaxed">${locked && prevTier ? `請先通關「${prevTier.name}」（60分以上）即可解鎖！` : tier.desc}</p>
               <div class="pt-1.5">
-                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--card)] border-2 border-[var(--border)] text-sm font-black group-hover:bg-[var(--primary)] group-hover:text-[var(--primary-foreground)] group-hover:border-[var(--primary)] transition shadow-xs">
-                  <span class="text-base leading-none">▶</span>
-                  <span>直接開玩</span>
-                </span>
+                ${locked ? `
+                  <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-sm font-black text-[var(--foreground)]/70">
+                    <span class="text-base leading-none">🔒</span>
+                    <span>尚未解鎖</span>
+                  </span>
+                ` : `
+                  <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--card)] border-2 border-[var(--border)] text-sm font-black group-hover:bg-[var(--primary)] group-hover:text-[var(--primary-foreground)] group-hover:border-[var(--primary)] transition shadow-xs">
+                    <span class="text-base leading-none">▶</span>
+                    <span>直接開玩</span>
+                  </span>
+                `}
               </div>
             </div>
             <div class="flex items-center justify-center shrink-0 z-10">${imgs}</div>
@@ -2335,16 +2359,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       els.quickTierGrid.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => {
-          const tier = tiers.find(t => t.id === btn.dataset.quickTier);
+          const idx = Number(btn.dataset.tierIndex);
+          const tier = tiers[idx];
           if (!tier) return;
-          launchQuickTier(tier);
+          if (btn.dataset.tierLocked === '1') {
+            const prevTier = idx > 0 ? tiers[idx - 1] : null;
+            playWrongSound();
+            btn.classList.remove('is-wrong');
+            void btn.offsetWidth;
+            btn.classList.add('is-wrong');
+            setTimeout(() => btn.classList.remove('is-wrong'), 450);
+            if (prevTier) {
+              speakText(`要先通關${prevTier.name}，才能挑戰${tier.name}喔`);
+            }
+            return;
+          }
+          launchQuickTier(tier, idx);
         });
       });
     }
 
-    function launchQuickTier(tier) {
+    function launchQuickTier(tier, tierIdx = null) {
+      const tiers = getQuickTiers(state.activeRegion);
+      const resolvedIdx = tierIdx !== null ? tierIdx : tiers.findIndex(t => t.id === tier.id);
+      const unlockedIdx = typeof getTrainerUnlockedTier === 'function'
+        ? getTrainerUnlockedTier(state.activeRegion)
+        : 0;
+      if (resolvedIdx > unlockedIdx) return;
+
       state.entrySource = 'home';
       state.activeTier = tier;
+      state.activeTierIndex = resolvedIdx;
       state.appMode = 'challenge';
       state.difficultyIndex = tier.difficultyIndex;
       state.lengthModeId = tier.lengthModeId;
@@ -2600,7 +2645,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         });
       }
 
+      let unlockOutcome = { unlockedNow: false, nextTierName: '', needsHigherScore: false };
+      if (state.activeTier && typeof evaluateTierUnlock === 'function') {
+        const tierIdx = typeof state.activeTierIndex === 'number' ? state.activeTierIndex : 0;
+        unlockOutcome = evaluateTierUnlock(state.activeRegion, tierIdx, score);
+      }
+
       showScreen('result', 'right');
+
+      if (els.tierUnlockBanner) {
+        if (unlockOutcome.unlockedNow) {
+          els.tierUnlockBanner.textContent = `🔓 恭喜通關！已解鎖下一關「${unlockOutcome.nextTierName}」挑戰！`;
+          els.tierUnlockBanner.classList.remove('hidden');
+        } else if (unlockOutcome.needsHigherScore) {
+          els.tierUnlockBanner.textContent = `💪 拿到 60 分以上（超級球）就能解鎖下一關喔，再試一次吧！`;
+          els.tierUnlockBanner.classList.remove('hidden');
+        } else {
+          els.tierUnlockBanner.classList.add('hidden');
+        }
+      }
 
       els.resultBallSvg.innerHTML = rank.svg;
       els.resultRankBadge.textContent = rank.name;
@@ -5765,10 +5828,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return null;
     }
 
+    const TIER_PASS_SCORE = 60;
+    const DEFAULT_UNLOCKED_TIERS = () => ({ kanto: 0, johto: 0, hoenn: 0, paldea: 0, all: 0 });
+
     function createEmptyStats() {
       return {
         caughtIds: [],
         balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        unlockedTierByRegion: DEFAULT_UNLOCKED_TIERS(),
         completedChallenges: 0,
         totalAnswered: 0,
         totalCorrect: 0,
@@ -5836,6 +5903,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const parsed = JSON.parse(raw);
           Object.assign(base, parsed);
           base.balls = Object.assign({ pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 }, parsed.balls || {});
+          base.unlockedTierByRegion = Object.assign(DEFAULT_UNLOCKED_TIERS(), parsed.unlockedTierByRegion || {});
         } catch (e) {}
       }
       return base;
@@ -5865,6 +5933,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return (b.pokeball || 0) + (b.greatball || 0) + (b.ultraball || 0) + (b.masterball || 0);
     }
 
+    function getTrainerUnlockedTier(regionId) {
+      const map = activeTrainerStats.unlockedTierByRegion || DEFAULT_UNLOCKED_TIERS();
+      const val = Number(map[regionId] ?? 0);
+      return Math.max(0, Math.min(3, Number.isFinite(val) ? val : 0));
+    }
+
+    function evaluateTierUnlock(regionId, tierIdx, score) {
+      const currentUnlocked = getTrainerUnlockedTier(regionId);
+      const tiers = getQuickTiers(regionId);
+      if (score >= TIER_PASS_SCORE) {
+        if (tierIdx >= currentUnlocked && currentUnlocked < tiers.length - 1) {
+          const nextIdx = Math.min(tiers.length - 1, tierIdx + 1);
+          if (!activeTrainerStats.unlockedTierByRegion) {
+            activeTrainerStats.unlockedTierByRegion = DEFAULT_UNLOCKED_TIERS();
+          }
+          activeTrainerStats.unlockedTierByRegion[regionId] = nextIdx;
+          saveActiveTrainerStats();
+          renderQuickTiers();
+          return {
+            unlockedNow: true,
+            nextTierName: tiers[nextIdx] ? tiers[nextIdx].name : '',
+            needsHigherScore: false
+          };
+        }
+        return { unlockedNow: false, nextTierName: '', needsHigherScore: false };
+      }
+      return {
+        unlockedNow: false,
+        nextTierName: '',
+        needsHigherScore: (tierIdx === currentUnlocked && currentUnlocked < tiers.length - 1)
+      };
+    }
+
     function syncHeaderTrainerUI() {
       const meta = trainerIndex.find(t => t.id === activeTrainerId);
       if (!meta) return;
@@ -5878,7 +5979,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!meta) return;
       activeTrainerId = trainerId;
       activeTrainerStats = loadTrainerStats(trainerId);
-      // 若 cookie 有球數但 localStorage 為空，保留 cookie 的球數
       if (getTrainerTotalBalls(activeTrainerStats.balls) === 0 && getTrainerTotalBalls(meta.balls) > 0) {
         activeTrainerStats.balls = { ...meta.balls };
       }
@@ -5886,6 +5986,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       state.stars = getTrainerTotalBalls(activeTrainerStats.balls);
       saveTrainerIndex();
       syncHeaderTrainerUI();
+      renderQuickTiers();
       showScreen('home', 'right');
     }
 
