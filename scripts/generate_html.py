@@ -484,10 +484,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <!-- 大圖示高對比工具按鈕群 -->
       <div class="flex flex-wrap items-center gap-2">
-        <div class="min-h-[48px] flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] text-base font-black" title="累積星星數">
-          <span class="text-xl leading-none" aria-hidden="true">⭐</span>
+        <button id="btn-open-profile" type="button" title="訓練家檔案與切換"
+          class="min-h-[48px] pl-2 pr-3.5 py-1.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 shadow-xs">
+          <span id="header-trainer-avatar" class="w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0"></span>
+          <span id="header-trainer-name" class="max-w-[96px] truncate">訓練家</span>
+        </button>
+
+        <button id="btn-ball-counter" type="button" class="min-h-[48px] flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] hover:border-[var(--primary)] text-base font-black transition cursor-pointer shadow-xs" title="已收集精靈球數（點擊查看檔案）">
+          <svg viewBox="0 0 40 40" class="w-6 h-6 shrink-0" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" fill="#ef4444" stroke="#1f2937" stroke-width="2.6"/>
+            <path d="M3 20 A17 17 0 0 0 37 20 Z" fill="#ffffff" stroke="#1f2937" stroke-width="2.6"/>
+            <line x1="3" y1="20" x2="37" y2="20" stroke="#1f2937" stroke-width="3.2"/>
+            <circle cx="20" cy="20" r="5.6" fill="#ffffff" stroke="#1f2937" stroke-width="2.6"/>
+            <circle cx="20" cy="20" r="2.2" fill="#e5e7eb"/>
+          </svg>
           <span id="star-count" class="tabular-nums">0</span>
-        </div>
+        </button>
 
         <button id="btn-toggle-zhuyin" type="button"
           class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-extrabold transition cursor-pointer flex items-center gap-2 shadow-xs">
@@ -512,9 +524,78 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </header>
 
     <!-- =================================================================== -->
-    <!-- 畫面零（預設首頁）：選擇地區 ＋ 直接開始遊玩（四大寶可夢難度）＋ 自訂入口     -->
+    <!-- 畫面負一（重整優先顯示）：訓練家選擇與新增頁面                            -->
     <!-- =================================================================== -->
-    <section id="view-home" aria-label="直接開始遊玩" class="hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 sm:p-6 space-y-5">
+    <section id="view-trainer" aria-label="訓練家選擇頁面" class="hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-5 sm:p-8 shadow-sm space-y-6">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-[var(--secondary)] border-2 border-[var(--border)] mx-auto" aria-hidden="true">
+          <svg viewBox="0 0 40 40" class="w-11 h-11">
+            <circle cx="20" cy="20" r="17" fill="#ef4444" stroke="#1f2937" stroke-width="2.5"/>
+            <path d="M3 20 A17 17 0 0 0 37 20 Z" fill="#ffffff" stroke="#1f2937" stroke-width="2.5"/>
+            <line x1="3" y1="20" x2="37" y2="20" stroke="#1f2937" stroke-width="3"/>
+            <circle cx="20" cy="20" r="5.5" fill="#ffffff" stroke="#1f2937" stroke-width="2.5"/>
+            <circle cx="20" cy="20" r="2.2" fill="#e5e7eb"/>
+          </svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black tracking-tight">歡迎回來！請選擇你的訓練家</h2>
+        <p class="text-sm sm:text-base font-bold text-[var(--foreground)]/75">每位訓練家的精靈球、圖鑑收服與認字紀錄都會獨立保存喔！</p>
+      </div>
+
+      <!-- 訓練家列表面板 -->
+      <div id="trainer-list-panel" class="space-y-5">
+        <div id="trainer-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+        <div class="flex justify-center pt-1">
+          <button id="btn-show-create-trainer" type="button"
+            class="min-h-[64px] px-7 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-lg font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-md">
+            <span class="text-2xl leading-none">➕</span>
+            <span>新增訓練家</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 新增訓練家表單面板 -->
+      <div id="trainer-create-panel" class="hidden space-y-5 max-w-2xl mx-auto">
+        <div class="space-y-2">
+          <label for="trainer-name-input" class="block text-base sm:text-lg font-black">1. 輸入訓練家名字</label>
+          <input id="trainer-name-input" type="text" maxlength="12" placeholder="輸入你的名字（例：小智、皮皮）"
+            class="w-full min-h-[56px] px-4 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] text-lg font-black text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          <p id="trainer-name-error" class="text-sm font-bold text-[var(--error)] min-h-[20px]"></p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-base sm:text-lg font-black">2. 選擇你的頭像</span>
+            <div class="flex items-center gap-2">
+              <button id="btn-avatar-tab-pokemon" type="button"
+                class="min-h-[48px] px-4 py-2 rounded-xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-sm sm:text-base font-black cursor-pointer transition">
+                🐾 御三家寶可夢
+              </button>
+              <button id="btn-avatar-tab-trainer" type="button"
+                class="min-h-[48px] px-4 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--secondary)] text-sm sm:text-base font-black cursor-pointer transition">
+                🧢 歷代訓練家
+              </button>
+            </div>
+          </div>
+          <div id="trainer-avatar-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="btn-cancel-create-trainer" type="button"
+            class="hidden min-h-[64px] px-6 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base sm:text-lg font-black cursor-pointer transition">
+            ⬅️ 返回列表
+          </button>
+          <button id="btn-confirm-create-trainer" type="button"
+            class="min-h-[64px] px-8 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-lg font-black cursor-pointer transition shadow-md">
+            ✅ 建立訓練家並出發！
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 畫面零（首頁）：選擇地區 ＋ 直接開始遊玩（四大寶可夢難度）＋ 自訂入口        -->
+    <!-- =================================================================== -->
+    <section id="view-home" aria-label="直接開始遊玩" class="hidden hc-surface bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 sm:p-6 space-y-5">
       <div class="text-center space-y-3">
         <h2 class="text-2xl sm:text-3xl font-black tracking-tight">選擇挑戰地區與難度，馬上開玩！</h2>
 
@@ -907,8 +988,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           class="hidden sm:flex w-12 h-12 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] items-center justify-center text-lg font-black transition cursor-pointer shadow-sm">
           ⛶
         </button>
-        <div class="hidden md:flex items-center gap-1.5 px-3.5 h-12 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] text-sm font-black tabular-nums shadow-sm" title="累積星星">
-          <span class="text-lg leading-none">⭐</span>
+        <div class="hidden md:flex items-center gap-1.5 px-3.5 h-12 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] text-sm font-black tabular-nums shadow-sm" title="已收集精靈球數">
+          <svg viewBox="0 0 40 40" class="w-5 h-5 shrink-0" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" fill="#ef4444" stroke="#1f2937" stroke-width="2.6"/>
+            <path d="M3 20 A17 17 0 0 0 37 20 Z" fill="#ffffff" stroke="#1f2937" stroke-width="2.6"/>
+            <line x1="3" y1="20" x2="37" y2="20" stroke="#1f2937" stroke-width="3.2"/>
+            <circle cx="20" cy="20" r="5.6" fill="#ffffff" stroke="#1f2937" stroke-width="2.6"/>
+            <circle cx="20" cy="20" r="2.2" fill="#e5e7eb"/>
+          </svg>
           <span id="game-star-count">0</span>
         </div>
       </div>
@@ -1061,6 +1148,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <span>我知道了</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- 訓練家個人檔案彈窗（精靈球統計、答題情況、最常搞錯的字、切換訓練家） -->
+  <div id="trainer-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/65" role="dialog" aria-modal="true" aria-label="訓練家個人檔案">
+    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- 頂部訓練家身份列 -->
+      <div class="shrink-0 px-4 sm:px-6 py-4 border-b-2 border-[var(--border)] flex flex-wrap items-center justify-between gap-3 bg-[var(--card)]">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="profile-avatar" class="w-14 h-14 rounded-2xl bg-[var(--secondary)] border-2 border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0"></div>
+          <div class="min-w-0">
+            <h2 id="profile-name" class="text-xl sm:text-2xl font-black truncate">訓練家</h2>
+            <p id="profile-subtitle" class="text-xs sm:text-sm font-bold text-[var(--foreground)]/70">訓練家 ID：#0001</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-switch-trainer" type="button"
+            class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-sm sm:text-base font-black cursor-pointer transition flex items-center gap-1.5">
+            <span>🔄</span>
+            <span>切換訓練家</span>
+          </button>
+          <button id="btn-close-profile" type="button"
+            class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black cursor-pointer transition">
+            ✕ 關閉
+          </button>
+        </div>
+      </div>
+
+      <!-- 個人檔案內容（可捲動） -->
+      <div id="profile-body" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 bg-[var(--background)]"></div>
     </div>
   </div>
 
@@ -1911,6 +2028,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       wrongCardWord: document.getElementById('wrong-card-word'),
       btnWrongCardSpeak: document.getElementById('btn-wrong-card-speak'),
       btnWrongCardClose: document.getElementById('btn-wrong-card-close'),
+      viewTrainer: document.getElementById('view-trainer'),
+      btnOpenProfile: document.getElementById('btn-open-profile'),
+      btnBallCounter: document.getElementById('btn-ball-counter'),
+      headerTrainerAvatar: document.getElementById('header-trainer-avatar'),
+      headerTrainerName: document.getElementById('header-trainer-name'),
+      trainerListPanel: document.getElementById('trainer-list-panel'),
+      trainerCardsGrid: document.getElementById('trainer-cards-grid'),
+      btnShowCreateTrainer: document.getElementById('btn-show-create-trainer'),
+      trainerCreatePanel: document.getElementById('trainer-create-panel'),
+      trainerNameInput: document.getElementById('trainer-name-input'),
+      trainerNameError: document.getElementById('trainer-name-error'),
+      btnAvatarTabPokemon: document.getElementById('btn-avatar-tab-pokemon'),
+      btnAvatarTabTrainer: document.getElementById('btn-avatar-tab-trainer'),
+      trainerAvatarGrid: document.getElementById('trainer-avatar-grid'),
+      btnCancelCreateTrainer: document.getElementById('btn-cancel-create-trainer'),
+      btnConfirmCreateTrainer: document.getElementById('btn-confirm-create-trainer'),
+      trainerProfileModal: document.getElementById('trainer-profile-modal'),
+      profileAvatar: document.getElementById('profile-avatar'),
+      profileName: document.getElementById('profile-name'),
+      profileSubtitle: document.getElementById('profile-subtitle'),
+      btnSwitchTrainer: document.getElementById('btn-switch-trainer'),
+      btnCloseProfile: document.getElementById('btn-close-profile'),
+      profileBody: document.getElementById('profile-body'),
       labModesGrid: document.getElementById('lab-modes-grid'),
       viewBattleLab: document.getElementById('view-battle-lab'),
       btnLabExit: document.getElementById('btn-lab-exit'),
@@ -1973,16 +2113,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       cancelAutoAdvance();
       if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
       if (typeof closeDexModal === 'function') closeDexModal(false);
+      if (typeof closeProfileModal === 'function') closeProfileModal(false);
       if (typeof closeParentalGate === 'function') closeParentalGate();
       state.screen = screenName;
       const isFullscreenOverlay = (screenName === 'game' || screenName === 'preview' || screenName === 'lab');
 
-      // 全螢幕預習、答題與戰鬥道館時隱藏底層容器與頁面捲軸
+      // 全螢幕預習、答題與戰鬥道館時隱藏底層容器與頁面捲軸；訓練家選擇頁隱藏頂部工具列
       els.appContainer.classList.toggle('hidden', isFullscreenOverlay);
+      if (els.appHeader) els.appHeader.classList.toggle('hidden', screenName === 'trainer');
       document.body.style.overflow = isFullscreenOverlay ? 'hidden' : '';
       if (!isFullscreenOverlay) exitBrowserFullscreenIfActive();
 
       const map = {
+        trainer: els.viewTrainer,
         home: els.viewHome,
         setup: els.viewSetup,
         preview: els.viewPreview,
@@ -2445,12 +2588,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const rank = getRankForScore(score);
       const elapsed = Date.now() - ch.startTime;
 
+      const tierPrefix = state.activeTier ? `${state.activeTier.name}・` : `${DIFFICULTIES[state.difficultyIndex].label}・`;
+      if (typeof recordTrainerChallengeFinish === 'function') {
+        recordTrainerChallengeFinish({
+          rankId: rank.id,
+          rankName: rank.name,
+          score,
+          label: `${tierPrefix}${ch.totalQuestions} 題`,
+          region: state.activeRegion,
+          isRetry: Boolean(ch.isRetry)
+        });
+      }
+
       showScreen('result', 'right');
 
       els.resultBallSvg.innerHTML = rank.svg;
       els.resultRankBadge.textContent = rank.name;
       els.resultRankBadge.setAttribute('style', rank.badgeStyle);
-      const tierPrefix = state.activeTier ? `${state.activeTier.name}・` : `${DIFFICULTIES[state.difficultyIndex].label}・`;
       els.resultModeBadge.textContent = ch.isRetry
         ? `${tierPrefix}錯誤重考（${ch.totalQuestions} 題）`
         : `${tierPrefix}${ch.totalQuestions} 題挑戰`;
@@ -2603,8 +2757,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         els.rulePill.textContent = state.roundRuleLabel;
       }
 
-      els.starCount.textContent = String(state.stars);
-      els.gameStarCount.textContent = String(state.stars);
+      const totalBalls = typeof getTrainerTotalBalls === 'function' ? getTrainerTotalBalls() : state.stars;
+      els.starCount.textContent = String(totalBalls);
+      els.gameStarCount.textContent = String(totalBalls);
       els.caughtBadge.textContent = `${state.caughtIds.size}/506`;
     }
 
@@ -2820,12 +2975,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const color = LINE_COLORS[state.matches.size % LINE_COLORS.length];
         state.matches.set(leftId, { rightId, color });
         state.caughtIds.add(leftId);
+        const firstTry = !state.roundErroredLeftIds.has(leftId);
 
         if (state.appMode === 'challenge' && state.challenge.active) {
           state.challenge.totalPairs += 1;
-          if (!state.roundErroredLeftIds.has(leftId)) {
+          if (firstTry) {
             state.challenge.perfectPairs += 1;
           }
+        }
+        if (typeof recordTrainerMatchResult === 'function') {
+          recordTrainerMatchResult(leftId, true, firstTry);
         }
 
         playCorrectSound();
@@ -2842,6 +3001,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       } else {
         state.roundErroredLeftIds.add(leftId);
         if (typeof sessionLabWrongIds !== 'undefined') sessionLabWrongIds.add(leftId);
+        if (typeof recordTrainerMatchResult === 'function') {
+          recordTrainerMatchResult(leftId, false, false);
+        }
         if (state.appMode === 'challenge' && state.challenge.active) {
           state.challenge.mistakeCount += 1;
           state.challenge.wrongMap.set(leftId, (state.challenge.wrongMap.get(leftId) || 0) + 1);
@@ -3054,13 +3216,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function createDexCardHtml(p) {
       const caught = state.caughtIds.has(p.id);
       const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : (p.region === 'hoenn' ? '豐緣' : '帕底亞'));
+      if (!caught) {
+        return `
+          <button type="button" data-dex-locked="1"
+            class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)]/65 opacity-90 hover:border-[var(--primary)] transition cursor-pointer">
+            <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/55">
+              <span>${p.code}</span>
+              <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--card)]/70">🔒 ${regTag}</span>
+            </div>
+            <img src="${p.img}" alt="尚未收服的寶可夢" loading="lazy" decoding="async"
+              class="poke-img w-20 h-20 object-contain pointer-events-none"
+              style="filter: brightness(0) opacity(0.72);" />
+            <div class="flex items-center justify-center py-1.5 text-lg sm:text-xl font-black tracking-widest text-[var(--foreground)]/45">？？？</div>
+          </button>`;
+      }
       return `
         <button type="button" data-dex-speak="${p.name}"
           class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
           style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
           <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
             <span>${p.code}</span>
-            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">${caught ? '🔴 ' : ''}${regTag}</span>
+            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">🔴 ${regTag}</span>
           </div>
           <img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="poke-img w-20 h-20 object-contain" />
           <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(p, true)}</div>
@@ -3095,13 +3271,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
       const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
       const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
-      els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）`;
+      els.dexSummary.textContent = `已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）｜答對即可點亮圖鑑！`;
 
       const q = state.dexQuery.trim();
       dexFilteredCache = POKEMON_LIST.filter(p => {
         if (state.dexRegion !== 'all' && p.region !== state.dexRegion) return false;
         if (state.dexFilterLen !== 'all' && p.len !== Number(state.dexFilterLen)) return false;
-        if (q && !p.name.includes(q) && !p.code.includes(q) && !String(p.num).includes(q)) return false;
+        if (q) {
+          const codeMatch = p.code.includes(q) || String(p.num).includes(q);
+          const nameMatch = state.caughtIds.has(p.id) && p.name.includes(q);
+          if (!codeMatch && !nameMatch) return false;
+        }
         return true;
       });
       dexRenderedCount = 0;
@@ -3124,6 +3304,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       cancelAutoAdvance();
       if (typeof closeParentalGate === 'function') closeParentalGate();
       if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
+      if (typeof closeProfileModal === 'function') closeProfileModal(false);
       playSelectSound();
       renderDexGrid();
       els.dexModal.classList.remove('hidden');
@@ -3155,6 +3336,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function openParentalGate(reasonText, onUnlock) {
       if (typeof closeDexModal === 'function') closeDexModal(false);
       if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
+      if (typeof closeProfileModal === 'function') closeProfileModal(false);
       const a = 3 + Math.floor(Math.random() * 6); // 3..8
       const b = 2 + Math.floor(Math.random() * 5); // 2..6
       const answer = a + b;
@@ -3390,10 +3572,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (e.target === els.dexModal) closeDexModal(true);
     });
     els.dexGrid.addEventListener('click', e => {
-      const btn = e.target.closest('button[data-dex-speak]');
-      if (!btn) return;
-      playSelectSound();
-      speakText(btn.dataset.dexSpeak);
+      const speakBtn = e.target.closest('button[data-dex-speak]');
+      if (speakBtn) {
+        playSelectSound();
+        speakText(speakBtn.dataset.dexSpeak);
+        return;
+      }
+      const lockedBtn = e.target.closest('button[data-dex-locked]');
+      if (lockedBtn) {
+        playSelectSound();
+        speakText('這隻寶可夢還沒收服喔，快去答題收服牠吧');
+      }
     });
     if (els.btnDexLoadMore) {
       els.btnDexLoadMore.addEventListener('click', () => {
@@ -5502,7 +5691,598 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     els.btnLabZhuyin.addEventListener('click', toggleZhuyin);
     els.btnLabSound.addEventListener('click', toggleSound);
 
-    // 啟動：預設顯示地區選擇＋四大寶可夢快速開玩首頁＋實驗功能區
+    // =========================================================================
+    // 19. 訓練家 ID 系統（Cookie 紀錄、歷代御三家／訓練家頭像、個人檔案與切換）
+    // =========================================================================
+    const COOKIE_TRAINERS_KEY = 'pm_trainers_index';
+    const COOKIE_ACTIVE_KEY = 'pm_active_trainer';
+    const LS_STATS_PREFIX = 'pm_trainer_stats_';
+
+    // 歷代基礎御三家寶可夢（關都 / 城都 / 豐緣 / 帕底亞 共 12 隻）
+    const STARTER_AVATAR_IDS = ['1', '4', '7', '152', '155', '158', '252', '255', '258', '906', '909', '912'];
+
+    // 歷代本傳遊戲經典訓練家 SVG 頭像（8 款，全離線不破圖）
+    const CLASSIC_TRAINER_AVATARS = [
+      { id: 'red',     name: '關都・赤紅',   bg: '#fee2e2', cap: '#dc2626', accent: '#ffffff', hair: '#1f2937', skin: '#fde68a', shirt: '#dc2626' },
+      { id: 'leaf',    name: '關都・碧藍',   bg: '#dcfce7', cap: '#ffffff', accent: '#ef4444', hair: '#92400e', skin: '#fde68a', shirt: '#16a34a' },
+      { id: 'ethan',   name: '城都・阿響',   bg: '#fef9c3', cap: '#eab308', accent: '#1f2937', hair: '#1f2937', skin: '#fde68a', shirt: '#dc2626' },
+      { id: 'lyra',    name: '城都・琴音',   bg: '#fce7f3', cap: '#ffffff', accent: '#ec4899', hair: '#78350f', skin: '#fde68a', shirt: '#2563eb' },
+      { id: 'brendan', name: '豐緣・祐樹',   bg: '#e0f2fe', cap: '#f8fafc', accent: '#16a34a', hair: '#1f2937', skin: '#fde68a', shirt: '#ef4444' },
+      { id: 'may',     name: '豐緣・小遙',   bg: '#ffedd5', cap: '#ef4444', accent: '#ffffff', hair: '#92400e', skin: '#fde68a', shirt: '#f97316' },
+      { id: 'florian', name: '帕底亞・橘子', bg: '#ffedd5', cap: '#f97316', accent: '#fbbf24', hair: '#374151', skin: '#fde68a', shirt: '#ea580c' },
+      { id: 'juliana', name: '帕底亞・葡萄', bg: '#f3e8ff', cap: '#7c3aed', accent: '#f59e0b', hair: '#451a03', skin: '#fde68a', shirt: '#6d28d9' }
+    ];
+
+    function renderClassicTrainerSvg(t) {
+      return `
+        <svg viewBox="0 0 80 80" class="w-full h-full" aria-hidden="true">
+          <rect width="80" height="80" rx="20" fill="${t.bg}"/>
+          <!-- 肩膀衣服 -->
+          <path d="M16 80 C18 62, 62 62, 64 80 Z" fill="${t.shirt}" stroke="#1f2937" stroke-width="2.5"/>
+          <path d="M34 65 L40 75 L46 65" fill="${t.accent}" stroke="#1f2937" stroke-width="2" stroke-linejoin="round"/>
+          <!-- 頭髮與臉 -->
+          <circle cx="40" cy="42" r="19" fill="${t.hair}"/>
+          <circle cx="40" cy="45" r="16" fill="${t.skin}" stroke="#1f2937" stroke-width="2.2"/>
+          <!-- 眼睛與微笑 -->
+          <circle cx="34" cy="45" r="2.4" fill="#1f2937"/>
+          <circle cx="46" cy="45" r="2.4" fill="#1f2937"/>
+          <circle cx="33.2" cy="44.2" r="0.8" fill="#ffffff"/>
+          <circle cx="45.2" cy="44.2" r="0.8" fill="#ffffff"/>
+          <path d="M35 52 Q40 56 45 52" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 經典訓練家帽子 -->
+          <path d="M21 36 C21 20, 59 20, 59 36 Z" fill="${t.cap}" stroke="#1f2937" stroke-width="2.4"/>
+          <path d="M18 35 Q40 30 62 35 Q62 39 58 39 Q40 35 22 39 Q18 39 18 35 Z" fill="${t.cap}" stroke="#1f2937" stroke-width="2.2"/>
+          <path d="M31 28 A9 9 0 0 1 49 28 Z" fill="${t.accent}" stroke="#1f2937" stroke-width="1.6"/>
+        </svg>`;
+    }
+
+    function renderAvatarHtml(avatarType, avatarId, sizeCls = 'w-full h-full') {
+      if (avatarType === 'trainer') {
+        const t = CLASSIC_TRAINER_AVATARS.find(x => x.id === avatarId) || CLASSIC_TRAINER_AVATARS[0];
+        return `<div class="${sizeCls} flex items-center justify-center">${renderClassicTrainerSvg(t)}</div>`;
+      }
+      const p = POKEMON_BY_ID.get(String(avatarId)) || POKEMON_BY_ID.get('1');
+      if (!p) return '';
+      return `<img src="${p.img}" alt="${p.name}" class="${sizeCls} object-contain p-0.5" />`;
+    }
+
+    function setCookie(name, value, days = 365) {
+      try {
+        const maxAge = days * 86400;
+        document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax`;
+      } catch (e) {}
+    }
+
+    function getCookie(name) {
+      try {
+        const target = encodeURIComponent(name) + '=';
+        const parts = (document.cookie || '').split(';');
+        for (const raw of parts) {
+          const s = raw.trim();
+          if (s.startsWith(target)) return decodeURIComponent(s.slice(target.length));
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function createEmptyStats() {
+      return {
+        caughtIds: [],
+        balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        completedChallenges: 0,
+        totalAnswered: 0,
+        totalCorrect: 0,
+        totalFirstTryCorrect: 0,
+        currentStreak: 0,
+        bestStreak: 0,
+        wrongPokemonCounts: {},
+        wrongCharCounts: {},
+        correctPokemonCounts: {},
+        studyDays: [],
+        recentHistory: []
+      };
+    }
+
+    let trainerIndex = [];
+    let activeTrainerId = null;
+    let activeTrainerStats = createEmptyStats();
+    let creatorAvatarTab = 'pokemon';
+    let creatorSelectedAvatar = { type: 'pokemon', id: '1' };
+
+    function loadTrainerIndex() {
+      let raw = getCookie(COOKIE_TRAINERS_KEY);
+      if (!raw) {
+        try { raw = localStorage.getItem(COOKIE_TRAINERS_KEY); } catch (e) {}
+      }
+      try {
+        const parsed = raw ? JSON.parse(raw) : [];
+        trainerIndex = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        trainerIndex = [];
+      }
+      let savedActive = getCookie(COOKIE_ACTIVE_KEY);
+      if (!savedActive) {
+        try { savedActive = localStorage.getItem(COOKIE_ACTIVE_KEY); } catch (e) {}
+      }
+      activeTrainerId = trainerIndex.some(t => t.id === savedActive) ? savedActive : null;
+    }
+
+    function saveTrainerIndex() {
+      const compact = trainerIndex.map(t => ({
+        id: t.id,
+        name: t.name,
+        avatarType: t.avatarType,
+        avatarId: t.avatarId,
+        balls: t.balls || { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        caughtCount: t.caughtCount || 0,
+        createdAt: t.createdAt
+      }));
+      const json = JSON.stringify(compact);
+      setCookie(COOKIE_TRAINERS_KEY, json, 365);
+      try { localStorage.setItem(COOKIE_TRAINERS_KEY, json); } catch (e) {}
+      if (activeTrainerId) {
+        setCookie(COOKIE_ACTIVE_KEY, activeTrainerId, 365);
+        try { localStorage.setItem(COOKIE_ACTIVE_KEY, activeTrainerId); } catch (e) {}
+      }
+    }
+
+    function loadTrainerStats(trainerId) {
+      let raw = null;
+      try { raw = localStorage.getItem(LS_STATS_PREFIX + trainerId); } catch (e) {}
+      if (!raw) raw = getCookie(LS_STATS_PREFIX + trainerId);
+      const base = createEmptyStats();
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          Object.assign(base, parsed);
+          base.balls = Object.assign({ pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 }, parsed.balls || {});
+        } catch (e) {}
+      }
+      return base;
+    }
+
+    function saveActiveTrainerStats() {
+      if (!activeTrainerId) return;
+      activeTrainerStats.caughtIds = Array.from(state.caughtIds);
+      const meta = trainerIndex.find(t => t.id === activeTrainerId);
+      if (meta) {
+        meta.balls = { ...activeTrainerStats.balls };
+        meta.caughtCount = activeTrainerStats.caughtIds.length;
+      }
+      saveTrainerIndex();
+      try {
+        localStorage.setItem(LS_STATS_PREFIX + activeTrainerId, JSON.stringify(activeTrainerStats));
+      } catch (e) {}
+    }
+
+    function getTodayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTrainerTotalBalls(ballsObj) {
+      const b = ballsObj || activeTrainerStats.balls || {};
+      return (b.pokeball || 0) + (b.greatball || 0) + (b.ultraball || 0) + (b.masterball || 0);
+    }
+
+    function syncHeaderTrainerUI() {
+      const meta = trainerIndex.find(t => t.id === activeTrainerId);
+      if (!meta) return;
+      els.headerTrainerName.textContent = meta.name;
+      els.headerTrainerAvatar.innerHTML = renderAvatarHtml(meta.avatarType, meta.avatarId);
+      updateStatusUI();
+    }
+
+    function selectTrainerAndEnterHome(trainerId) {
+      const meta = trainerIndex.find(t => t.id === trainerId);
+      if (!meta) return;
+      activeTrainerId = trainerId;
+      activeTrainerStats = loadTrainerStats(trainerId);
+      // 若 cookie 有球數但 localStorage 為空，保留 cookie 的球數
+      if (getTrainerTotalBalls(activeTrainerStats.balls) === 0 && getTrainerTotalBalls(meta.balls) > 0) {
+        activeTrainerStats.balls = { ...meta.balls };
+      }
+      state.caughtIds = new Set(activeTrainerStats.caughtIds || []);
+      state.stars = getTrainerTotalBalls(activeTrainerStats.balls);
+      saveTrainerIndex();
+      syncHeaderTrainerUI();
+      showScreen('home', 'right');
+    }
+
+    function recordTrainerMatchResult(pokemonId, isCorrect, isFirstTry) {
+      if (!activeTrainerId) return;
+      const today = getTodayDateStr();
+      if (!activeTrainerStats.studyDays.includes(today)) {
+        activeTrainerStats.studyDays.push(today);
+      }
+      if (isCorrect) {
+        activeTrainerStats.totalAnswered += 1;
+        activeTrainerStats.totalCorrect += 1;
+        if (isFirstTry) {
+          activeTrainerStats.totalFirstTryCorrect += 1;
+          activeTrainerStats.currentStreak += 1;
+          if (activeTrainerStats.currentStreak > activeTrainerStats.bestStreak) {
+            activeTrainerStats.bestStreak = activeTrainerStats.currentStreak;
+          }
+        }
+        activeTrainerStats.correctPokemonCounts[pokemonId] = (activeTrainerStats.correctPokemonCounts[pokemonId] || 0) + 1;
+      } else {
+        activeTrainerStats.currentStreak = 0;
+        activeTrainerStats.wrongPokemonCounts[pokemonId] = (activeTrainerStats.wrongPokemonCounts[pokemonId] || 0) + 1;
+        const p = POKEMON_BY_ID.get(pokemonId);
+        if (p) {
+          for (const ch of new Set(Array.from(p.name))) {
+            activeTrainerStats.wrongCharCounts[ch] = (activeTrainerStats.wrongCharCounts[ch] || 0) + 1;
+          }
+        }
+      }
+      saveActiveTrainerStats();
+    }
+
+    function recordTrainerChallengeFinish({ rankId, rankName, score, label, region, isRetry }) {
+      if (!activeTrainerId) return;
+      const today = getTodayDateStr();
+      if (!activeTrainerStats.studyDays.includes(today)) {
+        activeTrainerStats.studyDays.push(today);
+      }
+      // 以第一次完成的分數為主：非錯誤重考才計入精靈球收集
+      if (!isRetry) {
+        activeTrainerStats.completedChallenges += 1;
+        if (activeTrainerStats.balls[rankId] !== undefined) {
+          activeTrainerStats.balls[rankId] += 1;
+        }
+      }
+      const regMeta = REGIONS.find(r => r.id === region);
+      activeTrainerStats.recentHistory.unshift({
+        date: today,
+        regionName: regMeta ? regMeta.shortName : '關都',
+        label,
+        score,
+        rankId,
+        rankName,
+        isRetry
+      });
+      activeTrainerStats.recentHistory = activeTrainerStats.recentHistory.slice(0, 8);
+      state.stars = getTrainerTotalBalls(activeTrainerStats.balls);
+      saveActiveTrainerStats();
+      updateStatusUI();
+    }
+
+    function renderAvatarPickerGrid() {
+      const isPoke = creatorAvatarTab === 'pokemon';
+      els.btnAvatarTabPokemon.className = `min-h-[48px] px-4 py-2 rounded-xl border-2 text-sm sm:text-base font-black cursor-pointer transition ${isPoke ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
+      els.btnAvatarTabTrainer.className = `min-h-[48px] px-4 py-2 rounded-xl border-2 text-sm sm:text-base font-black cursor-pointer transition ${!isPoke ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
+
+      if (isPoke) {
+        els.trainerAvatarGrid.innerHTML = STARTER_AVATAR_IDS.map(pid => {
+          const p = POKEMON_BY_ID.get(pid);
+          if (!p) return '';
+          const active = creatorSelectedAvatar.type === 'pokemon' && creatorSelectedAvatar.id === pid;
+          return `
+            <button type="button" data-pick-type="pokemon" data-pick-id="${pid}"
+              class="min-h-[84px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 cursor-pointer transition ${active ? 'border-[var(--primary)] bg-[var(--secondary)] ring-2 ring-[var(--primary)] scale-[1.03]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">
+              <img src="${p.img}" alt="${p.name}" class="w-14 h-14 object-contain" />
+              <span class="text-xs font-black truncate max-w-full">${p.name}</span>
+            </button>`;
+        }).join('');
+      } else {
+        els.trainerAvatarGrid.innerHTML = CLASSIC_TRAINER_AVATARS.map(t => {
+          const active = creatorSelectedAvatar.type === 'trainer' && creatorSelectedAvatar.id === t.id;
+          return `
+            <button type="button" data-pick-type="trainer" data-pick-id="${t.id}"
+              class="min-h-[84px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 cursor-pointer transition ${active ? 'border-[var(--primary)] bg-[var(--secondary)] ring-2 ring-[var(--primary)] scale-[1.03]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">
+              <div class="w-14 h-14 rounded-xl overflow-hidden">${renderClassicTrainerSvg(t)}</div>
+              <span class="text-xs font-black truncate max-w-full">${t.name}</span>
+            </button>`;
+        }).join('');
+      }
+
+      els.trainerAvatarGrid.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          creatorSelectedAvatar = { type: btn.dataset.pickType, id: btn.dataset.pickId };
+          playSelectSound();
+          renderAvatarPickerGrid();
+        });
+      });
+    }
+
+    function openTrainerCreator(showCancel = true) {
+      els.trainerListPanel.classList.add('hidden');
+      els.trainerCreatePanel.classList.remove('hidden');
+      els.btnCancelCreateTrainer.classList.toggle('hidden', !showCancel);
+      els.trainerNameInput.value = '';
+      els.trainerNameError.textContent = '';
+      creatorAvatarTab = 'pokemon';
+      creatorSelectedAvatar = { type: 'pokemon', id: STARTER_AVATAR_IDS[0] };
+      renderAvatarPickerGrid();
+    }
+
+    function renderTrainerScreen() {
+      if (trainerIndex.length === 0) {
+        openTrainerCreator(false);
+        return;
+      }
+      els.trainerCreatePanel.classList.add('hidden');
+      els.trainerListPanel.classList.remove('hidden');
+      els.trainerCardsGrid.innerHTML = trainerIndex.map(t => {
+        const totalBalls = getTrainerTotalBalls(t.balls);
+        const caughtCnt = t.caughtCount || 0;
+        const isLast = t.id === activeTrainerId;
+        return `
+          <button type="button" data-select-trainer="${t.id}"
+            class="min-h-[120px] p-4 rounded-2xl border-2 ${isLast ? 'border-[var(--primary)] bg-[var(--secondary)]/70' : 'border-[var(--border)] bg-[var(--background)]'} hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer flex items-center gap-4 text-left shadow-sm">
+            <div class="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0">
+              ${renderAvatarHtml(t.avatarType, t.avatarId)}
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-lg sm:text-xl font-black truncate">${escapeHtmlSimple(t.name)}</span>
+                ${isLast ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">上次</span>' : ''}
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]/75">🔴 精靈球：${totalBalls} 顆</div>
+              <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]/75">📖 圖鑑：${caughtCnt} / 506</div>
+            </div>
+          </button>`;
+      }).join('');
+
+      els.trainerCardsGrid.querySelectorAll('button[data-select-trainer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSelectSound();
+          selectTrainerAndEnterHome(btn.dataset.selectTrainer);
+        });
+      });
+    }
+
+    function escapeHtmlSimple(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function renderProfileModalContent() {
+      const meta = trainerIndex.find(t => t.id === activeTrainerId);
+      if (!meta) return;
+      const st = activeTrainerStats;
+      const balls = st.balls || { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 };
+      const totalBalls = getTrainerTotalBalls(balls);
+      const accuracy = st.totalAnswered > 0 ? Math.round((st.totalFirstTryCorrect / st.totalAnswered) * 100) : 0;
+
+      const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
+      const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
+      const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
+      const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
+
+      els.profileAvatar.innerHTML = renderAvatarHtml(meta.avatarType, meta.avatarId);
+      els.profileName.textContent = meta.name;
+      els.profileSubtitle.textContent = `訓練家 ID：#${meta.id.slice(-4).toUpperCase()}・已累積學習 ${st.studyDays.length} 天`;
+
+      // 最常搞錯的國字 Top 8
+      const topWrongChars = Object.entries(st.wrongCharCounts || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8);
+
+      // 最常搞錯的寶可夢 Top 6
+      const topWrongPokes = Object.entries(st.wrongPokemonCounts || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([id, cnt]) => ({ p: POKEMON_BY_ID.get(id), cnt }))
+        .filter(x => x.p);
+
+      // 最熟練的寶可夢 Top 5
+      const topMasteredPokes = Object.entries(st.correctPokemonCounts || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([id, cnt]) => ({ p: POKEMON_BY_ID.get(id), cnt }))
+        .filter(x => x.p);
+
+      const ballCardsHtml = BALL_RANKS.map(r => `
+        <div class="p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] flex flex-col items-center gap-1.5 text-center">
+          <div class="w-10 h-10">${r.svg}</div>
+          <div class="text-xs font-extrabold text-[var(--foreground)]/75">${r.name}</div>
+          <div class="text-xl font-black tabular-nums">${balls[r.id] || 0}</div>
+        </div>
+      `).join('');
+
+      els.profileBody.innerHTML = `
+        <!-- 1. 收集精靈球（以首次完成分數為主） -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-black">🔴 收集到的精靈球（共 ${totalBalls} 顆）</h3>
+            <span class="text-xs font-bold text-[var(--foreground)]/65">以首次完成挑戰分數計算</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${ballCardsHtml}</div>
+        </div>
+
+        <!-- 2. 答題表現與學習紀錄 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] text-center">
+            <div class="text-xs font-bold text-[var(--foreground)]/70">首次答對率</div>
+            <div class="text-2xl font-black text-[var(--primary)] tabular-nums mt-1">${accuracy}%</div>
+          </div>
+          <div class="p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] text-center">
+            <div class="text-xs font-bold text-[var(--foreground)]/70">總答對題數</div>
+            <div class="text-2xl font-black tabular-nums mt-1">${st.totalCorrect}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] text-center">
+            <div class="text-xs font-bold text-[var(--foreground)]/70">最高連勝 Combo</div>
+            <div class="text-2xl font-black text-[var(--success)] tabular-nums mt-1">🔥 ${st.bestStreak}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] text-center">
+            <div class="text-xs font-bold text-[var(--foreground)]/70">學習打卡天數</div>
+            <div class="text-2xl font-black tabular-nums mt-1">📅 ${st.studyDays.length} 天</div>
+          </div>
+        </div>
+
+        <!-- 3. 各地區圖鑑收服進度 -->
+        <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-black">📖 圖鑑收服進度</h3>
+            <span class="text-sm font-black text-[var(--primary)] tabular-nums">${state.caughtIds.size} / 506</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs sm:text-sm font-bold">
+            <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-center">關都 ${kantoCaught}/151</div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-center">城都 ${johtoCaught}/100</div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-center">豐緣 ${hoennCaught}/135</div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-center">帕底亞 ${paldeaCaught}/120</div>
+          </div>
+        </div>
+
+        <!-- 4. 最常搞錯的國字與寶可夢 -->
+        <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-3">
+          <h3 class="text-base font-black">✏️ 最常搞錯的國字</h3>
+          ${topWrongChars.length > 0 ? `
+            <div class="flex flex-wrap gap-2">
+              ${topWrongChars.map(([ch, cnt]) => `
+                <div class="px-3.5 py-2 rounded-2xl border-2 border-[var(--error)]/40 bg-[var(--secondary)] flex items-center gap-2">
+                  <span class="text-2xl font-black">${escapeHtmlSimple(ch)}</span>
+                  <span class="text-xs font-extrabold text-[var(--error)]">錯 ${cnt} 次</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p class="text-sm font-bold text-[var(--foreground)]/65">目前還沒有答錯的國字，表現超棒！</p>`}
+
+          ${topWrongPokes.length > 0 ? `
+            <div class="pt-2 border-t border-[var(--border)]/40 space-y-2">
+              <div class="text-xs font-extrabold text-[var(--foreground)]/70">常搞混的寶可夢（點擊聽發音複習）</div>
+              <div class="flex flex-wrap gap-2">
+                ${topWrongPokes.map(({ p, cnt }) => `
+                  <button type="button" data-profile-speak="${p.name}"
+                    class="min-h-[48px] px-3 py-1.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer flex items-center gap-2">
+                    <img src="${p.img}" alt="${p.name}" class="w-9 h-9 object-contain" />
+                    <span class="text-sm font-black">${p.name}</span>
+                    <span class="text-xs font-bold text-[var(--error)]">×${cnt}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 5. 最熟練寶可夢 -->
+        ${topMasteredPokes.length > 0 ? `
+          <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-2">
+            <h3 class="text-base font-black">🌟 最熟練的認字明星</h3>
+            <div class="flex flex-wrap gap-2">
+              ${topMasteredPokes.map(({ p, cnt }) => `
+                <button type="button" data-profile-speak="${p.name}"
+                  class="min-h-[48px] px-3 py-1.5 rounded-2xl border-2 border-[var(--success)]/50 bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer flex items-center gap-2">
+                  <img src="${p.img}" alt="${p.name}" class="w-9 h-9 object-contain" />
+                  <span class="text-sm font-black">${p.name}</span>
+                  <span class="text-xs font-bold text-[var(--success)]">對 ${cnt} 次</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- 6. 最近挑戰紀錄 -->
+        ${st.recentHistory.length > 0 ? `
+          <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-2">
+            <h3 class="text-base font-black">📜 最近挑戰紀錄</h3>
+            <div class="space-y-1.5">
+              ${st.recentHistory.slice(0, 5).map(h => `
+                <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                  <span>${escapeHtmlSimple(h.date)}・${escapeHtmlSimple(h.regionName)}・${escapeHtmlSimple(h.label)}${h.isRetry ? '（重考）' : ''}</span>
+                  <span class="font-black text-[var(--primary)]">${h.score} 分・${escapeHtmlSimple(h.rankName)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      els.profileBody.querySelectorAll('button[data-profile-speak]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSelectSound();
+          speakText(btn.dataset.profileSpeak);
+        });
+      });
+    }
+
+    function openProfileModal() {
+      if (!activeTrainerId) return;
+      cancelAutoAdvance();
+      if (typeof closeDexModal === 'function') closeDexModal(false);
+      if (typeof closeParentalGate === 'function') closeParentalGate();
+      if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
+      playSelectSound();
+      renderProfileModalContent();
+      els.trainerProfileModal.classList.remove('hidden');
+      els.trainerProfileModal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeProfileModal(playSound = false) {
+      if (!els.trainerProfileModal) return;
+      const wasOpen = !els.trainerProfileModal.classList.contains('hidden');
+      els.trainerProfileModal.classList.add('hidden');
+      els.trainerProfileModal.classList.remove('flex');
+      const isFullscreenOverlay = (state.screen === 'game' || state.screen === 'preview' || state.screen === 'lab');
+      document.body.style.overflow = isFullscreenOverlay ? 'hidden' : '';
+      if (wasOpen && playSound) playSelectSound();
+    }
+
+    // 訓練家事件綁定
+    els.btnShowCreateTrainer.addEventListener('click', () => {
+      playSelectSound();
+      openTrainerCreator(trainerIndex.length > 0);
+    });
+    els.btnCancelCreateTrainer.addEventListener('click', () => {
+      playSelectSound();
+      renderTrainerScreen();
+    });
+    els.btnAvatarTabPokemon.addEventListener('click', () => {
+      creatorAvatarTab = 'pokemon';
+      if (creatorSelectedAvatar.type !== 'pokemon') {
+        creatorSelectedAvatar = { type: 'pokemon', id: STARTER_AVATAR_IDS[0] };
+      }
+      playSelectSound();
+      renderAvatarPickerGrid();
+    });
+    els.btnAvatarTabTrainer.addEventListener('click', () => {
+      creatorAvatarTab = 'trainer';
+      if (creatorSelectedAvatar.type !== 'trainer') {
+        creatorSelectedAvatar = { type: 'trainer', id: CLASSIC_TRAINER_AVATARS[0].id };
+      }
+      playSelectSound();
+      renderAvatarPickerGrid();
+    });
+    els.btnConfirmCreateTrainer.addEventListener('click', () => {
+      const name = els.trainerNameInput.value.trim();
+      if (!name) {
+        playWrongSound();
+        els.trainerNameError.textContent = '請先輸入訓練家名字喔！';
+        els.trainerNameInput.focus();
+        return;
+      }
+      const newId = 'tr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const newTrainer = {
+        id: newId,
+        name,
+        avatarType: creatorSelectedAvatar.type,
+        avatarId: creatorSelectedAvatar.id,
+        balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        caughtCount: 0,
+        createdAt: getTodayDateStr()
+      };
+      trainerIndex.push(newTrainer);
+      saveTrainerIndex();
+      playCorrectSound();
+      selectTrainerAndEnterHome(newId);
+    });
+
+    els.btnOpenProfile.addEventListener('click', openProfileModal);
+    els.btnBallCounter.addEventListener('click', openProfileModal);
+    els.btnCloseProfile.addEventListener('click', () => closeProfileModal(true));
+    els.trainerProfileModal.addEventListener('click', e => {
+      if (e.target === els.trainerProfileModal) closeProfileModal(true);
+    });
+    els.btnSwitchTrainer.addEventListener('click', () => {
+      playSelectSound();
+      closeProfileModal(false);
+      renderTrainerScreen();
+      showScreen('trainer', 'left');
+    });
+
+    // 啟動：先載入訓練家清單，重整網站時優先跳出訓練家選擇頁面
     renderRegionTabs();
     renderQuickTiers();
     renderLabModesGrid();
@@ -5510,7 +6290,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     renderDifficultyCards();
     renderLengthCards();
     renderAutoDelayBtns();
-    showScreen('home', 'right');
+    loadTrainerIndex();
+    renderTrainerScreen();
+    showScreen('trainer', 'right');
   </script>
 </body>
 </html>

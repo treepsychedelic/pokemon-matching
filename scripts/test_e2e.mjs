@@ -109,6 +109,76 @@ async function runSuite() {
     };
 
     // -----------------------------------------------------------------------
+    // T00: 訓練家選擇頁啟動、建立訓練家（御三家＋歷代訓練家頭像）、個人檔案與切換
+    // -----------------------------------------------------------------------
+    await runTest('T00_TrainerSelectCreateAndProfile', async () => {
+      const info = await evalJS(`
+        // 啟動優先進入訓練家選擇頁，隱藏頂部 header
+        const trainerVisible = !document.getElementById('view-trainer').classList.contains('hidden');
+        const headerHidden = document.getElementById('app-header').classList.contains('hidden');
+        const starterCount = document.querySelectorAll('#trainer-avatar-grid button[data-pick-type="pokemon"]').length;
+
+        // 切換歷代訓練家頭像分頁
+        document.getElementById('btn-avatar-tab-trainer').click();
+        const classicCount = document.querySelectorAll('#trainer-avatar-grid button[data-pick-type="trainer"]').length;
+        document.getElementById('btn-avatar-tab-pokemon').click();
+
+        // 空名字不可建立
+        document.getElementById('btn-confirm-create-trainer').click();
+        const emptyErrShown = document.getElementById('trainer-name-error').textContent.includes('名字');
+
+        // 建立第一位訓練家「小智」
+        document.getElementById('trainer-name-input').value = '小智';
+        document.getElementById('btn-confirm-create-trainer').click();
+
+        const enteredHome = !document.getElementById('view-home').classList.contains('hidden');
+        const headerVisible = !document.getElementById('app-header').classList.contains('hidden');
+        const headerName = document.getElementById('header-trainer-name').textContent.trim();
+        const hasPokeballSvg = !!document.querySelector('#btn-ball-counter svg');
+
+        // 開啟個人檔案並切換訓練家
+        document.getElementById('btn-open-profile').click();
+        const profileOpened = !document.getElementById('trainer-profile-modal').classList.contains('hidden');
+        const profileBodyLocked = document.body.style.overflow === 'hidden';
+        document.getElementById('btn-switch-trainer').click();
+        const backToTrainer = !document.getElementById('view-trainer').classList.contains('hidden');
+        const listedTrainers = document.querySelectorAll('#trainer-cards-grid button[data-select-trainer]').length;
+
+        // 建立第二位訓練家「小霞」（選歷代訓練家頭像）
+        document.getElementById('btn-show-create-trainer').click();
+        document.getElementById('btn-avatar-tab-trainer').click();
+        document.querySelector('#trainer-avatar-grid button[data-pick-id="may"]')?.click();
+        document.getElementById('trainer-name-input').value = '小霞';
+        document.getElementById('btn-confirm-create-trainer').click();
+        const secondName = document.getElementById('header-trainer-name').textContent.trim();
+
+        // 切回第一位訓練家「小智」繼續後續測試
+        document.getElementById('btn-open-profile').click();
+        document.getElementById('btn-switch-trainer').click();
+        const cards = [...document.querySelectorAll('#trainer-cards-grid button[data-select-trainer]')];
+        cards[0].click();
+        const switchedBackName = document.getElementById('header-trainer-name').textContent.trim();
+
+        return {
+          trainerVisible, headerHidden, starterCount, classicCount, emptyErrShown,
+          enteredHome, headerVisible, headerName, hasPokeballSvg,
+          profileOpened, profileBodyLocked, backToTrainer, listedTrainers,
+          secondName, switchedBackName
+        };
+      `);
+      assert(info.trainerVisible && info.headerHidden, `Should boot on trainer view with header hidden: ${JSON.stringify(info)}`);
+      assert(info.starterCount === 12, `Expected 12 starter avatars, got ${info.starterCount}`);
+      assert(info.classicCount === 8, `Expected 8 classic trainer avatars, got ${info.classicCount}`);
+      assert(info.emptyErrShown, 'Empty trainer name should show validation message');
+      assert(info.enteredHome && info.headerVisible && info.headerName === '小智' && info.hasPokeballSvg,
+        `Entering home after create failed: ${JSON.stringify(info)}`);
+      assert(info.profileOpened && info.profileBodyLocked && info.backToTrainer && info.listedTrainers === 1,
+        `Profile / switch trainer failed: ${JSON.stringify(info)}`);
+      assert(info.secondName === '小霞' && info.switchedBackName === '小智',
+        `Multi-trainer switch failed: ${JSON.stringify(info)}`);
+    });
+
+    // -----------------------------------------------------------------------
     // T01: 首頁與五大地區切換（關都/城都/豐緣/帕底亞/全部）
     // -----------------------------------------------------------------------
     await runTest('T01_HomeAndRegions', async () => {
@@ -120,11 +190,10 @@ async function runSuite() {
           b.click();
           tierCounts.push(document.querySelectorAll('#quick-tier-grid button').length);
         }
-        // 切回關都
         regionBtns[0].click();
         return { homeVisible, regionCount: regionBtns.length, tierCounts };
       `);
-      assert(info.homeVisible, 'Home view should be visible initially');
+      assert(info.homeVisible, 'Home view should be visible');
       assert(info.regionCount === 5, `Expected 5 region tabs, got ${info.regionCount}`);
       assert(info.tierCounts.every(c => c === 4), `Every region should have 4 quick tiers: ${info.tierCounts}`);
     });
@@ -146,7 +215,6 @@ async function runSuite() {
         document.getElementById('btn-toggle-preview').click();
         const pBack = document.getElementById('preview-toggle-badge').textContent.trim();
 
-        // 聲音預設開，點關閉必須跳出家長鎖
         document.getElementById('btn-toggle-sound').click();
         const gateOpened = !document.getElementById('parental-gate-modal').classList.contains('hidden');
         document.getElementById('btn-parental-cancel').click();
@@ -161,7 +229,7 @@ async function runSuite() {
     });
 
     // -----------------------------------------------------------------------
-    // T03: 上方圖鑑彈窗（分批渲染防異常、捲軸鎖定、地區/字數/搜尋、安全關閉）
+    // T03: 上方圖鑑彈窗（分批渲染防異常、未收服黑影隱藏名字、搜尋防劇透、捲軸鎖定）
     // -----------------------------------------------------------------------
     await runTest('T03_PokedexModal', async () => {
       const res = await evalJS(`
@@ -176,29 +244,34 @@ async function runSuite() {
         const initialCards = grid.children.length;
         const loadMoreVisible = !loadMoreWrap.classList.contains('hidden');
 
+        // 尚未答對前，卡片皆為黑影且隱藏名字（顯示 ？？？，不可出現妙蛙種子）
+        const firstCard = grid.firstElementChild;
+        const firstIsLocked = firstCard?.dataset.dexLocked === '1';
+        const firstHidesName = firstCard?.textContent.includes('？？？') && !firstCard?.textContent.includes('妙蛙種子');
+        const firstImgSilhouette = (firstCard?.querySelector('img')?.style.filter || '').includes('brightness(0)');
+        firstCard?.click(); // 點擊未收服黑影不可報錯
+
         // 載入第二批
         btnLoadMore.click();
         const afterLoadMoreCards = grid.children.length;
 
         // 切換地區（帕底亞）與字數（3字）
-        const paldeaTab = document.querySelector('.dex-region-btn[data-dex-region="paldea"]');
-        paldeaTab.click();
+        document.querySelector('.dex-region-btn[data-dex-region="paldea"]').click();
         const paldeaInitial = grid.children.length;
-
-        const len3Btn = document.querySelector('.dex-filter-btn[data-dex-len="3"]');
-        len3Btn.click();
+        document.querySelector('.dex-filter-btn[data-dex-len="3"]').click();
         const paldea3Initial = grid.children.length;
 
-        // 切回全部與全部字數並測試搜尋與 XSS 防護
+        // 切回全部與全部字數並測試搜尋防劇透（搜未收服名字不命中，搜編號 #025 可找到黑影）
         document.querySelector('.dex-region-btn[data-dex-region="all"]').click();
         document.querySelector('.dex-filter-btn[data-dex-len="all"]').click();
         const searchInput = document.getElementById('dex-search');
         searchInput.value = '皮卡丘';
         searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-        const searchPikaCount = grid.children.length;
+        const uncaughtNameSearchMatches = grid.querySelectorAll('button').length;
 
-        // 點擊卡片聽發音（不可報錯）
-        grid.querySelector('button[data-dex-speak]')?.click();
+        searchInput.value = '#025';
+        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+        const codeSearchMatches = grid.querySelectorAll('button[data-dex-locked="1"]').length;
 
         // 測試無結果＋特殊字元安全跳脫
         searchInput.value = '<img src=x onerror=alert(1)>';
@@ -215,27 +288,28 @@ async function runSuite() {
 
         return {
           opened, bodyLockedOnOpen, initialCards, loadMoreVisible,
+          firstIsLocked, firstHidesName, firstImgSilhouette,
           afterLoadMoreCards, paldeaInitial, paldea3Initial,
-          searchPikaCount, xssInjected, emptyMsg, closed, bodyUnlockedOnClose
+          uncaughtNameSearchMatches, codeSearchMatches,
+          xssInjected, emptyMsg, closed, bodyUnlockedOnClose
         };
       `);
-      assert(res.opened, 'Pokédex modal did not open');
-      assert(res.bodyLockedOnOpen, 'Body scroll should be locked while Pokédex is open');
-      assert(res.initialCards === 40, `Expected initial batched render of 40 cards, got ${res.initialCards}`);
-      assert(res.loadMoreVisible, 'Load-more button should be visible for 506 Pokémon');
+      assert(res.opened && res.bodyLockedOnOpen, 'Pokédex should open and lock body scroll');
+      assert(res.initialCards === 40 && res.loadMoreVisible, `Expected 40 initial cards, got ${res.initialCards}`);
+      assert(res.firstIsLocked && res.firstHidesName && res.firstImgSilhouette,
+        `Uncaught Pokédex card must render silhouette and hide name: ${JSON.stringify(res)}`);
       assert(res.afterLoadMoreCards === 80, `Expected 80 cards after load-more, got ${res.afterLoadMoreCards}`);
-      assert(res.paldeaInitial === 40, `Expected 40 initial Paldea cards, got ${res.paldeaInitial}`);
-      assert(res.paldea3Initial > 0 && res.paldea3Initial <= 40, `Unexpected Paldea 3-char count: ${res.paldea3Initial}`);
-      assert(res.searchPikaCount === 1, `Expected 1 result for 皮卡丘, got ${res.searchPikaCount}`);
+      assert(res.paldeaInitial === 40 && res.paldea3Initial > 0 && res.paldea3Initial <= 40, 'Region/len filters failed');
+      assert(res.uncaughtNameSearchMatches === 0, 'Searching uncaught Pokémon by Chinese name must not reveal it');
+      assert(res.codeSearchMatches === 1, 'Searching uncaught Pokémon by #025 should find silhouette card');
       assert(!res.xssInjected && res.emptyMsg, 'Search empty state must safely escape HTML');
       assert(res.closed && res.bodyUnlockedOnClose, 'Closing Pokédex must hide modal and unlock body scroll');
     });
 
     // -----------------------------------------------------------------------
-    // T04: 快速開玩 → 考前閃卡預習 → 全螢幕配對 → 答錯介紹卡 → 過關返回
+    // T04: 快速開玩 → 考前閃卡預習 → 全螢幕配對 → 答錯介紹卡（不洩漏正解） → 過關返回
     // -----------------------------------------------------------------------
     await runTest('T04_QuickPlayPreviewAndGame', async () => {
-      // 點擊第二階難度（至少 2 個選項，方便測答錯彈窗）
       const previewInfo = await evalJS(`
         const tiers = [...document.querySelectorAll('#quick-tier-grid button')];
         tiers[1].click();
@@ -249,11 +323,9 @@ async function runSuite() {
       assert(previewInfo.inPreview && previewInfo.appHidden && previewInfo.bodyLocked && previewInfo.zhuyinOn,
         `Preview invariants failed: ${JSON.stringify(previewInfo)}`);
 
-      // 等待 260ms 防連點鎖釋放後再點跳過進入正式答題
       await sleep(320);
       await evalJS(`document.getElementById('btn-preview-skip').click();`);
 
-      // 等待轉場與題目渲染完成（最多 3 秒）
       let ready = false;
       for (let i = 0; i < 30; i++) {
         ready = await evalJS(`
@@ -265,7 +337,6 @@ async function runSuite() {
       }
       assert(ready, 'Timed out waiting for fullscreen game board to render');
 
-      // 確認進入 game 畫面，故意配錯一次觸發 #wrong-card-modal（模擬真實兩點點擊 pointerdown + pointerup）
       const wrongTrigger = await evalJS(`
         const tapCard = el => {
           const r = el.getBoundingClientRect();
@@ -285,23 +356,19 @@ async function runSuite() {
       `);
       assert(wrongTrigger.inGame, 'Should be in fullscreen game view');
 
-      // 等待 380ms 晃動後跳出答錯介紹卡
       await sleep(500);
 
       const wrongModalCheck = await evalJS(`
         const modal = document.getElementById('wrong-card-modal');
         const visible = !modal.classList.contains('hidden') && getComputedStyle(modal).display === 'flex';
         const modalText = modal.textContent;
-        const leftName = document.getElementById('left-card-' + ${JSON.stringify('')}) ? '' : '';
         const hasSpeechBubble = !!document.getElementById('wrong-card-speech');
         const hasImg = !!document.getElementById('wrong-card-img').getAttribute('src');
-        const wrongAlt = document.getElementById('wrong-card-img').getAttribute('alt') || '';
         const hasZhuyin = document.getElementById('wrong-card-word').querySelectorAll('.char-unit').length > 0;
-        const leftImgAlt = document.querySelector('#left-card-' + ${JSON.stringify('')} + ' img')?.getAttribute('alt') || '';
         document.getElementById('btn-wrong-card-speak').click();
         document.getElementById('btn-wrong-card-close').click();
         const closed = modal.classList.contains('hidden');
-        return { visible, modalText, hasSpeechBubble, hasImg, wrongAlt, hasZhuyin, closed };
+        return { visible, modalText, hasSpeechBubble, hasImg, hasZhuyin, closed };
       `);
       const targetName = await evalJS(`return document.querySelector('#left-card-' + ${JSON.stringify(wrongTrigger.leftId)} + ' img')?.getAttribute('alt') || '';`);
       assert(wrongModalCheck.visible, 'Wrong-option intro modal should open after wrong match');
@@ -311,7 +378,6 @@ async function runSuite() {
       assert(wrongModalCheck.hasImg && wrongModalCheck.hasZhuyin, 'Wrong modal should render image and Zhuyin');
       assert(wrongModalCheck.closed, 'Wrong modal should close on click');
 
-      // 配對完成本回合並返回首頁
       const clearAndExit = await evalJS(`
         const tapCard = el => {
           const r = el.getBoundingClientRect();
@@ -347,29 +413,24 @@ async function runSuite() {
         const m = qText.match(/(\\d+)\\s*\\+\\s*(\\d+)/);
         const ans = Number(m[1]) + Number(m[2]);
 
-        // 先點錯一次確認不會解鎖
         const choices = [...document.querySelectorAll('#parental-gate-choices button')];
         const wrongBtn = choices.find(b => Number(b.dataset.gateVal) !== ans);
         wrongBtn.click();
         const stillLocked = !document.getElementById('parental-gate-modal').classList.contains('hidden');
 
-        // 點正確答案進入 setup
         const rightBtn = choices.find(b => Number(b.dataset.gateVal) === ans);
         rightBtn.click();
         const inSetup = !document.getElementById('view-setup').classList.contains('hidden');
 
-        // 設定題數挑戰 = 2 題，關閉預習，走完 3 步驟並開玩
         document.getElementById('card-mode-challenge').click();
         const cntInput = document.getElementById('challenge-count-input');
         cntInput.value = '2';
         cntInput.dispatchEvent(new Event('input', { bubbles: true }));
         document.getElementById('btn-step1-next').click();
-        // 選 1對2（確保有多個選項可測答錯）
         const diffBtns = [...document.querySelectorAll('#difficulty-cards button')];
         if (diffBtns[1]) diffBtns[1].click();
         document.getElementById('btn-step2-next').click();
 
-        // 關閉預習以便直接進 game 測 2 題完整結算
         if (document.getElementById('preview-toggle-badge').textContent.trim() === '開') {
           document.getElementById('btn-toggle-preview').click();
         }
@@ -382,10 +443,9 @@ async function runSuite() {
     });
 
     // -----------------------------------------------------------------------
-    // T06: 完整 2 題挑戰結算 → 成績單 → 成績單開啟圖鑑 → 錯題重考 → 回首頁
+    // T06: 完整 2 題挑戰結算 → 訓練家精靈球＋錯字統計＋圖鑑點亮 → 錯題重考 → 回首頁
     // -----------------------------------------------------------------------
     await runTest('T06_ChallengeResultAndRetry', async () => {
-      // 第 1 題故意答錯一次，關閉介紹卡後答對並進入第 2 題
       await evalJS(`
         const tapCard = el => {
           const r = el.getBoundingClientRect();
@@ -419,7 +479,6 @@ async function runSuite() {
       `);
       await sleep(450);
 
-      // 第 2 題直接答對並進成績單
       const resultCheck = await evalJS(`
         const tapCard = el => {
           const r = el.getBoundingClientRect();
@@ -435,14 +494,20 @@ async function runSuite() {
         }
         document.getElementById('btn-next-round').click();
         const inResult = !document.getElementById('view-result').classList.contains('hidden');
-        const scoreText = document.getElementById('result-score').textContent.trim();
-        const rankText = document.getElementById('result-rank-badge').textContent.trim();
+        const ballCountText = document.getElementById('star-count').textContent.trim();
         const retryVisible = !document.getElementById('btn-retry-wrong').classList.contains('hidden');
         const wrongCardsCount = document.getElementById('wrong-review-grid').children.length;
 
-        // 成績單頁開啟並關閉圖鑑
+        // 檢查訓練家檔案已記錄精靈球與最常搞錯的國字
+        document.getElementById('btn-open-profile').click();
+        const profileText = document.getElementById('profile-body').textContent;
+        const profileHasBallAndWrong = profileText.includes('共 1 顆') && profileText.includes('錯 ');
+        document.getElementById('btn-close-profile').click();
+
+        // 成績單頁開啟圖鑑，確認已答對的寶可夢已點亮（有 data-dex-speak）
         document.getElementById('btn-open-dex').click();
         const dexOpenedOnResult = !document.getElementById('dex-modal').classList.contains('hidden');
+        const caughtInDex = document.querySelectorAll('#dex-grid button[data-dex-speak]').length;
         document.getElementById('btn-close-dex').click();
         const dexClosedOnResult = document.getElementById('dex-modal').classList.contains('hidden');
 
@@ -457,11 +522,14 @@ async function runSuite() {
         }
         const backHome = !document.getElementById('view-home').classList.contains('hidden');
         return {
-          inResult, scoreText, rankText, retryVisible, wrongCardsCount,
-          dexOpenedOnResult, dexClosedOnResult, retryStarted, backHome
+          inResult, ballCountText, retryVisible, wrongCardsCount,
+          profileHasBallAndWrong, dexOpenedOnResult, dexClosedOnResult,
+          caughtInDex, retryStarted, backHome
         };
       `);
       assert(resultCheck.inResult, 'Should transition to result screen after last question');
+      assert(resultCheck.ballCountText === '1', `Expected 1 collected Pokéball after first challenge, got ${resultCheck.ballCountText}`);
+      assert(resultCheck.profileHasBallAndWrong, `Profile should record ball and wrong chars: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.retryVisible && resultCheck.wrongCardsCount >= 1,
         `Wrong review/retry should appear: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.dexOpenedOnResult && resultCheck.dexClosedOnResult,
