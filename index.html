@@ -950,8 +950,8 @@
   </main>
 
   <!-- 寶可夢國字圖鑑複習彈窗（關都＋城都＋豐緣＋帕底亞 506） -->
-  <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/60">
-    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl w-full max-w-5xl h-[92dvh] max-h-[92dvh] flex flex-col shadow-xl overflow-hidden animate-pop">
+  <div id="dex-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/60" role="dialog" aria-modal="true" aria-label="寶可夢國字圖鑑">
+    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl w-full max-w-5xl h-[92dvh] max-h-[92dvh] flex flex-col shadow-xl overflow-hidden">
       <!-- 單行精簡頂部標題列（不佔版面、不遮擋寶可夢） -->
       <div class="shrink-0 px-4 py-3 border-b-2 border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--card)]">
         <div class="min-w-0">
@@ -959,13 +959,13 @@
           <p id="dex-summary" class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75 truncate">已收服 0 / 506 隻</p>
         </div>
         <button id="btn-close-dex" type="button"
-          class="shrink-0 min-h-[42px] px-3.5 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm font-black cursor-pointer">
+          class="shrink-0 min-h-[48px] px-4 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black cursor-pointer">
           ✕ 關閉
         </button>
       </div>
 
       <!-- 單一可捲動主區域：篩選列隨捲動收起，最大化寶可夢瀏覽空間 -->
-      <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3 bg-[var(--background)]">
+      <div id="dex-scroll-body" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3 bg-[var(--background)]">
         <!-- 地區切換（單行橫向滑動，不折行佔高） -->
         <div id="dex-region-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           <button type="button" data-dex-region="all" class="dex-region-btn shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">🌏 全部 (506)</button>
@@ -988,8 +988,16 @@
           </div>
         </div>
 
-        <!-- 寶可夢卡片網格 -->
+        <!-- 寶可夢卡片網格（分批渲染，避免一次載入 506 張大圖造成行動裝置異常） -->
         <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-1"></div>
+
+        <!-- 分批載入更多按鈕 -->
+        <div id="dex-load-more-wrap" class="hidden pt-2 pb-4 flex justify-center">
+          <button id="btn-dex-load-more" type="button"
+            class="min-h-[64px] px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-base font-black cursor-pointer shadow-sm">
+            ⬇️ 載入更多寶可夢
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1880,7 +1888,10 @@
       btnPreviewPrev: document.getElementById('btn-preview-prev'),
       btnPreviewNext: document.getElementById('btn-preview-next'),
       dexModal: document.getElementById('dex-modal'),
+      dexScrollBody: document.getElementById('dex-scroll-body'),
       dexGrid: document.getElementById('dex-grid'),
+      dexLoadMoreWrap: document.getElementById('dex-load-more-wrap'),
+      btnDexLoadMore: document.getElementById('btn-dex-load-more'),
       dexSummary: document.getElementById('dex-summary'),
       dexSearch: document.getElementById('dex-search'),
       dexFilters: document.getElementById('dex-filters'),
@@ -1947,6 +1958,11 @@
       if (els.wrongCardModal) {
         els.wrongCardModal.classList.toggle('hide-zhuyin', !state.showZhuyin);
       }
+      if (els.dexGrid) {
+        els.dexGrid.querySelectorAll('button').forEach(b => {
+          b.classList.toggle('hide-zhuyin', !state.showZhuyin);
+        });
+      }
       els.wrongReviewGrid.querySelectorAll('button').forEach(b => {
         b.classList.toggle('hide-zhuyin', !state.showZhuyin);
       });
@@ -1955,6 +1971,8 @@
     function showScreen(screenName, direction = 'right') {
       cancelAutoAdvance();
       if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
+      if (typeof closeDexModal === 'function') closeDexModal(false);
+      if (typeof closeParentalGate === 'function') closeParentalGate();
       state.screen = screenName;
       const isFullscreenOverlay = (screenName === 'game' || screenName === 'preview' || screenName === 'lab');
 
@@ -3027,49 +3045,103 @@
     }
 
     // =========================================================================
-    // 16. 關都＋城都＋豐緣＋帕底亞 506 寶可夢圖鑑彈窗
+    // 16. 關都＋城都＋豐緣＋帕底亞 506 寶可夢圖鑑彈窗（分批渲染防卡頓與記憶體異常）
     // =========================================================================
+    const DEX_PAGE_SIZE = 40;
+    let dexFilteredCache = [];
+    let dexRenderedCount = 0;
+
+    function createDexCardHtml(p) {
+      const caught = state.caughtIds.has(p.id);
+      const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : (p.region === 'hoenn' ? '豐緣' : '帕底亞'));
+      return `
+        <button type="button" data-dex-speak="${p.name}"
+          class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
+          style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
+          <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
+            <span>${p.code}</span>
+            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">${caught ? '🔴 ' : ''}${regTag}</span>
+          </div>
+          <img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="poke-img w-20 h-20 object-contain" />
+          <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(p, true)}</div>
+        </button>`;
+    }
+
+    function updateDexLoadMoreUI() {
+      if (!els.dexLoadMoreWrap || !els.btnDexLoadMore) return;
+      const remaining = dexFilteredCache.length - dexRenderedCount;
+      if (remaining > 0) {
+        els.dexLoadMoreWrap.classList.remove('hidden');
+        els.btnDexLoadMore.textContent = `⬇️ 載入更多寶可夢（還有 ${remaining} 隻）`;
+      } else {
+        els.dexLoadMoreWrap.classList.add('hidden');
+      }
+    }
+
+    function appendDexBatch() {
+      if (dexRenderedCount >= dexFilteredCache.length) {
+        updateDexLoadMoreUI();
+        return;
+      }
+      const nextSlice = dexFilteredCache.slice(dexRenderedCount, dexRenderedCount + DEX_PAGE_SIZE);
+      const html = nextSlice.map(createDexCardHtml).join('');
+      els.dexGrid.insertAdjacentHTML('beforeend', html);
+      dexRenderedCount += nextSlice.length;
+      updateDexLoadMoreUI();
+    }
+
     function renderDexGrid() {
       const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
       const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
       const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
       const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
       els.dexSummary.textContent = `點擊卡片可聽發音練習認字！已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）`;
+
       const q = state.dexQuery.trim();
-      const filtered = POKEMON_LIST.filter(p => {
+      dexFilteredCache = POKEMON_LIST.filter(p => {
         if (state.dexRegion !== 'all' && p.region !== state.dexRegion) return false;
         if (state.dexFilterLen !== 'all' && p.len !== Number(state.dexFilterLen)) return false;
         if (q && !p.name.includes(q) && !p.code.includes(q) && !String(p.num).includes(q)) return false;
         return true;
       });
+      dexRenderedCount = 0;
+      els.dexGrid.innerHTML = '';
+      if (els.dexScrollBody) els.dexScrollBody.scrollTop = 0;
 
-      if (filtered.length === 0) {
-        els.dexGrid.innerHTML = `<div class="col-span-full py-10 text-center text-sm font-bold text-[var(--foreground)]/70">找不到符合「${q}」的寶可夢</div>`;
+      if (dexFilteredCache.length === 0) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'col-span-full py-10 text-center text-sm font-bold text-[var(--foreground)]/70';
+        emptyDiv.textContent = `找不到符合「${q}」的寶可夢`;
+        els.dexGrid.appendChild(emptyDiv);
+        updateDexLoadMoreUI();
         return;
       }
 
-      els.dexGrid.innerHTML = filtered.map(p => {
-        const caught = state.caughtIds.has(p.id);
-        const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : (p.region === 'hoenn' ? '豐緣' : '帕底亞'));
-        return `
-          <button type="button" data-dex-speak="${p.name}"
-            class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
-            style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
-            <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
-              <span>${p.code}</span>
-              <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">${caught ? '🔴 ' : ''}${regTag}</span>
-            </div>
-            <img src="${p.img}" alt="${p.name}" loading="lazy" class="poke-img w-20 h-20 object-contain" />
-            <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(p, true)}</div>
-          </button>`;
-      }).join('');
+      appendDexBatch();
+    }
 
-      els.dexGrid.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          playSelectSound();
-          speakText(btn.dataset.dexSpeak);
-        });
-      });
+    function openDexModal() {
+      cancelAutoAdvance();
+      if (typeof closeParentalGate === 'function') closeParentalGate();
+      if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
+      playSelectSound();
+      renderDexGrid();
+      els.dexModal.classList.remove('hidden');
+      els.dexModal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDexModal(playSound = false) {
+      if (!els.dexModal) return;
+      const wasOpen = !els.dexModal.classList.contains('hidden');
+      els.dexModal.classList.add('hidden');
+      els.dexModal.classList.remove('flex');
+      const isFullscreenOverlay = (state.screen === 'game' || state.screen === 'preview' || state.screen === 'lab');
+      document.body.style.overflow = isFullscreenOverlay ? 'hidden' : '';
+      if (wasOpen) {
+        try { window.speechSynthesis?.cancel(); } catch (e) {}
+        if (playSound) playSelectSound();
+      }
     }
 
     // =========================================================================
@@ -3081,6 +3153,8 @@
     }
 
     function openParentalGate(reasonText, onUnlock) {
+      if (typeof closeDexModal === 'function') closeDexModal(false);
+      if (typeof closeWrongIntroModal === 'function') closeWrongIntroModal(false);
       const a = 3 + Math.floor(Math.random() * 6); // 3..8
       const b = 2 + Math.floor(Math.random() * 5); // 2..6
       const answer = a + b;
@@ -3310,25 +3384,32 @@
       speakCurrentPreview();
     });
 
-    els.btnOpenDex.addEventListener('click', () => {
-      cancelAutoAdvance();
-      playSelectSound();
-      renderDexGrid();
-      els.dexModal.classList.remove('hidden');
-      els.dexModal.classList.add('flex');
-    });
-
-    els.btnCloseDex.addEventListener('click', () => {
-      els.dexModal.classList.add('hidden');
-      els.dexModal.classList.remove('flex');
-    });
-
+    els.btnOpenDex.addEventListener('click', openDexModal);
+    els.btnCloseDex.addEventListener('click', () => closeDexModal(true));
     els.dexModal.addEventListener('click', e => {
-      if (e.target === els.dexModal) {
-        els.dexModal.classList.add('hidden');
-        els.dexModal.classList.remove('flex');
-      }
+      if (e.target === els.dexModal) closeDexModal(true);
     });
+    els.dexGrid.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-dex-speak]');
+      if (!btn) return;
+      playSelectSound();
+      speakText(btn.dataset.dexSpeak);
+    });
+    if (els.btnDexLoadMore) {
+      els.btnDexLoadMore.addEventListener('click', () => {
+        playSelectSound();
+        appendDexBatch();
+      });
+    }
+    if (els.dexScrollBody) {
+      els.dexScrollBody.addEventListener('scroll', () => {
+        if (dexRenderedCount >= dexFilteredCache.length) return;
+        const el = els.dexScrollBody;
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 240) {
+          appendDexBatch();
+        }
+      }, { passive: true });
+    }
 
     els.dexSearch.addEventListener('input', e => { state.dexQuery = e.target.value; renderDexGrid(); });
 
