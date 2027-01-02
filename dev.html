@@ -1088,6 +1088,14 @@
           </div>
         </div>
 
+        <!-- 三種圖鑑狀態篩選（沒看過 / 看過未捕獲 / 已捕獲） -->
+        <div id="dex-status-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" data-dex-status-filter="all" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">📋 全部狀態</button>
+          <button type="button" data-dex-status-filter="caught" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🔴 已捕獲</button>
+          <button type="button" data-dex-status-filter="seen" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">👀 看過未捕獲</button>
+          <button type="button" data-dex-status-filter="unseen" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🔒 從沒看過</button>
+        </div>
+
         <!-- 寶可夢卡片網格（分批渲染，避免一次載入 506 張大圖造成行動裝置異常） -->
         <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-1"></div>
 
@@ -1587,8 +1595,10 @@
       dragPointer: { x: 0, y: 0 },
       hoverTarget: null,
       roundCleared: false,
+      seenIds: new Set(),
       dexRegion: 'all',
       dexFilterLen: 'all',
+      dexStatus: 'all',
       dexQuery: '',
       challenge: {
         active: false,
@@ -2045,6 +2055,7 @@
       dexSummary: document.getElementById('dex-summary'),
       dexSearch: document.getElementById('dex-search'),
       dexFilters: document.getElementById('dex-filters'),
+      dexStatusFilters: document.getElementById('dex-status-filters'),
       parentalGateModal: document.getElementById('parental-gate-modal'),
       parentalGateReason: document.getElementById('parental-gate-reason'),
       parentalGateQuestion: document.getElementById('parental-gate-question'),
@@ -2200,6 +2211,7 @@
       const idx = state.previewIndex;
       const p = list[idx];
       const total = list.length;
+      if (p && typeof markPokemonSeen === 'function') markPokemonSeen([p.id]);
 
       els.previewCounter.textContent = `${idx + 1} / ${total}`;
       els.previewProgressBar.style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
@@ -2828,6 +2840,7 @@
 
         state.leftItems = leftPicked;
         state.rightItems = rightPicked;
+        if (typeof markPokemonSeen === 'function') markPokemonSeen(leftPicked.map(p => p.id));
         state.roundRuleLabel = label;
         state.matches = new Map();
         state.roundErroredLeftIds = new Set();
@@ -3092,6 +3105,7 @@
         const color = LINE_COLORS[state.matches.size % LINE_COLORS.length];
         state.matches.set(leftId, { rightId, color });
         state.caughtIds.add(leftId);
+        state.seenIds.add(leftId);
         const firstTry = !state.roundErroredLeftIds.has(leftId);
 
         if (state.appMode === 'challenge' && state.challenge.active) {
@@ -3330,25 +3344,45 @@
     let dexFilteredCache = [];
     let dexRenderedCount = 0;
 
+    function getDexStatus(pokemonId) {
+      if (IS_DEV_FLAVOR || state.caughtIds.has(pokemonId)) return 'caught';
+      if (state.seenIds.has(pokemonId)) return 'seen';
+      return 'unseen';
+    }
+
     function createDexCardHtml(p) {
-      const caught = IS_DEV_FLAVOR || state.caughtIds.has(p.id);
+      const status = getDexStatus(p.id);
       const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : (p.region === 'hoenn' ? '豐緣' : '帕底亞'));
-      if (!caught) {
+      if (status === 'unseen') {
         return `
-          <button type="button" data-dex-locked="1"
+          <button type="button" data-dex-status="unseen" data-dex-locked="1"
             class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)]/65 opacity-90 hover:border-[var(--primary)] transition cursor-pointer">
             <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/55">
               <span>${p.code}</span>
               <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--card)]/70">🔒 ${regTag}</span>
             </div>
-            <img src="${p.img}" alt="尚未收服的寶可夢" loading="lazy" decoding="async"
+            <img src="${p.img}" alt="尚未遇見的寶可夢" loading="lazy" decoding="async"
               class="poke-img w-20 h-20 object-contain pointer-events-none"
               style="filter: brightness(0) opacity(0.72);" />
             <div class="flex items-center justify-center py-1.5 text-lg sm:text-xl font-black tracking-widest text-[var(--foreground)]/45">？？？</div>
           </button>`;
       }
+      if (status === 'seen') {
+        return `
+          <button type="button" data-dex-status="seen" data-dex-seen="1"
+            class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-dashed border-[var(--primary)]/60 bg-[var(--card)]/90 hover:border-[var(--primary)] transition cursor-pointer">
+            <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
+              <span>${p.code}</span>
+              <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--primary)] font-extrabold">👀 看過・${regTag}</span>
+            </div>
+            <img src="${p.img}" alt="看過但尚未捕獲的寶可夢" loading="lazy" decoding="async"
+              class="poke-img w-20 h-20 object-contain pointer-events-none"
+              style="opacity: 0.85; filter: saturate(0.75);" />
+            <div class="flex items-center justify-center py-1.5 text-lg sm:text-xl font-black tracking-widest text-[var(--primary)]/70">？？？</div>
+          </button>`;
+      }
       return `
-        <button type="button" data-dex-speak="${p.name}"
+        <button type="button" data-dex-status="caught" data-dex-speak="${p.name}"
           class="relative flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:scale-[1.02] transition cursor-pointer ${state.showZhuyin ? '' : 'hide-zhuyin'}"
           style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
           <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
@@ -3387,20 +3421,21 @@
       if (IS_DEV_FLAVOR) {
         els.dexSummary.textContent = '🧪 DEV 實驗版：全部 506 隻寶可夢圖鑑已解鎖，點擊卡片可聽發音！（不寫入個人紀錄）';
       } else {
-        const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
-        const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
-        const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
-        const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
-        els.dexSummary.textContent = `已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）｜答對即可點亮圖鑑！`;
+        const caughtCnt = state.caughtIds.size;
+        const seenOnlyCnt = Array.from(state.seenIds).filter(id => !state.caughtIds.has(id)).length;
+        const unseenCnt = Math.max(0, 506 - caughtCnt - seenOnlyCnt);
+        els.dexSummary.textContent = `🔴 已捕獲 ${caughtCnt}・👀 看過未捕獲 ${seenOnlyCnt}・🔒 從沒看過 ${unseenCnt}（共 506 隻）`;
       }
 
       const q = state.dexQuery.trim();
       dexFilteredCache = POKEMON_LIST.filter(p => {
+        const st = getDexStatus(p.id);
         if (state.dexRegion !== 'all' && p.region !== state.dexRegion) return false;
         if (state.dexFilterLen !== 'all' && p.len !== Number(state.dexFilterLen)) return false;
+        if (state.dexStatus !== 'all' && st !== state.dexStatus) return false;
         if (q) {
           const codeMatch = p.code.includes(q) || String(p.num).includes(q);
-          const nameMatch = (IS_DEV_FLAVOR || state.caughtIds.has(p.id)) && p.name.includes(q);
+          const nameMatch = (st === 'caught') && p.name.includes(q);
           if (!codeMatch && !nameMatch) return false;
         }
         return true;
@@ -3412,7 +3447,7 @@
       if (dexFilteredCache.length === 0) {
         const emptyDiv = document.createElement('div');
         emptyDiv.className = 'col-span-full py-10 text-center text-sm font-bold text-[var(--foreground)]/70';
-        emptyDiv.textContent = `找不到符合「${q}」的寶可夢`;
+        emptyDiv.textContent = q ? `找不到符合「${q}」的寶可夢` : '目前這個分類還沒有寶可夢喔！';
         els.dexGrid.appendChild(emptyDiv);
         updateDexLoadMoreUI();
         return;
@@ -3699,10 +3734,16 @@
         speakText(speakBtn.dataset.dexSpeak);
         return;
       }
+      const seenBtn = e.target.closest('button[data-dex-seen]');
+      if (seenBtn) {
+        playSelectSound();
+        speakText('你看過這隻寶可夢了，答對牠的名字就能捕獲喔');
+        return;
+      }
       const lockedBtn = e.target.closest('button[data-dex-locked]');
       if (lockedBtn) {
         playSelectSound();
-        speakText('這隻寶可夢還沒收服喔，快去答題收服牠吧');
+        speakText('這隻寶可夢還沒遇見過喔，快去冒險吧');
       }
     });
     if (els.btnDexLoadMore) {
@@ -3745,6 +3786,20 @@
         renderDexGrid();
       });
     });
+
+    if (els.dexStatusFilters) {
+      els.dexStatusFilters.querySelectorAll('.dex-status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dexStatus = btn.dataset.dexStatusFilter;
+          playSelectSound();
+          els.dexStatusFilters.querySelectorAll('.dex-status-btn').forEach(b => {
+            const active = b.dataset.dexStatusFilter === state.dexStatus;
+            b.className = `dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
+          });
+          renderDexGrid();
+        });
+      });
+    }
 
     // =========================================================================
     // 18. 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字引擎
@@ -5867,6 +5922,7 @@
     function createEmptyStats() {
       return {
         caughtIds: [],
+        seenIds: [],
         balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 },
         unlockedTierByRegion: DEFAULT_UNLOCKED_TIERS(),
         completedChallenges: 0,
@@ -5939,6 +5995,7 @@
           Object.assign(base, parsed);
           base.balls = Object.assign({ pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 }, parsed.balls || {});
           base.unlockedTierByRegion = Object.assign(DEFAULT_UNLOCKED_TIERS(), parsed.unlockedTierByRegion || {});
+          if (!Array.isArray(base.seenIds)) base.seenIds = [];
         } catch (e) {}
       }
       return base;
@@ -5947,6 +6004,7 @@
     function saveActiveTrainerStats() {
       if (IS_DEV_FLAVOR || !activeTrainerId) return;
       activeTrainerStats.caughtIds = Array.from(state.caughtIds);
+      activeTrainerStats.seenIds = Array.from(state.seenIds);
       const meta = trainerIndex.find(t => t.id === activeTrainerId);
       if (meta) {
         meta.balls = { ...activeTrainerStats.balls };
@@ -5956,6 +6014,19 @@
       try {
         localStorage.setItem(LS_STATS_PREFIX + activeTrainerId, JSON.stringify(activeTrainerStats));
       } catch (e) {}
+    }
+
+    function markPokemonSeen(ids) {
+      if (!Array.isArray(ids) || !ids.length) return;
+      let changed = false;
+      for (const id of ids) {
+        const sid = String(id);
+        if (!state.seenIds.has(sid)) {
+          state.seenIds.add(sid);
+          changed = true;
+        }
+      }
+      if (changed) saveActiveTrainerStats();
     }
 
     function getTodayDateStr() {
@@ -6020,6 +6091,7 @@
         activeTrainerStats.balls = { ...meta.balls };
       }
       state.caughtIds = new Set(activeTrainerStats.caughtIds || []);
+      state.seenIds = new Set([...(activeTrainerStats.seenIds || []), ...(activeTrainerStats.caughtIds || [])]);
       state.stars = getTrainerTotalBalls(activeTrainerStats.balls);
       saveTrainerIndex();
       syncHeaderTrainerUI();
@@ -6151,6 +6223,7 @@
         activeTrainerId = null;
         activeTrainerStats = createEmptyStats();
         state.caughtIds = new Set();
+        state.seenIds = new Set();
         state.stars = 0;
         setCookie(COOKIE_ACTIVE_KEY, '', -1);
         try { localStorage.removeItem(COOKIE_ACTIVE_KEY); } catch (e) {}
@@ -6238,6 +6311,8 @@
       const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
       const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
       const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
+      const seenOnlyCnt = Array.from(state.seenIds).filter(id => !state.caughtIds.has(id)).length;
+      const unseenCnt = Math.max(0, 506 - state.caughtIds.size - seenOnlyCnt);
 
       els.profileAvatar.innerHTML = renderAvatarHtml(meta.avatarType, meta.avatarId);
       els.profileName.textContent = meta.name;
@@ -6302,10 +6377,10 @@
         </div>
 
         <!-- 3. 各地區圖鑑收服進度 -->
-        <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-2">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-black">📖 圖鑑收服進度</h3>
-            <span class="text-sm font-black text-[var(--primary)] tabular-nums">${state.caughtIds.size} / 506</span>
+        <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black">📖 圖鑑進度</h3>
+            <span class="text-xs sm:text-sm font-black text-[var(--primary)] tabular-nums">🔴 已捕獲 ${state.caughtIds.size}・👀 看過 ${seenOnlyCnt}・🔒 沒看過 ${unseenCnt}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs sm:text-sm font-bold">
             <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-center">關都 ${kantoCaught}/151</div>

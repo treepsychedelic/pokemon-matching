@@ -457,10 +457,29 @@ async function runSuite() {
         document.getElementById('btn-back-setup').click();
         const backHome = !document.getElementById('view-home').classList.contains('hidden');
         const bodyUnlocked = document.body.style.overflow === '';
-        return { clearVisible, backHome, bodyUnlocked };
+
+        // 驗證圖鑑三種狀態：剛才預習過第 2 關其他題目但尚未答對的寶可夢應顯示為「👀 看過未捕獲」
+        document.getElementById('btn-open-dex').click();
+        const dexSummaryText = document.getElementById('dex-summary').textContent;
+        document.querySelector('.dex-status-btn[data-dex-status-filter="seen"]').click();
+        const seenCards = [...document.querySelectorAll('#dex-grid button[data-dex-status="seen"]')];
+        const seenCardOk = seenCards.length >= 1
+          && seenCards[0].textContent.includes('？？？')
+          && !(seenCards[0].querySelector('img')?.style.filter || '').includes('brightness(0)');
+        if (seenCards[0]) seenCards[0].click(); // 點擊看過未捕獲卡片不可報錯
+        document.querySelector('.dex-status-btn[data-dex-status-filter="caught"]').click();
+        const caughtCardsCount = document.querySelectorAll('#dex-grid button[data-dex-status="caught"]').length;
+        document.querySelector('.dex-status-btn[data-dex-status-filter="all"]').click();
+        document.getElementById('btn-close-dex').click();
+
+        return { clearVisible, backHome, bodyUnlocked, dexSummaryText, seenCardOk, caughtCardsCount };
       `);
       assert(clearAndExit.clearVisible, 'Round clear bar should show after matching all pairs');
       assert(clearAndExit.backHome && clearAndExit.bodyUnlocked, 'Exiting quick game should return to home and unlock scroll');
+      assert(clearAndExit.dexSummaryText.includes('已捕獲') && clearAndExit.dexSummaryText.includes('看過未捕獲') && clearAndExit.dexSummaryText.includes('從沒看過'),
+        `Pokédex summary should show all 3 states: ${clearAndExit.dexSummaryText}`);
+      assert(clearAndExit.seenCardOk && clearAndExit.caughtCardsCount >= 1,
+        `Pokédex should distinguish seen-not-caught and caught states: ${JSON.stringify(clearAndExit)}`);
     });
 
     // -----------------------------------------------------------------------
