@@ -458,28 +458,34 @@ async function runSuite() {
         const backHome = !document.getElementById('view-home').classList.contains('hidden');
         const bodyUnlocked = document.body.style.overflow === '';
 
-        // 驗證圖鑑三種狀態：剛才預習過第 2 關其他題目但尚未答對的寶可夢應顯示為「👀 看過未捕獲」
+        // 驗證圖鑑三種狀態：目前無捕獲機制，已捕獲應為 0 且使用寶貝球 SVG 圖示（非紅點）；見過／答對者為「👀 看過未捕獲」（淡色＋？？？隱藏名字）
         document.getElementById('btn-open-dex').click();
-        const dexSummaryText = document.getElementById('dex-summary').textContent;
+        const dexSummaryEl = document.getElementById('dex-summary');
+        const dexSummaryText = dexSummaryEl.textContent;
+        const summaryHasPokeballSvg = !!dexSummaryEl.querySelector('svg') && !dexSummaryText.includes('🔴');
+        const caughtBtn = document.querySelector('.dex-status-btn[data-dex-status-filter="caught"]');
+        const caughtBtnHasPokeballSvg = !!caughtBtn?.querySelector('svg') && !(caughtBtn?.textContent || '').includes('🔴');
         document.querySelector('.dex-status-btn[data-dex-status-filter="seen"]').click();
         const seenCards = [...document.querySelectorAll('#dex-grid button[data-dex-status="seen"]')];
         const seenCardOk = seenCards.length >= 1
           && seenCards[0].textContent.includes('？？？')
           && !(seenCards[0].querySelector('img')?.style.filter || '').includes('brightness(0)');
         if (seenCards[0]) seenCards[0].click(); // 點擊看過未捕獲卡片不可報錯
-        document.querySelector('.dex-status-btn[data-dex-status-filter="caught"]').click();
+        caughtBtn.click();
         const caughtCardsCount = document.querySelectorAll('#dex-grid button[data-dex-status="caught"]').length;
         document.querySelector('.dex-status-btn[data-dex-status-filter="all"]').click();
         document.getElementById('btn-close-dex').click();
 
-        return { clearVisible, backHome, bodyUnlocked, dexSummaryText, seenCardOk, caughtCardsCount };
+        return { clearVisible, backHome, bodyUnlocked, dexSummaryText, summaryHasPokeballSvg, caughtBtnHasPokeballSvg, seenCardOk, caughtCardsCount };
       `);
       assert(clearAndExit.clearVisible, 'Round clear bar should show after matching all pairs');
       assert(clearAndExit.backHome && clearAndExit.bodyUnlocked, 'Exiting quick game should return to home and unlock scroll');
       assert(clearAndExit.dexSummaryText.includes('已捕獲') && clearAndExit.dexSummaryText.includes('看過未捕獲') && clearAndExit.dexSummaryText.includes('從沒看過'),
         `Pokédex summary should show all 3 states: ${clearAndExit.dexSummaryText}`);
-      assert(clearAndExit.seenCardOk && clearAndExit.caughtCardsCount >= 1,
-        `Pokédex should distinguish seen-not-caught and caught states: ${JSON.stringify(clearAndExit)}`);
+      assert(clearAndExit.summaryHasPokeballSvg && clearAndExit.caughtBtnHasPokeballSvg,
+        `Caught badge/filter must use Pokéball SVG icon instead of red dot: ${JSON.stringify(clearAndExit)}`);
+      assert(clearAndExit.seenCardOk && clearAndExit.caughtCardsCount === 0,
+        `Pokédex should show seen-not-caught (hidden name) and 0 caught until catching exists: ${JSON.stringify(clearAndExit)}`);
     });
 
     // -----------------------------------------------------------------------
@@ -578,16 +584,15 @@ async function runSuite() {
         const retryVisible = !document.getElementById('btn-retry-wrong').classList.contains('hidden');
         const wrongCardsCount = document.getElementById('wrong-review-grid').children.length;
 
-        // 檢查訓練家檔案已記錄 20 顆精靈球（兩次闖關各 10 顆）與最常搞錯的國字
+        // 檢查訓練家檔案已記錄 2 顆精靈球（兩次初階闖關各 1 顆）與最常搞錯的國字
         document.getElementById('btn-open-profile').click();
         const profileText = document.getElementById('profile-body').textContent;
-        const profileHasBallAndWrong = profileText.includes('共 20 顆') && profileText.includes('錯 ');
+        const profileHasBallAndWrong = profileText.includes('共 2 顆') && profileText.includes('錯 ');
         document.getElementById('btn-close-profile').click();
 
-        // 成績單頁開啟圖鑑，確認已答對的寶可夢已點亮（有 data-dex-speak）
+        // 成績單頁開啟圖鑑，確認可正常開關
         document.getElementById('btn-open-dex').click();
         const dexOpenedOnResult = !document.getElementById('dex-modal').classList.contains('hidden');
-        const caughtInDex = document.querySelectorAll('#dex-grid button[data-dex-speak]').length;
         document.getElementById('btn-close-dex').click();
         const dexClosedOnResult = document.getElementById('dex-modal').classList.contains('hidden');
 
@@ -597,19 +602,19 @@ async function runSuite() {
         return {
           inResult, ballCountText, retryVisible, wrongCardsCount,
           profileHasBallAndWrong, dexOpenedOnResult, dexClosedOnResult,
-          caughtInDex, retryStarted
+          retryStarted
         };
       `);
       assert(resultCheck.inResult, 'Should transition to result screen after last question');
-      assert(resultCheck.ballCountText === '20', `Expected 20 collected Pokéballs after 2 challenges (10 each), got ${resultCheck.ballCountText}`);
-      assert(resultCheck.profileHasBallAndWrong, `Profile should record 20 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
+      assert(resultCheck.ballCountText === '2', `Expected 2 collected Pokéballs after 2 Tier-1 challenges (1 each), got ${resultCheck.ballCountText}`);
+      assert(resultCheck.profileHasBallAndWrong, `Profile should record 2 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.retryVisible && resultCheck.wrongCardsCount >= 1,
         `Wrong review/retry should appear: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.dexOpenedOnResult && resultCheck.dexClosedOnResult,
         'Pokédex should open and close cleanly from result screen');
       assert(resultCheck.retryStarted, 'Retry wrong should start game');
 
-      // 完成全部錯題重考，驗證：不評分、給予鼓勵、贈送 1 顆紀念球（20 -> 21）
+      // 完成全部錯題重考，驗證：不評分、給予鼓勵、贈送 1 顆紀念球（2 -> 3）
       await sleep(350);
       const retryFinishCheck = await evalJS(`
         const tapCard = el => {
@@ -633,10 +638,10 @@ async function runSuite() {
         const rewardText = document.getElementById('result-reward-pill').textContent;
         const ballCountAfterRetry = document.getElementById('star-count').textContent.trim();
 
-        // 檢查個人檔案已有紀念球且總計 21 顆
+        // 檢查個人檔案已有紀念球且總計 3 顆
         document.getElementById('btn-open-profile').click();
         const profileAfterRetry = document.getElementById('profile-body').textContent;
-        const hasPremierInProfile = profileAfterRetry.includes('共 21 顆') && profileAfterRetry.includes('紀念球');
+        const hasPremierInProfile = profileAfterRetry.includes('共 3 顆') && profileAfterRetry.includes('紀念球');
         document.getElementById('btn-close-profile').click();
 
         // 回到首頁並切換至第二位訓練家「小霞」，驗證兩位訓練家進度獨立並測試刪除訓練家
@@ -669,8 +674,8 @@ async function runSuite() {
       `);
       assert(retryFinishCheck.inResultAgain && retryFinishCheck.scoreHidden && retryFinishCheck.tiersHidden && retryFinishCheck.retryHeadlineVisible,
         `Retry finish should hide numeric score/tiers and show encouragement: ${JSON.stringify(retryFinishCheck)}`);
-      assert(retryFinishCheck.rewardText.includes('紀念球') && retryFinishCheck.ballCountAfterRetry === '21' && retryFinishCheck.hasPremierInProfile,
-        `Retry finish should award 1 Premier Ball (20 -> 21): ${JSON.stringify(retryFinishCheck)}`);
+      assert(retryFinishCheck.rewardText.includes('紀念球') && retryFinishCheck.ballCountAfterRetry === '3' && retryFinishCheck.hasPremierInProfile,
+        `Retry finish should award 1 Premier Ball (2 -> 3): ${JSON.stringify(retryFinishCheck)}`);
       assert(retryFinishCheck.backHome, 'Should return to home cleanly');
       assert(JSON.stringify(retryFinishCheck.secondTrainerTierFlags) === JSON.stringify(['0', '1', '1', '1']),
         `Second trainer should still have Tier 1..3 locked independently, got ${JSON.stringify(retryFinishCheck.secondTrainerTierFlags)}`);

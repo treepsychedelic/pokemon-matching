@@ -813,7 +813,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             🌟 錯題全部複習完成！
           </div>
           <div id="result-reward-pill" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--card)] border-2 border-[var(--primary)]/50 text-sm sm:text-base font-black text-[var(--primary)] shadow-xs">
-            🎉 獲得 10 顆大師球！
+            🎉 獲得 1 顆大師球！
           </div>
           <p id="result-message" class="text-sm font-semibold"></p>
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1 text-xs font-bold text-[var(--muted-foreground)] tabular-nums">
@@ -1100,7 +1100,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <!-- 三種圖鑑狀態篩選（沒看過 / 看過未捕獲 / 已捕獲） -->
         <div id="dex-status-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button type="button" data-dex-status-filter="all" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">📋 全部狀態</button>
-          <button type="button" data-dex-status-filter="caught" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🔴 已捕獲</button>
+          <button type="button" data-dex-status-filter="caught" class="dex-status-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffffff" stroke="#1f2937" stroke-width="2"/><path d="M2 12 A10 10 0 0 1 22 12 Z" fill="#ef4444" stroke="#1f2937" stroke-width="2"/><line x1="2" y1="12" x2="22" y2="12" stroke="#1f2937" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="#ffffff" stroke="#1f2937" stroke-width="2"/></svg><span>已捕獲</span></button>
           <button type="button" data-dex-status-filter="seen" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">👀 看過未捕獲</button>
           <button type="button" data-dex-status-filter="unseen" class="dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🔒 從沒看過</button>
         </div>
@@ -1536,6 +1536,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <ellipse cx="40" cy="36" rx="11" ry="6" transform="rotate(-25 40 36)" fill="#ffffff" opacity="0.9"/>
         </svg>`
     };
+
+    // 精簡寶貝球小圖示（用於圖鑑「已捕獲」標記與統計，避免用紅點）
+    const POKEBALL_BADGE_SVG = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 inline-block align-[-2px] mr-0.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffffff" stroke="#1f2937" stroke-width="2"/><path d="M2 12 A10 10 0 0 1 22 12 Z" fill="#ef4444" stroke="#1f2937" stroke-width="2"/><line x1="2" y1="12" x2="22" y2="12" stroke="#1f2937" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="#ffffff" stroke="#1f2937" stroke-width="2"/></svg>`;
+
+    // 依難度關卡計算獎勵球數：第 1 關 1 顆、第 2 關 2 顆、第 3 關 3 顆、第 4 關 4 顆（避免球數通膨）
+    function getChallengeRewardBallCount() {
+      if (state.activeTier) {
+        const tierIdx = typeof state.activeTierIndex === 'number' ? state.activeTierIndex : 0;
+        return Math.max(1, Math.min(4, tierIdx + 1));
+      }
+      return Math.max(1, Math.min(4, Math.floor((state.difficultyIndex || 0) / 2) + 1));
+    }
 
     // =========================================================================
     // 4. 進階自訂選項
@@ -2683,6 +2695,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const elapsed = Date.now() - ch.startTime;
 
       const tierPrefix = state.activeTier ? `${state.activeTier.name}・` : `${DIFFICULTIES[state.difficultyIndex].label}・`;
+      const rewardCount = isRetry ? 1 : getChallengeRewardBallCount();
       if (typeof recordTrainerChallengeFinish === 'function') {
         recordTrainerChallengeFinish({
           rankId: isRetry ? PREMIER_BALL_META.id : rank.id,
@@ -2690,7 +2703,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           score: isRetry ? null : score,
           label: `${tierPrefix}${ch.totalQuestions} 題`,
           region: state.activeRegion,
-          isRetry
+          isRetry,
+          rewardCount
         });
       }
 
@@ -2731,7 +2745,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         els.statMistakes.textContent = '🌟 不計分・鼓勵複習';
         els.statTime.textContent = `花費時間：${formatDuration(elapsed)}`;
       } else {
-        // 正式闖關完成：顯示評分並贈送 10 顆最終分數等級的球
+        // 正式闖關完成：顯示評分並依難度關卡贈送 1～4 顆最終分數等級的球
         els.resultBallSvg.innerHTML = rank.svg;
         els.resultRankBadge.textContent = rank.name;
         els.resultRankBadge.setAttribute('style', rank.badgeStyle);
@@ -2742,7 +2756,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         els.resultScore.textContent = String(score);
         els.resultRewardPill.textContent = IS_DEV_FLAVOR
           ? `🎉 獲得評級：${rank.name}！`
-          : `🎉 闖關獎勵：獲得 10 顆${rank.name}！`;
+          : `🎉 闖關獎勵：獲得 ${rewardCount} 顆${rank.name}！`;
         els.resultMessage.textContent = rank.message;
         els.statPerfect.textContent = `一次連對：${ch.perfectPairs} / ${ch.totalPairs}`;
         els.statMistakes.textContent = `失誤次數：${ch.mistakeCount}`;
@@ -3113,7 +3127,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (leftId === rightId) {
         const color = LINE_COLORS[state.matches.size % LINE_COLORS.length];
         state.matches.set(leftId, { rightId, color });
-        state.caughtIds.add(leftId);
+        // 目前尚未實作捕獲機制，答對僅標記為「看過未捕獲」，不加入 caughtIds
         state.seenIds.add(leftId);
         const firstTry = !state.roundErroredLeftIds.has(leftId);
 
@@ -3233,7 +3247,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }, 240);
         const praises = ['太棒了！全部連對了！', '好厲害喔！寶可夢大師！', '答對了！你好會認國字！', '超強的！又收服寶可夢囉！'];
         els.clearTitle.textContent = praises[(state.roundNumber - 1) % praises.length];
-        els.clearSubtitle.textContent = `目前累積 ⭐ ${state.stars} 顆星星・圖鑑已收服 ${state.caughtIds.size} / 506 隻`;
+        els.clearSubtitle.textContent = `圖鑑已見過 ${state.seenIds.size} / 506 隻`;
         els.btnNextRound.textContent = '下一題 ➡️';
       }
 
@@ -3396,7 +3410,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
           <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
             <span>${p.code}</span>
-            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">${IS_DEV_FLAVOR ? '' : '🔴 '}${regTag}</span>
+            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)] inline-flex items-center gap-0.5">${IS_DEV_FLAVOR ? '' : POKEBALL_BADGE_SVG}${regTag}</span>
           </div>
           <img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="poke-img w-20 h-20 object-contain" />
           <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(p, true)}</div>
@@ -3433,7 +3447,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const caughtCnt = state.caughtIds.size;
         const seenOnlyCnt = Array.from(state.seenIds).filter(id => !state.caughtIds.has(id)).length;
         const unseenCnt = Math.max(0, 506 - caughtCnt - seenOnlyCnt);
-        els.dexSummary.textContent = `🔴 已捕獲 ${caughtCnt}・👀 看過未捕獲 ${seenOnlyCnt}・🔒 從沒看過 ${unseenCnt}（共 506 隻）`;
+        els.dexSummary.innerHTML = `${POKEBALL_BADGE_SVG} 已捕獲 ${caughtCnt}・👀 看過未捕獲 ${seenOnlyCnt}・🔒 從沒看過 ${unseenCnt}（共 506 隻）`;
       }
 
       const q = state.dexQuery.trim();
@@ -3803,7 +3817,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           playSelectSound();
           els.dexStatusFilters.querySelectorAll('.dex-status-btn').forEach(b => {
             const active = b.dataset.dexStatusFilter === state.dexStatus;
-            b.className = `dex-status-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
+            b.className = `dex-status-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)]'}`;
           });
           renderDexGrid();
         });
@@ -6138,7 +6152,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       saveActiveTrainerStats();
     }
 
-    function recordTrainerChallengeFinish({ rankId, rankName, score, label, region, isRetry }) {
+    function recordTrainerChallengeFinish({ rankId, rankName, score, label, region, isRetry, rewardCount }) {
       if (IS_DEV_FLAVOR || !activeTrainerId) return;
       const today = getTodayDateStr();
       if (!activeTrainerStats.studyDays.includes(today)) {
@@ -6147,14 +6161,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!activeTrainerStats.balls) {
         activeTrainerStats.balls = { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 };
       }
+      const awardCnt = isRetry ? 1 : Math.max(1, Math.min(4, Number(rewardCount) || 1));
       if (isRetry) {
         // 答錯重來全部做完：不評分，送 1 顆紀念球作為鼓勵
         activeTrainerStats.balls.premierball = (activeTrainerStats.balls.premierball || 0) + 1;
       } else {
-        // 每次闖關完成（以首次分數為主）：獲得 10 顆最後分數等級的球
+        // 每次闖關完成（以首次分數為主）：依難度關卡贈送 1～4 顆最後分數等級的球
         activeTrainerStats.completedChallenges += 1;
         if (activeTrainerStats.balls[rankId] !== undefined) {
-          activeTrainerStats.balls[rankId] += 10;
+          activeTrainerStats.balls[rankId] += awardCnt;
         }
       }
       const regMeta = REGIONS.find(r => r.id === region);
@@ -6165,7 +6180,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         score,
         rankId,
         rankName,
-        isRetry
+        isRetry,
+        rewardCount: awardCnt
       });
       activeTrainerStats.recentHistory = activeTrainerStats.recentHistory.slice(0, 8);
       state.stars = getTrainerTotalBalls(activeTrainerStats.balls);
@@ -6389,7 +6405,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-black">📖 圖鑑進度</h3>
-            <span class="text-xs sm:text-sm font-black text-[var(--primary)] tabular-nums">🔴 已捕獲 ${state.caughtIds.size}・👀 看過 ${seenOnlyCnt}・🔒 沒看過 ${unseenCnt}</span>
+            <span class="text-xs sm:text-sm font-black text-[var(--primary)] tabular-nums">${POKEBALL_BADGE_SVG} 已捕獲 ${state.caughtIds.size}・👀 看過 ${seenOnlyCnt}・🔒 沒看過 ${unseenCnt}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs sm:text-sm font-bold">
             <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-center">關都 ${kantoCaught}/151</div>
@@ -6455,7 +6471,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               ${st.recentHistory.slice(0, 5).map(h => `
                 <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
                   <span>${escapeHtmlSimple(h.date)}・${escapeHtmlSimple(h.regionName)}・${escapeHtmlSimple(h.label)}${h.isRetry ? '（錯題複習）' : ''}</span>
-                  <span class="font-black text-[var(--primary)]">${h.isRetry ? `✨ ${escapeHtmlSimple(h.rankName)} ×1` : `${h.score} 分・${escapeHtmlSimple(h.rankName)} ×10`}</span>
+                  <span class="font-black text-[var(--primary)]">${h.isRetry ? `✨ ${escapeHtmlSimple(h.rankName)} ×1` : `${h.score} 分・${escapeHtmlSimple(h.rankName)} ×${h.rewardCount || 1}`}</span>
                 </div>
               `).join('')}
             </div>
