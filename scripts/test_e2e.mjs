@@ -584,10 +584,10 @@ async function runSuite() {
         const retryVisible = !document.getElementById('btn-retry-wrong').classList.contains('hidden');
         const wrongCardsCount = document.getElementById('wrong-review-grid').children.length;
 
-        // 檢查訓練家檔案已記錄 2 顆精靈球（兩次初階闖關各 1 顆）與最常搞錯的國字
+        // 檢查訓練家檔案已記錄 5 顆精靈球（T04 第1關滿分大師球含以下4種各1顆＝4顆 ＋ 本輪精靈球1顆＝5顆）與最常搞錯的國字
         document.getElementById('btn-open-profile').click();
         const profileText = document.getElementById('profile-body').textContent;
-        const profileHasBallAndWrong = profileText.includes('共 2 顆') && profileText.includes('錯 ');
+        const profileHasBallAndWrong = profileText.includes('共 5 顆') && profileText.includes('錯 ');
         document.getElementById('btn-close-profile').click();
 
         // 成績單頁開啟圖鑑，確認可正常開關
@@ -606,15 +606,15 @@ async function runSuite() {
         };
       `);
       assert(resultCheck.inResult, 'Should transition to result screen after last question');
-      assert(resultCheck.ballCountText === '2', `Expected 2 collected Pokéballs after 2 Tier-1 challenges (1 each), got ${resultCheck.ballCountText}`);
-      assert(resultCheck.profileHasBallAndWrong, `Profile should record 2 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
+      assert(resultCheck.ballCountText === '5', `Expected 5 collected Pokéballs (4 cumulative from Tier-1 Master + 1 from Tier-1 Pokéball), got ${resultCheck.ballCountText}`);
+      assert(resultCheck.profileHasBallAndWrong, `Profile should record 5 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.retryVisible && resultCheck.wrongCardsCount >= 1,
         `Wrong review/retry should appear: ${JSON.stringify(resultCheck)}`);
       assert(resultCheck.dexOpenedOnResult && resultCheck.dexClosedOnResult,
         'Pokédex should open and close cleanly from result screen');
       assert(resultCheck.retryStarted, 'Retry wrong should start game');
 
-      // 完成全部錯題重考，驗證：不評分、給予鼓勵、贈送 1 顆紀念球（2 -> 3）
+      // 完成全部錯題重考，驗證：不評分、給予鼓勵、贈送 1 顆紀念球（5 -> 6）
       await sleep(350);
       const retryFinishCheck = await evalJS(`
         const tapCard = el => {
@@ -638,10 +638,10 @@ async function runSuite() {
         const rewardText = document.getElementById('result-reward-pill').textContent;
         const ballCountAfterRetry = document.getElementById('star-count').textContent.trim();
 
-        // 檢查個人檔案已有紀念球且總計 3 顆
+        // 檢查個人檔案已有紀念球且總計 6 顆
         document.getElementById('btn-open-profile').click();
         const profileAfterRetry = document.getElementById('profile-body').textContent;
-        const hasPremierInProfile = profileAfterRetry.includes('共 3 顆') && profileAfterRetry.includes('紀念球');
+        const hasPremierInProfile = profileAfterRetry.includes('共 6 顆') && profileAfterRetry.includes('紀念球');
         document.getElementById('btn-close-profile').click();
 
         // 回到首頁並切換至第二位訓練家「小霞」，驗證兩位訓練家進度獨立並測試刪除訓練家
@@ -674,8 +674,8 @@ async function runSuite() {
       `);
       assert(retryFinishCheck.inResultAgain && retryFinishCheck.scoreHidden && retryFinishCheck.tiersHidden && retryFinishCheck.retryHeadlineVisible,
         `Retry finish should hide numeric score/tiers and show encouragement: ${JSON.stringify(retryFinishCheck)}`);
-      assert(retryFinishCheck.rewardText.includes('紀念球') && retryFinishCheck.ballCountAfterRetry === '3' && retryFinishCheck.hasPremierInProfile,
-        `Retry finish should award 1 Premier Ball (2 -> 3): ${JSON.stringify(retryFinishCheck)}`);
+      assert(retryFinishCheck.rewardText.includes('紀念球') && retryFinishCheck.ballCountAfterRetry === '6' && retryFinishCheck.hasPremierInProfile,
+        `Retry finish should award 1 Premier Ball (5 -> 6): ${JSON.stringify(retryFinishCheck)}`);
       assert(retryFinishCheck.backHome, 'Should return to home cleanly');
       assert(JSON.stringify(retryFinishCheck.secondTrainerTierFlags) === JSON.stringify(['0', '1', '1', '1']),
         `Second trainer should still have Tier 1..3 locked independently, got ${JSON.stringify(retryFinishCheck.secondTrainerTierFlags)}`);

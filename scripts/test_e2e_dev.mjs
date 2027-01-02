@@ -128,6 +128,16 @@ async function runDevSuite() {
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('btn-close-dex').click();
 
+      // 驗證實驗模式「🌿 草叢投球捕獲（方案一）」可正常開啟、選草叢、切大師球並投球
+      document.querySelector('#lab-modes-grid button[data-lab-mode="safari_catch"]')?.click();
+      const enteredSafari = !document.getElementById('view-battle-lab').classList.contains('hidden');
+      const safariBushes = document.querySelectorAll('[data-safari-bush]').length;
+      document.querySelector('[data-safari-bush="0"]')?.click();
+      const hasCatchRing = !!document.getElementById('safari-catch-ring');
+      document.querySelector('[data-safari-ball="masterball"]')?.click();
+      document.getElementById('btn-safari-throw')?.click();
+      document.getElementById('btn-lab-exit')?.click();
+
       // 直接點擊傳說第 4 關（不鎖難度）可進入預習或遊戲
       document.querySelectorAll('#quick-tier-grid button')[3].click();
       const enteredLegend = !document.getElementById('view-preview').classList.contains('hidden')
@@ -140,14 +150,17 @@ async function runDevSuite() {
       return {
         homeVisible, trainerHidden, profileHidden, ballCounterHidden, devBadgeVisible, caughtBadge,
         labSectionVisible, labModeCount, lockedFlags,
-        lockedDexCards, unlockedDexCards, pikaFound, enteredLegend, lsKeys, hasTrainerCookie
+        lockedDexCards, unlockedDexCards, pikaFound,
+        enteredSafari, safariBushes, hasCatchRing, enteredLegend, lsKeys, hasTrainerCookie
       };
     `);
 
     assert(res.homeVisible && res.trainerHidden && res.profileHidden && res.ballCounterHidden && res.devBadgeVisible,
       `Dev boot/header state failed: ${JSON.stringify(res)}`);
     assert(res.caughtBadge === '506/506', `Expected caughtBadge 506/506, got ${res.caughtBadge}`);
-    assert(res.labSectionVisible && res.labModeCount >= 10, `Expected experimental lab modes in dev flavor: ${JSON.stringify(res)}`);
+    assert(res.labSectionVisible && res.labModeCount >= 12, `Expected >=12 experimental lab modes in dev flavor: ${JSON.stringify(res)}`);
+    assert(res.enteredSafari && res.safariBushes === 3 && res.hasCatchRing,
+      `Safari Catch Proposal 1 lab check failed: ${JSON.stringify(res)}`);
     assert(JSON.stringify(res.lockedFlags) === JSON.stringify(['0', '0', '0', '0']),
       `All 4 tiers should be unlocked in dev flavor, got ${JSON.stringify(res.lockedFlags)}`);
     assert(res.lockedDexCards === 0 && res.unlockedDexCards === 40 && res.pikaFound === 1,

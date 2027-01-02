@@ -345,6 +345,26 @@
       background-color: var(--background);
     }
 
+    @keyframes safariBushRustle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-4deg) scale(1.03); }
+      50% { transform: rotate(4deg) scale(1.05); }
+      75% { transform: rotate(-2deg) scale(1.02); }
+    }
+    .animate-safari-bush {
+      animation: safariBushRustle 1.8s ease-in-out infinite;
+    }
+    @keyframes safariBallWobble {
+      0%, 100% { transform: rotate(0deg) translateX(0); }
+      20% { transform: rotate(-22deg) translateX(-8px); }
+      40% { transform: rotate(18deg) translateX(8px); }
+      60% { transform: rotate(-14deg) translateX(-5px); }
+      80% { transform: rotate(10deg) translateX(4px); }
+    }
+    .animate-safari-wobble {
+      animation: safariBallWobble 0.72s ease-in-out infinite;
+    }
+
     @keyframes lungeRight {
       0% { transform: translateX(0) scale(1); }
       40% { transform: translateX(36px) translateY(-10px) scale(1.1); }
@@ -614,17 +634,17 @@
       <!-- 四大寶可夢難度卡片 -->
       <div id="quick-tier-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
-      <!-- 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字模式 -->
+      <!-- 🧪 實驗功能區：寶可夢捕獲與回合制戰鬥實驗模式（僅 dev.html 顯示） -->
       <div id="experimental-lab-section" class="pt-5 border-t-2 border-[var(--card-border)] space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl leading-none" aria-hidden="true">🧪</span>
             <div>
               <h3 class="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
-                <span>實驗功能區・回合制戰鬥認字</span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-black bg-[var(--primary)] text-[var(--primary-foreground)]">10 種新玩法</span>
+                <span>實驗功能區・捕獲與戰鬥實驗室</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-black bg-[var(--primary)] text-[var(--primary-foreground)]">12 種新玩法</span>
               </h3>
-              <p class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75">搭配上方選擇的地區（關都／城都／全部），體驗 10 種寶可夢戰鬥認字模式！</p>
+              <p class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75">搭配上方選擇的地區（關都／城都／豐緣／帕底亞／全部），搶先體驗草叢投球捕獲與戰鬥模式！</p>
             </div>
           </div>
         </div>
@@ -1538,6 +1558,14 @@
         return Math.max(1, Math.min(4, tierIdx + 1));
       }
       return Math.max(1, Math.min(4, Math.floor((state.difficultyIndex || 0) / 2) + 1));
+    }
+
+    // 依最終分數等級回傳「該等級與其以下所有球種」的獎勵清單（每種皆套用難度球數 1～4）
+    function getChallengeRewardBreakdown(rank, countPerRank) {
+      const rankIdx = BALL_RANKS.findIndex(r => r.id === rank.id);
+      const eligible = rankIdx >= 0 ? BALL_RANKS.slice(rankIdx).reverse() : [BALL_RANKS[BALL_RANKS.length - 1]];
+      const cnt = Math.max(1, Math.min(4, Number(countPerRank) || 1));
+      return eligible.map(r => ({ id: r.id, name: r.name, count: cnt }));
     }
 
     // =========================================================================
@@ -2687,6 +2715,11 @@
 
       const tierPrefix = state.activeTier ? `${state.activeTier.name}・` : `${DIFFICULTIES[state.difficultyIndex].label}・`;
       const rewardCount = isRetry ? 1 : getChallengeRewardBallCount();
+      const rewardBreakdown = isRetry
+        ? [{ id: PREMIER_BALL_META.id, name: PREMIER_BALL_META.name, count: 1 }]
+        : getChallengeRewardBreakdown(rank, rewardCount);
+      const rewardSummary = rewardBreakdown.map(item => `${item.name}×${item.count}`).join('、');
+      const rewardTotal = rewardBreakdown.reduce((sum, item) => sum + item.count, 0);
       if (typeof recordTrainerChallengeFinish === 'function') {
         recordTrainerChallengeFinish({
           rankId: isRetry ? PREMIER_BALL_META.id : rank.id,
@@ -2695,7 +2728,10 @@
           label: `${tierPrefix}${ch.totalQuestions} 題`,
           region: state.activeRegion,
           isRetry,
-          rewardCount
+          rewardCount,
+          rewardBreakdown,
+          rewardSummary,
+          rewardTotal
         });
       }
 
@@ -2736,7 +2772,7 @@
         els.statMistakes.textContent = '🌟 不計分・鼓勵複習';
         els.statTime.textContent = `花費時間：${formatDuration(elapsed)}`;
       } else {
-        // 正式闖關完成：顯示評分並依難度關卡贈送 1～4 顆最終分數等級的球
+        // 正式闖關完成：顯示評分，贈送「分數等級與其以下所有球種」各 1～4 顆（套用難度獎勵）
         els.resultBallSvg.innerHTML = rank.svg;
         els.resultRankBadge.textContent = rank.name;
         els.resultRankBadge.setAttribute('style', rank.badgeStyle);
@@ -2747,7 +2783,7 @@
         els.resultScore.textContent = String(score);
         els.resultRewardPill.textContent = IS_DEV_FLAVOR
           ? `🎉 獲得評級：${rank.name}！`
-          : `🎉 闖關獎勵：獲得 ${rewardCount} 顆${rank.name}！`;
+          : `🎉 闖關獎勵：${rewardSummary}（共 ${rewardTotal} 顆）！`;
         els.resultMessage.textContent = rank.message;
         els.statPerfect.textContent = `一次連對：${ch.perfectPairs} / ${ch.totalPairs}`;
         els.statMistakes.textContent = `失誤次數：${ch.mistakeCount}`;
@@ -3819,6 +3855,7 @@
     // 18. 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字引擎
     // =========================================================================
     const LAB_MODES = [
+      { id: 'safari_catch', icon: '🌿', name: '草叢投球捕獲', tag: '方案一實驗', desc: '搖草叢＋發光圈投球' },
       { id: 'moves4',     icon: '⚡', name: '招式屬性戰',   tag: '3v3 剋制',   desc: '選屬性＋兩招對戰' },
       { id: 'mew_battle', icon: '✨', name: '夢幻屬性戰',   tag: '1v6 認屬性', desc: '預習屬性→夢幻出招' },
       { id: 'radical',    icon: '🔥', name: '部首道館戰',   tag: '部首歸類',   desc: '火水草蟲魚鳥石' },
@@ -4192,6 +4229,10 @@
       if (!Array.isArray(labState.dialogueTimers)) labState.dialogueTimers = [];
       labState.dialogueTimers.forEach(t => clearTimeout(t));
       labState.dialogueTimers = [];
+      if (labState.safari && labState.safari.rafId) {
+        cancelAnimationFrame(labState.safari.rafId);
+        labState.safari.rafId = null;
+      }
     }
 
     function setLabBanner(text, tone = 'neutral') {
@@ -4235,9 +4276,15 @@
     function updateLabHud() {
       const m = LAB_MODES.find(x => x.id === labState.modeId);
       els.labModeBadge.textContent = m ? `${m.icon} ${m.name}` : '🧪 實驗模式';
-      const shownStep = Math.min(labState.step + 1, labState.total);
-      els.labCounter.textContent = `${shownStep} / ${labState.total}`;
-      els.labProgressBar.style.width = `${Math.round((labState.step / Math.max(1, labState.total)) * 100)}%`;
+      if (labState.modeId === 'safari_catch' && labState.safari) {
+        const cnt = labState.safari.caughtList.length;
+        els.labCounter.textContent = `已收服 ${cnt} 隻`;
+        els.labProgressBar.style.width = `${Math.min(100, cnt * 20)}%`;
+      } else {
+        const shownStep = Math.min(labState.step + 1, labState.total);
+        els.labCounter.textContent = `${shownStep} / ${labState.total}`;
+        els.labProgressBar.style.width = `${Math.round((labState.step / Math.max(1, labState.total)) * 100)}%`;
+      }
       els.viewBattleLab.classList.toggle('hide-zhuyin', !state.showZhuyin);
       if (els.btnLabSound) els.btnLabSound.textContent = state.soundEnabled ? '🔊' : '🔇';
     }
@@ -4260,7 +4307,11 @@
       // 依模式設定總回合數
       labState.trainerBattle = null;
       labState.mewBattle = null;
-      if (modeId === 'moves4') {
+      labState.safari = null;
+      if (modeId === 'safari_catch') {
+        initSafariCatch();
+        labState.total = 5;
+      } else if (modeId === 'moves4') {
         initTrainerBattle();
         labState.total = 3; // 擊敗對手訓練家全部 3 隻寶可夢
       } else if (modeId === 'mew_battle') {
@@ -5266,6 +5317,370 @@
       }
     }
 
+    // =========================================================================
+    // 18-0. 🌿 方案一實驗：野生草叢＋發光圈投球捕獲（僅 dev.html 實驗功能區）
+    // =========================================================================
+    const SAFARI_BALL_CFG = [
+      { id: 'pokeball',    name: '精靈球', speed: 1.55, ringMax: 1.12, baseRate: 0.44, sweetBonus: 0.36, desc: '標準捕獲圈',    meta: () => BALL_RANKS[3] },
+      { id: 'greatball',   name: '超級球', speed: 1.32, ringMax: 1.18, baseRate: 0.62, sweetBonus: 0.30, desc: '大圈＋機率提升', meta: () => BALL_RANKS[2] },
+      { id: 'ultraball',   name: '高級球', speed: 1.02, ringMax: 1.24, baseRate: 0.78, sweetBonus: 0.20, desc: '慢速大圈＋高率', meta: () => BALL_RANKS[1] },
+      { id: 'masterball',  name: '大師球', speed: 0,    ringMax: 1.00, baseRate: 1.00, sweetBonus: 0.00, desc: '100% 必中免瞄準', guaranteed: true, meta: () => BALL_RANKS[0] },
+      { id: 'premierball', name: '紀念球', speed: 1.18, ringMax: 1.20, baseRate: 0.72, sweetBonus: 0.25, desc: '✨ 閃亮幸運加成', meta: () => PREMIER_BALL_META }
+    ];
+
+    function stopSafariRingLoop() {
+      if (labState.safari && labState.safari.rafId) {
+        cancelAnimationFrame(labState.safari.rafId);
+        labState.safari.rafId = null;
+      }
+    }
+
+    function rollSafariBushes() {
+      const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
+      const caughtSet = new Set((labState.safari?.caughtList || []).map(p => p.id));
+      const uncaught = regIdx.pool.filter(p => !caughtSet.has(p.id));
+      const source = uncaught.length >= 3 ? uncaught : regIdx.pool;
+      return shuffle(source).slice(0, 3);
+    }
+
+    function initSafariCatch() {
+      stopSafariRingLoop();
+      labState.safari = {
+        bag: { pokeball: 6, greatball: 4, ultraball: 3, masterball: 2, premierball: 2 },
+        selectedBallId: 'pokeball',
+        phase: 'bushes', // 'bushes' | 'encounter' | 'throwing' | 'caught'
+        bushes: [],
+        wild: null,
+        ringScale: 0.85,
+        ringPhase: 0,
+        lastTs: 0,
+        rafId: null,
+        caughtList: []
+      };
+      labState.safari.bushes = rollSafariBushes();
+    }
+
+    function getSafariSelectedBall() {
+      const sf = labState.safari;
+      if (!sf) return SAFARI_BALL_CFG[0];
+      if ((sf.bag[sf.selectedBallId] || 0) <= 0) {
+        const avail = SAFARI_BALL_CFG.find(b => (sf.bag[b.id] || 0) > 0);
+        if (avail) sf.selectedBallId = avail.id;
+      }
+      return SAFARI_BALL_CFG.find(b => b.id === sf.selectedBallId) || SAFARI_BALL_CFG[0];
+    }
+
+    function startSafariRingLoop() {
+      stopSafariRingLoop();
+      const sf = labState.safari;
+      if (!sf || sf.phase !== 'encounter') return;
+      const ballCfg = getSafariSelectedBall();
+      if (ballCfg.guaranteed) {
+        sf.ringScale = 0.55;
+        return;
+      }
+      sf.lastTs = performance.now();
+      const tick = (now) => {
+        if (!labState.safari || labState.safari.phase !== 'encounter') return;
+        const curBall = getSafariSelectedBall();
+        if (curBall.guaranteed) return;
+        const dt = Math.min(0.08, (now - sf.lastTs) / 1000);
+        sf.lastTs = now;
+        sf.ringPhase += dt * curBall.speed * 2.1;
+        // 在 0.36 ～ ringMax 之間平滑縮放，無倒數壓力
+        const wave = (Math.cos(sf.ringPhase) + 1) / 2; // 0..1
+        sf.ringScale = 0.36 + wave * (curBall.ringMax - 0.36);
+
+        const ringEl = document.getElementById('safari-catch-ring');
+        const zoneEl = document.getElementById('safari-ring-grade');
+        if (ringEl) {
+          ringEl.style.transform = `scale(${sf.ringScale.toFixed(3)})`;
+          let color = '#22c55e';
+          let gradeText = '✨ 完美時機！快丟！';
+          if (sf.ringScale > 0.88) {
+            color = '#ef4444';
+            gradeText = '⏳ 等圈圈縮小一點…';
+          } else if (sf.ringScale > 0.62) {
+            color = '#f59e0b';
+            gradeText = '👍 不錯喔！可以丟！';
+          }
+          ringEl.style.borderColor = color;
+          ringEl.style.boxShadow = `0 0 18px ${color}66`;
+          if (zoneEl) {
+            zoneEl.textContent = gradeText;
+            zoneEl.style.color = color;
+          }
+        }
+        sf.rafId = requestAnimationFrame(tick);
+      };
+      sf.rafId = requestAnimationFrame(tick);
+    }
+
+    function renderSafariStage() {
+      const sf = labState.safari;
+      if (!sf) return;
+      updateLabHud();
+      const regMeta = REGIONS.find(r => r.id === state.activeRegion);
+      const regName = regMeta ? regMeta.shortName : '關都';
+
+      if (sf.phase === 'bushes') {
+        stopSafariRingLoop();
+        const miniCaught = sf.caughtList.slice(-6).map(p =>
+          `<img src="${p.img}" alt="${p.name}" title="${p.name}" class="w-9 h-9 object-contain rounded-xl bg-[var(--secondary)] p-0.5 border border-[var(--border)]" />`
+        ).join('');
+
+        els.labEnemyZone.innerHTML = `
+          <div class="w-full flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-xs sm:text-sm font-black">🗺️ ${regName}原野</span>
+              <span class="text-xs sm:text-sm font-black text-[var(--primary)]">${POKEBALL_BADGE_SVG} 本次已收服 ${sf.caughtList.length} 隻</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${miniCaught}
+              <button id="btn-safari-refill" type="button"
+                class="min-h-[44px] px-3 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-xs font-black cursor-pointer">
+                🎁 補滿測試球
+              </button>
+            </div>
+          </div>`;
+
+        setLabBanner('🌿 點一個會晃動的草叢，看看哪隻野生寶可夢躲在裡面！', 'neutral');
+
+        els.labPlayerZone.innerHTML = `
+          <div class="w-full grid grid-cols-3 gap-3 sm:gap-5 py-2">
+            ${sf.bushes.map((p, idx) => `
+              <button type="button" data-safari-bush="${idx}"
+                class="min-h-[118px] sm:min-h-[136px] rounded-3xl border-3 border-[var(--success)]/70 bg-gradient-to-b from-emerald-500/15 to-emerald-600/25 hover:border-[var(--primary)] hover:scale-[1.03] active:scale-[0.98] transition cursor-pointer flex flex-col items-center justify-center gap-1.5 shadow-sm">
+                <span class="text-5xl sm:text-6xl leading-none animate-safari-bush" style="animation-delay:${idx * 0.35}s;" aria-hidden="true">🌿</span>
+                <span class="text-sm sm:text-base font-black">草叢 ${idx + 1}</span>
+                <span class="text-[11px] font-bold text-[var(--foreground)]/70">沙沙作響…</span>
+              </button>
+            `).join('')}
+          </div>`;
+
+        els.labControls.innerHTML = `
+          <div class="p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <span class="text-xs sm:text-sm font-black text-[var(--foreground)]/75">🎒 測試球袋：</span>
+            ${SAFARI_BALL_CFG.map(b => `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs sm:text-sm font-black tabular-nums">
+                <span class="w-5 h-5 inline-block">${b.meta().svg}</span>
+                <span>${b.name} ×${sf.bag[b.id] || 0}</span>
+              </span>
+            `).join('')}
+          </div>`;
+
+        document.getElementById('btn-safari-refill')?.addEventListener('click', () => {
+          sf.bag = { pokeball: 6, greatball: 4, ultraball: 3, masterball: 2, premierball: 2 };
+          playSelectSound();
+          renderSafariStage();
+        });
+        els.labPlayerZone.querySelectorAll('[data-safari-bush]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.safariBush);
+            sf.wild = sf.bushes[idx] || sf.bushes[0];
+            sf.phase = 'encounter';
+            sf.ringPhase = 0;
+            playSelectSound();
+            renderSafariStage();
+          });
+        });
+        return;
+      }
+
+      if (sf.phase === 'encounter') {
+        const wild = sf.wild;
+        const ballCfg = getSafariSelectedBall();
+        const totalBalls = SAFARI_BALL_CFG.reduce((s, b) => s + (sf.bag[b.id] || 0), 0);
+
+        els.labEnemyZone.innerHTML = `
+          <div class="w-full flex flex-col items-center justify-center py-1 relative">
+            <button id="btn-safari-tap-poke" type="button" aria-label="投球收服野生寶可夢"
+              class="relative w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center cursor-pointer bg-transparent border-0">
+              <!-- 外層參考圈 -->
+              <div class="absolute inset-2 rounded-full border-4 border-dashed border-[var(--border)]/70 pointer-events-none"></div>
+              <!-- 動態縮放發光捕獲圈 -->
+              <div id="safari-catch-ring"
+                class="absolute inset-2 rounded-full border-[5px] pointer-events-none transition-colors"
+                style="border-color:${ballCfg.guaranteed ? '#a855f7' : '#22c55e'}; box-shadow:0 0 22px ${ballCfg.guaranteed ? '#a855f799' : '#22c55e66'}; transform:scale(${ballCfg.guaranteed ? '0.92' : '0.85'});"></div>
+              <img src="${wild.img}" alt="野生寶可夢" class="poke-img w-28 h-28 sm:w-32 sm:h-32 object-contain relative z-10 animate-pop" />
+            </button>
+            <div id="safari-ring-grade" class="text-sm sm:text-base font-black mt-0.5" style="color:${ballCfg.guaranteed ? '#9333ea' : '#22c55e'};">
+              ${ballCfg.guaranteed ? '✨ 大師球 100% 必中！直接投球！' : '🎯 趁發光圈變小時點「投球！」'}
+            </div>
+          </div>`;
+
+        setLabBanner(
+          totalBalls > 0
+            ? `野生的寶可夢跳出來了！目前選擇：${ballCfg.name}（${ballCfg.desc}）`
+            : '🎒 測試球用完囉！點下方「補滿測試球」繼續玩！',
+          'neutral'
+        );
+
+        els.labPlayerZone.innerHTML = `
+          <div class="w-full grid grid-cols-5 gap-1.5 sm:gap-2">
+            ${SAFARI_BALL_CFG.map(b => {
+              const cnt = sf.bag[b.id] || 0;
+              const active = sf.selectedBallId === b.id && cnt > 0;
+              return `
+                <button type="button" data-safari-ball="${b.id}" ${cnt <= 0 ? 'disabled' : ''}
+                  class="min-h-[68px] p-1.5 sm:p-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--secondary)] ring-2 ring-[var(--primary)] scale-[1.03]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'} ${cnt <= 0 ? 'opacity-40 cursor-not-allowed' : ''}">
+                  <div class="w-7 h-7 sm:w-8 sm:h-8">${b.meta().svg}</div>
+                  <div class="text-[11px] sm:text-xs font-black truncate max-w-full">${b.name}</div>
+                  <div class="text-[11px] font-black text-[var(--primary)] tabular-nums">×${cnt}</div>
+                </button>`;
+            }).join('')}
+          </div>`;
+
+        els.labControls.innerHTML = `
+          <div class="flex items-center justify-center gap-3">
+            <button id="btn-safari-back-bushes" type="button"
+              class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-sm sm:text-base font-black cursor-pointer">
+              🌿 換個草叢
+            </button>
+            ${totalBalls > 0 ? `
+              <button id="btn-safari-throw" type="button"
+                class="min-h-[68px] flex-1 max-w-sm px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-lg sm:text-xl font-black cursor-pointer shadow-md flex items-center justify-center gap-2">
+                <span class="w-7 h-7 inline-block">${ballCfg.meta().svg}</span>
+                <span>投出 ${ballCfg.name}！</span>
+              </button>
+            ` : `
+              <button id="btn-safari-refill-enc" type="button"
+                class="min-h-[68px] flex-1 max-w-sm px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-black cursor-pointer shadow-md">
+                🎁 補滿測試球
+              </button>
+            `}
+          </div>`;
+
+        els.labPlayerZone.querySelectorAll('[data-safari-ball]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const bid = btn.dataset.safariBall;
+            if ((sf.bag[bid] || 0) <= 0) return;
+            sf.selectedBallId = bid;
+            playSelectSound();
+            renderSafariStage();
+          });
+        });
+        document.getElementById('btn-safari-back-bushes')?.addEventListener('click', () => {
+          stopSafariRingLoop();
+          sf.bushes = rollSafariBushes();
+          sf.phase = 'bushes';
+          playSelectSound();
+          renderSafariStage();
+        });
+        document.getElementById('btn-safari-refill-enc')?.addEventListener('click', () => {
+          sf.bag = { pokeball: 6, greatball: 4, ultraball: 3, masterball: 2, premierball: 2 };
+          playSelectSound();
+          renderSafariStage();
+        });
+        const doThrow = () => throwSafariBall();
+        document.getElementById('btn-safari-throw')?.addEventListener('click', doThrow);
+        document.getElementById('btn-safari-tap-poke')?.addEventListener('click', doThrow);
+        startSafariRingLoop();
+        return;
+      }
+
+      if (sf.phase === 'caught') {
+        stopSafariRingLoop();
+        const wild = sf.wild;
+        els.labEnemyZone.innerHTML = `
+          <div class="w-full flex flex-col items-center justify-center gap-2 py-2 animate-pop">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--secondary)] border-2 border-[var(--success)] text-xs sm:text-sm font-black text-[var(--success)]">
+              ${POKEBALL_BADGE_SVG}<span>收服成功！圖鑑已蓋上寶貝球印章</span>
+            </div>
+            <img src="${wild.img}" alt="${wild.name}" class="poke-img w-32 h-32 sm:w-36 sm:h-36 object-contain" />
+            <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(wild, false)}</div>
+          </div>`;
+
+        setLabBanner(`🎉 叮！成功收服了「${wild.name}」！`, 'good');
+        els.labPlayerZone.innerHTML = '';
+        els.labControls.innerHTML = `
+          <div class="flex items-center justify-center gap-3">
+            <button id="btn-safari-speak" type="button"
+              class="min-h-[64px] px-5 py-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-base font-black cursor-pointer">
+              🔊 再聽一次
+            </button>
+            <button id="btn-safari-next-bush" type="button"
+              class="min-h-[68px] flex-1 max-w-sm px-6 py-3 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-lg sm:text-xl font-black cursor-pointer shadow-md">
+              🌿 繼續找草叢！
+            </button>
+          </div>`;
+        document.getElementById('btn-safari-speak')?.addEventListener('click', () => speakText(wild.name));
+        document.getElementById('btn-safari-next-bush')?.addEventListener('click', () => {
+          sf.bushes = rollSafariBushes();
+          sf.phase = 'bushes';
+          playSelectSound();
+          renderSafariStage();
+        });
+      }
+    }
+
+    function throwSafariBall() {
+      const sf = labState.safari;
+      if (!sf || sf.phase !== 'encounter') return;
+      const ballCfg = getSafariSelectedBall();
+      if ((sf.bag[ballCfg.id] || 0) <= 0) return;
+
+      stopSafariRingLoop();
+      sf.phase = 'throwing';
+      sf.bag[ballCfg.id] -= 1;
+
+      const wild = sf.wild;
+      const ringScale = sf.ringScale;
+      const isSweet = ringScale <= 0.62;
+      const isGood = ringScale <= 0.88;
+      let catchProb = ballCfg.guaranteed
+        ? 1
+        : Math.min(0.96, ballCfg.baseRate + (isSweet ? ballCfg.sweetBonus : (isGood ? ballCfg.sweetBonus * 0.5 : 0)));
+      const caught = Math.random() <= catchProb;
+      const timingTag = ballCfg.guaranteed
+        ? '✨ 大師球必中！'
+        : (isSweet ? '🌟 完美投球！' : (isGood ? '👍 很棒的一球！' : '🎯 丟出去囉！'));
+
+      playSelectSound();
+      els.labEnemyZone.innerHTML = `
+        <div class="w-full flex flex-col items-center justify-center gap-2 py-4">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 animate-safari-wobble">${ballCfg.meta().svg}</div>
+          <div id="safari-shake-dots" class="text-lg font-black tracking-widest text-[var(--primary)]">晃動中…</div>
+        </div>`;
+      setLabBanner(`${timingTag} ${ballCfg.name} 搖晃中…`, 'neutral');
+      els.labPlayerZone.innerHTML = '';
+      els.labControls.innerHTML = `
+        <div class="min-h-[68px] flex items-center justify-center text-base sm:text-lg font-black text-[var(--foreground)]/75">
+          🤞 屏息等待收服結果…
+        </div>`;
+
+      const t1 = setTimeout(() => {
+        const d = document.getElementById('safari-shake-dots');
+        if (d) d.textContent = '✨ 晃一下…';
+        playSelectSound();
+      }, 520);
+      const t2 = setTimeout(() => {
+        const d = document.getElementById('safari-shake-dots');
+        if (d) d.textContent = '✨✨ 晃兩下…';
+        playSelectSound();
+      }, 1050);
+      const t3 = setTimeout(() => {
+        if (!labState.safari) return;
+        if (caught) {
+          sf.phase = 'caught';
+          if (!sf.caughtList.some(p => p.id === wild.id)) {
+            sf.caughtList.push(wild);
+          }
+          playCorrectSound();
+          launchConfetti();
+          speakText(`太棒了！收服了 ${wild.name}`);
+          renderSafariStage();
+        } else {
+          // 防挫敗設計：寶可夢俏皮跳出來，不逃跑，可換球再試
+          sf.phase = 'encounter';
+          playWrongSound();
+          renderSafariStage();
+          setLabBanner('呀！寶可夢俏皮地跳出來了！牠還在這裡，換顆球再試一次吧！', 'warn');
+        }
+      }, 1650);
+      labState.dialogueTimers.push(t1, t2, t3);
+    }
+
     function loadNextLabTurn() {
       labState.busy = false;
       labState.enemyHp = 100;
@@ -5274,6 +5689,14 @@
 
       const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
       const mode = labState.modeId;
+
+      // -----------------------------------------------------------------------
+      // Mode 0: 🌿 草叢投球捕獲（方案一實驗：搖草叢＋發光圈投球）
+      // -----------------------------------------------------------------------
+      if (mode === 'safari_catch') {
+        renderSafariStage();
+        return;
+      }
 
       // -----------------------------------------------------------------------
       // Mode 1: ⚡ 招式屬性戰（3v3 訓練家對戰：選屬性認字 → 兩招擇一，每招限用一次）
@@ -6143,7 +6566,7 @@
       saveActiveTrainerStats();
     }
 
-    function recordTrainerChallengeFinish({ rankId, rankName, score, label, region, isRetry, rewardCount }) {
+    function recordTrainerChallengeFinish({ rankId, rankName, score, label, region, isRetry, rewardCount, rewardBreakdown, rewardSummary, rewardTotal }) {
       if (IS_DEV_FLAVOR || !activeTrainerId) return;
       const today = getTodayDateStr();
       if (!activeTrainerStats.studyDays.includes(today)) {
@@ -6153,15 +6576,20 @@
         activeTrainerStats.balls = { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 };
       }
       const awardCnt = isRetry ? 1 : Math.max(1, Math.min(4, Number(rewardCount) || 1));
+      const breakdown = Array.isArray(rewardBreakdown) && rewardBreakdown.length > 0
+        ? rewardBreakdown
+        : [{ id: isRetry ? PREMIER_BALL_META.id : rankId, name: isRetry ? PREMIER_BALL_META.name : rankName, count: awardCnt }];
       if (isRetry) {
         // 答錯重來全部做完：不評分，送 1 顆紀念球作為鼓勵
         activeTrainerStats.balls.premierball = (activeTrainerStats.balls.premierball || 0) + 1;
       } else {
-        // 每次闖關完成（以首次分數為主）：依難度關卡贈送 1～4 顆最後分數等級的球
+        // 每次闖關完成（以首次分數為主）：分數等級與其以下所有球種皆贈送 awardCnt 顆（1～4 顆）
         activeTrainerStats.completedChallenges += 1;
-        if (activeTrainerStats.balls[rankId] !== undefined) {
-          activeTrainerStats.balls[rankId] += awardCnt;
-        }
+        breakdown.forEach(item => {
+          if (activeTrainerStats.balls[item.id] !== undefined) {
+            activeTrainerStats.balls[item.id] += item.count;
+          }
+        });
       }
       const regMeta = REGIONS.find(r => r.id === region);
       activeTrainerStats.recentHistory.unshift({
@@ -6172,7 +6600,9 @@
         rankId,
         rankName,
         isRetry,
-        rewardCount: awardCnt
+        rewardCount: awardCnt,
+        rewardSummary: rewardSummary || breakdown.map(item => `${item.name}×${item.count}`).join('、'),
+        rewardTotal: rewardTotal || breakdown.reduce((s, i) => s + i.count, 0)
       });
       activeTrainerStats.recentHistory = activeTrainerStats.recentHistory.slice(0, 8);
       state.stars = getTrainerTotalBalls(activeTrainerStats.balls);
@@ -6462,7 +6892,7 @@
               ${st.recentHistory.slice(0, 5).map(h => `
                 <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
                   <span>${escapeHtmlSimple(h.date)}・${escapeHtmlSimple(h.regionName)}・${escapeHtmlSimple(h.label)}${h.isRetry ? '（錯題複習）' : ''}</span>
-                  <span class="font-black text-[var(--primary)]">${h.isRetry ? `✨ ${escapeHtmlSimple(h.rankName)} ×1` : `${h.score} 分・${escapeHtmlSimple(h.rankName)} ×${h.rewardCount || 1}`}</span>
+                  <span class="font-black text-[var(--primary)]">${h.isRetry ? `✨ ${escapeHtmlSimple(h.rankName)} ×1` : `${h.score} 分・${escapeHtmlSimple(h.rewardSummary || `${h.rankName}×${h.rewardCount || 1}`)}`}</span>
                 </div>
               `).join('')}
             </div>
