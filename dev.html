@@ -6477,29 +6477,19 @@
         ctx.fillStyle = grassGrad;
         ctx.fillRect(0, h * 0.48, w, h * 0.52);
 
-        // 5. 頂部野生寶可夢階級、CP 與即時基礎捕獲率名牌（不劇透名字）
-        const liveBasePct = Math.round(calcPogoCatchProb(pg, {
-          ballId: getPogoBallId(),
-          berryActive: pg.berryActive,
-          throwMult: 1.0,
-          curveMult: 1.0,
-          includePity: true
-        }) * 100);
-        const tierLbl = pg.wildTier ? pg.wildTier.label : '🌿 常見';
-        const hudText = `${tierLbl}  CP ${pg.wildCp}  ｜  基礎率 ${liveBasePct}%${pg.berryActive ? '  🍓' : ''}`;
-        ctx.save();
-        ctx.font = '800 12.5px sans-serif';
-        const badgeW = Math.min(w - 16, Math.max(248, ctx.measureText(hudText).width + 28));
-        const badgeH = 30;
-        ctx.fillStyle = 'rgba(15,23,42,0.68)';
-        ctx.beginPath();
-        ctx.roundRect(w * 0.5 - badgeW / 2, 10, badgeW, badgeH, 14);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(hudText, w * 0.5, 25);
-        ctx.restore();
+        // 5. 畫面極簡化：不顯示階級、CP 或捕獲率文字，僅在餵食蔓莓果時顯示 🍓 圖示
+        if (pg.berryActive) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath();
+          ctx.arc(w * 0.5, 24, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🍓', w * 0.5, 25);
+          ctx.restore();
+        }
 
         // 6. 寶可夢地面陰影與立繪
         const showPokemon = (pg.phase === 'ready' || pg.phase === 'dragging' || pg.phase === 'flying' || pg.phase === 'sucking');
