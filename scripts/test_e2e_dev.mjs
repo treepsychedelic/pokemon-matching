@@ -128,7 +128,27 @@ async function runDevSuite() {
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('btn-close-dex').click();
 
-      // 驗證實驗模式「🌿 草叢投球捕獲（方案一）」可正常開啟、選草叢、切大師球並投球
+      // 驗證實驗模式「🎯 寶可夢GO投球」可正常開啟、餵莓果、切大師球並投球
+      document.querySelector('#lab-modes-grid button[data-lab-mode="pogo_catch"]')?.click();
+      const enteredPogo = !document.getElementById('view-battle-lab').classList.contains('hidden');
+      const hasPogoCanvas = !!document.getElementById('pogo-canvas');
+      document.getElementById('btn-pogo-berry')?.click();
+      document.querySelector('[data-pogo-ball="masterball"]')?.click();
+      document.getElementById('btn-pogo-tap-throw')?.click();
+      document.getElementById('btn-lab-exit')?.click();
+
+      return {
+        homeVisible, trainerHidden, profileHidden, ballCounterHidden, devBadgeVisible, caughtBadge,
+        labSectionVisible, labModeCount, lockedFlags,
+        lockedDexCards, unlockedDexCards, pikaFound,
+        enteredPogo, hasPogoCanvas
+      };
+    `);
+
+    await sleep(340);
+
+    const res2 = await evalJS(`
+      // 驗證保留的「🌿 草叢投球捕獲」亦可正常開啟與互動
       document.querySelector('#lab-modes-grid button[data-lab-mode="safari_catch"]')?.click();
       const enteredSafari = !document.getElementById('view-battle-lab').classList.contains('hidden');
       const safariBushes = document.querySelectorAll('[data-safari-bush]').length;
@@ -137,7 +157,12 @@ async function runDevSuite() {
       document.querySelector('[data-safari-ball="masterball"]')?.click();
       document.getElementById('btn-safari-throw')?.click();
       document.getElementById('btn-lab-exit')?.click();
+      return { enteredSafari, safariBushes, hasCatchRing };
+    `);
 
+    await sleep(340);
+
+    const res3 = await evalJS(`
       // 直接點擊傳說第 4 關（不鎖難度）可進入預習或遊戲
       document.querySelectorAll('#quick-tier-grid button')[3].click();
       const enteredLegend = !document.getElementById('view-preview').classList.contains('hidden')
@@ -146,28 +171,23 @@ async function runDevSuite() {
       // 確認不寫入任何訓練家紀錄
       const lsKeys = Object.keys(localStorage).filter(k => k.startsWith('pm_'));
       const hasTrainerCookie = (document.cookie || '').includes('pm_trainers_index');
-
-      return {
-        homeVisible, trainerHidden, profileHidden, ballCounterHidden, devBadgeVisible, caughtBadge,
-        labSectionVisible, labModeCount, lockedFlags,
-        lockedDexCards, unlockedDexCards, pikaFound,
-        enteredSafari, safariBushes, hasCatchRing, enteredLegend, lsKeys, hasTrainerCookie
-      };
+      return { enteredLegend, lsKeys, hasTrainerCookie };
     `);
 
     assert(res.homeVisible && res.trainerHidden && res.profileHidden && res.ballCounterHidden && res.devBadgeVisible,
       `Dev boot/header state failed: ${JSON.stringify(res)}`);
     assert(res.caughtBadge === '506/506', `Expected caughtBadge 506/506, got ${res.caughtBadge}`);
-    assert(res.labSectionVisible && res.labModeCount >= 12, `Expected >=12 experimental lab modes in dev flavor: ${JSON.stringify(res)}`);
-    assert(res.enteredSafari && res.safariBushes === 3 && res.hasCatchRing,
-      `Safari Catch Proposal 1 lab check failed: ${JSON.stringify(res)}`);
+    assert(res.labSectionVisible && res.labModeCount >= 13, `Expected >=13 experimental lab modes in dev flavor: ${JSON.stringify(res)}`);
+    assert(res.enteredPogo && res.hasPogoCanvas, `Pokémon GO Canvas mode check failed: ${JSON.stringify(res)}`);
+    assert(res2.enteredSafari && res2.safariBushes === 3 && res2.hasCatchRing,
+      `Safari Catch Proposal 1 lab check failed: ${JSON.stringify(res2)}`);
     assert(JSON.stringify(res.lockedFlags) === JSON.stringify(['0', '0', '0', '0']),
       `All 4 tiers should be unlocked in dev flavor, got ${JSON.stringify(res.lockedFlags)}`);
     assert(res.lockedDexCards === 0 && res.unlockedDexCards === 40 && res.pikaFound === 1,
       `Dev Pokédex should be fully unlocked: ${JSON.stringify(res)}`);
-    assert(res.enteredLegend, 'Should be able to enter Tier 4 legendary stage directly in dev flavor');
-    assert(res.lsKeys.length === 0 && !res.hasTrainerCookie,
-      `Dev flavor must not write persistence data: ls=${res.lsKeys}, cookie=${res.hasTrainerCookie}`);
+    assert(res3.enteredLegend, 'Should be able to enter Tier 4 legendary stage directly in dev flavor');
+    assert(res3.lsKeys.length === 0 && !res3.hasTrainerCookie,
+      `Dev flavor must not write persistence data: ls=${res3.lsKeys}, cookie=${res3.hasTrainerCookie}`);
     assert(pageErrors.length === 0, `Uncaught page errors: ${pageErrors.join(' | ')}`);
     assert(consoleErrors.length === 0, `Console errors: ${consoleErrors.join(' | ')}`);
 

@@ -642,9 +642,9 @@
             <div>
               <h3 class="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
                 <span>實驗功能區・捕獲與戰鬥實驗室</span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-black bg-[var(--primary)] text-[var(--primary-foreground)]">12 種新玩法</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-black bg-[var(--primary)] text-[var(--primary-foreground)]">13 種新玩法</span>
               </h3>
-              <p class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75">搭配上方選擇的地區（關都／城都／豐緣／帕底亞／全部），搶先體驗草叢投球捕獲與戰鬥模式！</p>
+              <p class="text-xs sm:text-sm font-semibold text-[var(--foreground)]/75">搭配上方選擇的地區（關都／城都／豐緣／帕底亞／全部），搶先體驗寶可夢 GO 滑動投球、草叢捕獲與戰鬥模式！</p>
             </div>
           </div>
         </div>
@@ -3855,7 +3855,8 @@
     // 18. 🧪 實驗功能區：10 種寶可夢回合制戰鬥認字引擎
     // =========================================================================
     const LAB_MODES = [
-      { id: 'safari_catch', icon: '🌿', name: '草叢投球捕獲', tag: '方案一實驗', desc: '搖草叢＋發光圈投球' },
+      { id: 'pogo_catch',   icon: '🎯', name: '寶可夢GO投球', tag: '滑動＋曲球', desc: '真實拋物線＋餵莓果' },
+      { id: 'safari_catch', icon: '🌿', name: '草叢投球捕獲', tag: '方案一舊版', desc: '搖草叢＋發光圈投球' },
       { id: 'moves4',     icon: '⚡', name: '招式屬性戰',   tag: '3v3 剋制',   desc: '選屬性＋兩招對戰' },
       { id: 'mew_battle', icon: '✨', name: '夢幻屬性戰',   tag: '1v6 認屬性', desc: '預習屬性→夢幻出招' },
       { id: 'radical',    icon: '🔥', name: '部首道館戰',   tag: '部首歸類',   desc: '火水草蟲魚鳥石' },
@@ -4233,6 +4234,10 @@
         cancelAnimationFrame(labState.safari.rafId);
         labState.safari.rafId = null;
       }
+      if (labState.pogo && labState.pogo.rafId) {
+        cancelAnimationFrame(labState.pogo.rafId);
+        labState.pogo.rafId = null;
+      }
     }
 
     function setLabBanner(text, tone = 'neutral') {
@@ -4276,7 +4281,11 @@
     function updateLabHud() {
       const m = LAB_MODES.find(x => x.id === labState.modeId);
       els.labModeBadge.textContent = m ? `${m.icon} ${m.name}` : '🧪 實驗模式';
-      if (labState.modeId === 'safari_catch' && labState.safari) {
+      if (labState.modeId === 'pogo_catch' && labState.pogo) {
+        const cnt = labState.pogo.caughtList.length;
+        els.labCounter.textContent = `已收服 ${cnt} 隻`;
+        els.labProgressBar.style.width = `${Math.min(100, cnt * 20)}%`;
+      } else if (labState.modeId === 'safari_catch' && labState.safari) {
         const cnt = labState.safari.caughtList.length;
         els.labCounter.textContent = `已收服 ${cnt} 隻`;
         els.labProgressBar.style.width = `${Math.min(100, cnt * 20)}%`;
@@ -4308,7 +4317,11 @@
       labState.trainerBattle = null;
       labState.mewBattle = null;
       labState.safari = null;
-      if (modeId === 'safari_catch') {
+      labState.pogo = null;
+      if (modeId === 'pogo_catch') {
+        initPogoCatch();
+        labState.total = 5;
+      } else if (modeId === 'safari_catch') {
         initSafariCatch();
         labState.total = 5;
       } else if (modeId === 'moves4') {
@@ -5681,6 +5694,863 @@
       labState.dialogueTimers.push(t1, t2, t3);
     }
 
+    // =========================================================================
+    // 18-0B. 🎯 寶可夢 GO 擬真滑動投球捕獲（2.5D Canvas 拋物線＋曲球＋蔓莓果，僅 dev.html）
+    // =========================================================================
+    const POGO_BALL_STYLES = {
+      pokeball:    { top: '#ef4444', bottom: '#ffffff', band: '#1f2937', btn: '#ffffff', mult: 1.0,  name: '精靈球', trail: '#fca5a5' },
+      greatball:   { top: '#2563eb', bottom: '#ffffff', band: '#1f2937', btn: '#dbeafe', mult: 1.5,  name: '超級球', trail: '#93c5fd', accent: '#ef4444' },
+      ultraball:   { top: '#374151', bottom: '#ffffff', band: '#1f2937', btn: '#fef08a', mult: 2.0,  name: '高級球', trail: '#fde047', accent: '#facc15' },
+      masterball:  { top: '#7c3aed', bottom: '#ffffff', band: '#1f2937', btn: '#e9d5ff', mult: 99,   name: '大師球', trail: '#d8b4fe', accent: '#ec4899', guaranteed: true },
+      premierball: { top: '#f8fafc', bottom: '#f1f5f9', band: '#ef4444', btn: '#fecaca', mult: 1.75, name: '紀念球', trail: '#fda4af' }
+    };
+
+    function stopPogoLoop() {
+      if (labState.pogo && labState.pogo.rafId) {
+        cancelAnimationFrame(labState.pogo.rafId);
+        labState.pogo.rafId = null;
+      }
+    }
+
+    function pickPogoWild(caughtList) {
+      const regIdx = REGION_INDEX[state.activeRegion] || REGION_INDEX.kanto;
+      const caughtSet = new Set((caughtList || []).map(p => p.id));
+      const pool = regIdx.pool.filter(p => !caughtSet.has(p.id));
+      const src = pool.length > 0 ? pool : regIdx.pool;
+      return src[Math.floor(Math.random() * src.length)];
+    }
+
+    function initPogoCatch() {
+      stopPogoLoop();
+      const firstWild = pickPogoWild([]);
+      const pg = {
+        bag: { pokeball: 10, greatball: 6, ultraball: 4, masterball: 2, premierball: 3 },
+        berries: 10,
+        selectedBallId: 'pokeball',
+        wild: firstWild,
+        wildCp: 120 + Math.floor(Math.random() * 1400),
+        wildDifficulty: 0.35 + Math.random() * 0.45, // 基礎收服率
+        berryActive: false,
+        caughtList: [],
+        phase: 'ready', // 'ready' | 'dragging' | 'flying' | 'sucking' | 'bouncing' | 'shaking' | 'caught'
+        phaseTime: 0,
+        t: 0,
+        ringRatio: 1.0,
+        hopTimer: 3.5,
+        hopY: 0,
+        // 球體 2.5D 狀態
+        ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, spin: 0, isCurve: false, scale: 1 },
+        // 拖曳狀態
+        drag: { active: false, pointerId: null, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTs: 0, vx: 0, vy: 0, spinAcc: 0, points: [] },
+        // 特效與浮字
+        particles: [],
+        popups: [],
+        berryFly: null,
+        shakeCount: 0,
+        shakeTarget: 3,
+        willCatch: false,
+        throwLabel: '',
+        pokeImg: null,
+        rafId: null,
+        lastTs: 0
+      };
+      labState.pogo = pg;
+      loadPogoWildImage(pg);
+    }
+
+    function loadPogoWildImage(pg) {
+      const img = new Image();
+      img.src = pg.wild.img;
+      pg.pokeImg = img;
+    }
+
+    function spawnPogoNextWild() {
+      const pg = labState.pogo;
+      if (!pg) return;
+      pg.wild = pickPogoWild(pg.caughtList);
+      pg.wildCp = 120 + Math.floor(Math.random() * 1400);
+      pg.wildDifficulty = 0.35 + Math.random() * 0.45;
+      pg.berryActive = false;
+      pg.phase = 'ready';
+      pg.phaseTime = 0;
+      pg.ringRatio = 1.0;
+      pg.hopTimer = 3.2;
+      pg.hopY = 0;
+      pg.particles = [];
+      pg.popups = [];
+      pg.berryFly = null;
+      loadPogoWildImage(pg);
+      renderPogoControls();
+      updateLabHud();
+    }
+
+    function getPogoBallId() {
+      const pg = labState.pogo;
+      if (!pg) return 'pokeball';
+      if ((pg.bag[pg.selectedBallId] || 0) <= 0) {
+        const avail = Object.keys(POGO_BALL_STYLES).find(id => (pg.bag[id] || 0) > 0);
+        if (avail) pg.selectedBallId = avail;
+      }
+      return pg.selectedBallId;
+    }
+
+    function getPogoRingColor(pg) {
+      const st = POGO_BALL_STYLES[getPogoBallId()] || POGO_BALL_STYLES.pokeball;
+      if (st.guaranteed) return '#a855f7';
+      const eff = Math.min(0.95, pg.wildDifficulty * st.mult + (pg.berryActive ? 0.25 : 0));
+      if (eff >= 0.78) return '#22c55e'; // 綠：容易
+      if (eff >= 0.56) return '#facc15'; // 黃：中等
+      if (eff >= 0.38) return '#f97316'; // 橘：稍難
+      return '#ef4444';                  // 紅：困難
+    }
+
+    function drawPogoPokeball(ctx, x, y, r, ballId, rot = 0) {
+      const st = POGO_BALL_STYLES[ballId] || POGO_BALL_STYLES.pokeball;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      // 球體底色（下半白）
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = st.bottom;
+      ctx.fill();
+
+      // 上半球顏色
+      ctx.beginPath();
+      ctx.arc(0, 0, r, Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = st.top;
+      ctx.fill();
+
+      // 超級球／高級球／大師球紋路
+      if (ballId === 'greatball') {
+        ctx.fillStyle = st.accent;
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.48, -r * 0.42, r * 0.26, r * 0.13, -0.5, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.48, -r * 0.42, r * 0.26, r * 0.13, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ballId === 'ultraball') {
+        ctx.strokeStyle = st.accent;
+        ctx.lineWidth = Math.max(2, r * 0.2);
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.1, r * 0.58, Math.PI * 1.18, Math.PI * 1.82);
+        ctx.stroke();
+      } else if (ballId === 'masterball') {
+        ctx.fillStyle = st.accent;
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.52, -r * 0.42, r * 0.24, r * 0.18, -0.55, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.52, -r * 0.42, r * 0.24, r * 0.18, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.8, r * 0.1);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.22, -r * 0.22);
+        ctx.lineTo(-r * 0.16, -r * 0.58);
+        ctx.lineTo(0, -r * 0.36);
+        ctx.lineTo(r * 0.16, -r * 0.58);
+        ctx.lineTo(r * 0.22, -r * 0.22);
+        ctx.stroke();
+      }
+
+      // 中央黑帶（或紀念球紅帶）
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.strokeStyle = st.band;
+      ctx.lineWidth = Math.max(2.5, r * 0.16);
+      ctx.stroke();
+
+      // 外框
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = '#1f2937';
+      ctx.lineWidth = Math.max(2, r * 0.1);
+      ctx.stroke();
+
+      // 中央按鈕
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = st.band;
+      ctx.lineWidth = Math.max(2, r * 0.1);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2);
+      ctx.fillStyle = st.btn;
+      ctx.fill();
+
+      // 高光點
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.32, -r * 0.45, r * 0.22, r * 0.11, -0.45, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function addPogoParticles(pg, x, y, count, color, speed = 120, shape = 'dot') {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const spd = speed * (0.45 + Math.random() * 0.75);
+        pg.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          life: 0.55 + Math.random() * 0.45,
+          maxLife: 1.0,
+          size: 3 + Math.random() * 4.5,
+          color,
+          shape
+        });
+      }
+    }
+
+    function addPogoPopup(pg, x, y, text, color = '#facc15', size = 24) {
+      pg.popups.push({ x, y, text, color, size, life: 1.25, maxLife: 1.25 });
+    }
+
+    function pogoFeedBerry() {
+      const pg = labState.pogo;
+      if (!pg || pg.phase !== 'ready' || pg.berryActive || pg.berries <= 0) return;
+      pg.berries -= 1;
+      pg.berryFly = { progress: 0 };
+      playSelectSound();
+      renderPogoControls();
+    }
+
+    function pogoLaunchBall(canvasW, canvasH, customVx = null, customVy = null, spin = 0) {
+      const pg = labState.pogo;
+      if (!pg || (pg.phase !== 'ready' && pg.phase !== 'dragging')) return;
+      const ballId = getPogoBallId();
+      if ((pg.bag[ballId] || 0) <= 0) return;
+
+      pg.bag[ballId] -= 1;
+      pg.phase = 'flying';
+      pg.phaseTime = 0;
+
+      const homeX = canvasW * 0.5;
+      const homeY = canvasH * 0.84;
+      const targetX = canvasW * 0.5;
+      const targetY = canvasH * 0.40 - pg.hopY;
+      const flightTime = 0.58; // 約 0.58 秒飛抵寶可夢
+      const gravity = 820;
+
+      const isCurve = Math.abs(spin) >= 1.15;
+      let startX = pg.drag.active ? pg.ball.x : homeX;
+      let startY = pg.drag.active ? pg.ball.y : homeY;
+
+      // 計算拋物線初速：支援真實滑動手感＋5–6 歲友善磁吸校正
+      const idealVx = (targetX - startX) / flightTime;
+      const idealVy = (targetY - startY - 0.5 * gravity * flightTime * flightTime) / flightTime;
+
+      let vx = idealVx;
+      let vy = idealVy;
+      if (customVx !== null && customVy !== null) {
+        // 混合 38% 玩家滑動方向 + 62% 溫和輔助瞄準，保留曲球／偏移感但不易空包彈
+        const clampedUserVx = Math.max(-360, Math.min(360, customVx * 0.42));
+        vx = idealVx * 0.62 + clampedUserVx * 0.38;
+        const curveDir = isCurve ? Math.sign(spin) : 0;
+        if (curveDir !== 0) vx -= curveDir * 115; // 曲球先往側邊飛再彎回目標
+        vy = idealVy;
+      }
+
+      pg.ball = {
+        x: startX,
+        y: startY,
+        z: 0,
+        vx,
+        vy,
+        vz: 1 / flightTime,
+        rot: 0,
+        spin: isCurve ? Math.sign(spin) * 390 : 0,
+        isCurve,
+        scale: 1,
+        ballId,
+        targetX,
+        targetY
+      };
+      pg.drag.active = false;
+      playSelectSound();
+      renderPogoControls();
+    }
+
+    function renderPogoControls() {
+      const pg = labState.pogo;
+      if (!pg) return;
+      const ballId = getPogoBallId();
+      const totalBalls = Object.values(pg.bag).reduce((a, b) => a + b, 0);
+
+      if (pg.phase === 'caught') {
+        els.labControls.innerHTML = `
+          <div class="p-3 rounded-2xl border-2 border-[var(--success)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-3 animate-pop">
+            <div class="flex items-center gap-2.5">
+              <img src="${pg.wild.img}" alt="${pg.wild.name}" class="w-12 h-12 object-contain" />
+              <div>
+                <div class="text-xs font-black text-[var(--success)]">${POKEBALL_BADGE_SVG} Gotcha！收服成功！</div>
+                <div class="flex items-center">${renderWordWithZhuyin(pg.wild, true)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-pogo-speak" type="button"
+                class="min-h-[64px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-base font-black cursor-pointer">
+                🔊 發音
+              </button>
+              <button id="btn-pogo-next" type="button"
+                class="min-h-[64px] px-5 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-base sm:text-lg font-black cursor-pointer shadow-sm">
+                🌿 下一隻寶可夢！
+              </button>
+            </div>
+          </div>`;
+        document.getElementById('btn-pogo-speak')?.addEventListener('click', () => speakText(pg.wild.name));
+        document.getElementById('btn-pogo-next')?.addEventListener('click', () => {
+          playSelectSound();
+          spawnPogoNextWild();
+        });
+        return;
+      }
+
+      els.labControls.innerHTML = `
+        <div class="space-y-2">
+          <!-- 五種球切換列（點擊即時更換手中寶貝球與目標圈顏色） -->
+          <div class="grid grid-cols-5 gap-1.5">
+            ${SAFARI_BALL_CFG.map(b => {
+              const cnt = pg.bag[b.id] || 0;
+              const active = ballId === b.id && cnt > 0;
+              return `
+                <button type="button" data-pogo-ball="${b.id}" ${cnt <= 0 ? 'disabled' : ''}
+                  class="min-h-[64px] p-1 rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--secondary)] ring-2 ring-[var(--primary)] scale-[1.02]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]'} ${cnt <= 0 ? 'opacity-40 cursor-not-allowed' : ''}">
+                  <div class="w-6 h-6 sm:w-7 sm:h-7">${b.meta().svg}</div>
+                  <div class="text-[11px] font-black truncate max-w-full">${b.name}</div>
+                  <div class="text-[11px] font-black text-[var(--primary)] tabular-nums">×${cnt}</div>
+                </button>`;
+            }).join('')}
+          </div>
+          <!-- 動作列：餵蔓莓果 / 一鍵投球 / 換一隻 / 補球 -->
+          <div class="flex items-center justify-center gap-2">
+            <button id="btn-pogo-berry" type="button" ${pg.berryActive || pg.berries <= 0 || pg.phase !== 'ready' ? 'disabled' : ''}
+              class="min-h-[64px] px-3.5 py-2 rounded-2xl border-2 border-pink-400/80 bg-[var(--card)] hover:border-pink-500 text-xs sm:text-sm font-black cursor-pointer disabled:opacity-45">
+              🍓 ${pg.berryActive ? '已餵食' : `蔓莓果 ×${pg.berries}`}
+            </button>
+            ${totalBalls > 0 ? `
+              <button id="btn-pogo-tap-throw" type="button" ${pg.phase !== 'ready' ? 'disabled' : ''}
+                class="min-h-[64px] flex-1 max-w-xs px-4 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-base sm:text-lg font-black cursor-pointer shadow-sm disabled:opacity-50">
+                🎯 一鍵投球（或往上滑）
+              </button>
+            ` : `
+              <button id="btn-pogo-refill" type="button"
+                class="min-h-[64px] flex-1 max-w-xs px-4 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-black cursor-pointer shadow-sm">
+                🎁 補滿測試球與莓果
+              </button>
+            `}
+            <button id="btn-pogo-skip" type="button" ${pg.phase !== 'ready' ? 'disabled' : ''}
+              class="min-h-[64px] px-3.5 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs sm:text-sm font-black cursor-pointer disabled:opacity-45">
+              🔄 換一隻
+            </button>
+          </div>
+        </div>`;
+
+      els.labControls.querySelectorAll('[data-pogo-ball]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bid = btn.dataset.pogoBall;
+          if ((pg.bag[bid] || 0) <= 0 || pg.phase !== 'ready') return;
+          pg.selectedBallId = bid;
+          playSelectSound();
+          renderPogoControls();
+        });
+      });
+      document.getElementById('btn-pogo-berry')?.addEventListener('click', pogoFeedBerry);
+      document.getElementById('btn-pogo-tap-throw')?.addEventListener('click', () => {
+        const c = document.getElementById('pogo-canvas');
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        pogoLaunchBall(rect.width, rect.height, 0, -600, 0);
+      });
+      document.getElementById('btn-pogo-refill')?.addEventListener('click', () => {
+        pg.bag = { pokeball: 10, greatball: 6, ultraball: 4, masterball: 2, premierball: 3 };
+        pg.berries = 10;
+        playSelectSound();
+        renderPogoControls();
+      });
+      document.getElementById('btn-pogo-skip')?.addEventListener('click', () => {
+        playSelectSound();
+        spawnPogoNextWild();
+      });
+    }
+
+    function renderPogoUI() {
+      const pg = labState.pogo;
+      if (!pg) return;
+      updateLabHud();
+      els.labBanner.classList.add('hidden');
+      els.labPlayerZone.innerHTML = '';
+      els.labEnemyZone.innerHTML = `
+        <div class="w-full h-full flex flex-col items-center justify-center relative">
+          <canvas id="pogo-canvas" class="w-full h-[320px] sm:h-[360px] rounded-2xl block cursor-grab active:cursor-grabbing" style="touch-action:none;"></canvas>
+        </div>`;
+
+      renderPogoControls();
+
+      const canvas = document.getElementById('pogo-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const getLocalPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (pg.phase !== 'ready') return;
+        const pos = getLocalPos(e);
+        const homeX = pos.w * 0.5;
+        const homeY = pos.h * 0.84;
+        const targetX = pos.w * 0.5;
+        const targetY = pos.h * 0.40 - pg.hopY;
+
+        // 點在寶可夢身上也可直接觸發一鍵投球（兼顧不擅長拖曳的小朋友）
+        if (Math.hypot(pos.x - targetX, pos.y - targetY) < 72 && Math.hypot(pos.x - homeX, pos.y - homeY) > 76) {
+          pogoLaunchBall(pos.w, pos.h, 0, -600, 0);
+          return;
+        }
+
+        // 抓住下方精靈球開始拖曳／轉曲球
+        if (Math.hypot(pos.x - homeX, pos.y - homeY) <= 88 || pos.y > pos.h * 0.62) {
+          canvas.setPointerCapture?.(e.pointerId);
+          pg.phase = 'dragging';
+          pg.drag = {
+            active: true,
+            pointerId: e.pointerId,
+            startX: pos.x,
+            startY: pos.y,
+            lastX: pos.x,
+            lastY: pos.y,
+            lastTs: performance.now(),
+            vx: 0,
+            vy: 0,
+            spinAcc: 0,
+            points: [{ x: pos.x, y: pos.y, t: performance.now() }]
+          };
+          pg.ball.x = pos.x;
+          pg.ball.y = pos.y;
+          pg.ball.rot = 0;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!pg.drag.active || pg.phase !== 'dragging') return;
+        const pos = getLocalPos(e);
+        const now = performance.now();
+        const dt = Math.max(0.008, (now - pg.drag.lastTs) / 1000);
+        const dx = pos.x - pg.drag.lastX;
+        const dy = pos.y - pg.drag.lastY;
+
+        // 計算轉圈角速度（旋轉寶貝球集氣曲球！）
+        const cx = pos.w * 0.5;
+        const cy = pos.h * 0.78;
+        const cross = (pg.drag.lastX - cx) * dy - (pg.drag.lastY - cy) * dx;
+        if (Math.hypot(dx, dy) > 2) {
+          pg.drag.spinAcc = pg.drag.spinAcc * 0.86 + Math.sign(cross) * Math.min(0.45, Math.hypot(dx, dy) / 36);
+        }
+
+        pg.drag.vx = dx / dt;
+        pg.drag.vy = dy / dt;
+        pg.drag.lastX = pos.x;
+        pg.drag.lastY = pos.y;
+        pg.drag.lastTs = now;
+        pg.ball.x = pos.x;
+        pg.ball.y = pos.y;
+        pg.ball.rot += pg.drag.spinAcc * 0.32;
+
+        if (Math.abs(pg.drag.spinAcc) >= 1.15 && Math.random() < 0.45) {
+          addPogoParticles(pg, pos.x + (Math.random() - 0.5) * 28, pos.y + (Math.random() - 0.5) * 28, 1, '#facc15', 45, 'star');
+        }
+      });
+
+      const endDrag = (e) => {
+        if (!pg.drag.active || pg.phase !== 'dragging') return;
+        const pos = getLocalPos(e);
+        const totalDy = pos.y - pg.drag.startY;
+        if (totalDy < -32 || pg.drag.vy < -220) {
+          pogoLaunchBall(pos.w, pos.h, pg.drag.vx, pg.drag.vy, pg.drag.spinAcc);
+        } else {
+          // 滑動距離太短：球溫和彈回手中，不浪費球
+          pg.drag.active = false;
+          pg.phase = 'ready';
+        }
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // 啟動 60fps 2.5D 渲染與物理主迴圈
+      stopPogoLoop();
+      pg.lastTs = performance.now();
+      const loop = (now) => {
+        if (!labState.pogo || labState.modeId !== 'pogo_catch') return;
+        const dt = Math.min(0.05, (now - pg.lastTs) / 1000);
+        pg.lastTs = now;
+        pg.t += dt;
+        pg.phaseTime += dt;
+
+        // 同步 DPR 清晰畫布
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(280, Math.round(rect.width));
+        const h = Math.max(260, Math.round(rect.height));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const homeX = w * 0.5;
+        const homeY = h * 0.84;
+        const targetX = w * 0.5;
+        const baseTargetY = h * 0.40;
+        const groundY = h * 0.56;
+
+        // 更新目標圈（平順縮放，經典 GO 節奏）
+        if (pg.phase === 'ready' || pg.phase === 'dragging') {
+          pg.ringRatio -= dt * 0.48;
+          if (pg.ringRatio < 0.16) pg.ringRatio = 1.0;
+
+          // 偶爾俏皮跳一下
+          pg.hopTimer -= dt;
+          if (pg.hopTimer <= 0) {
+            pg.hopTimer = 4.2 + Math.random() * 2.5;
+            pg.hopStart = pg.t;
+          }
+          if (pg.hopStart !== undefined) {
+            const ht = pg.t - pg.hopStart;
+            if (ht < 0.55) {
+              pg.hopY = Math.sin((ht / 0.55) * Math.PI) * 34;
+            } else {
+              pg.hopY = 0;
+              pg.hopStart = undefined;
+            }
+          }
+        }
+
+        // 更新餵食蔓莓果飛行動畫
+        if (pg.berryFly) {
+          pg.berryFly.progress += dt * 2.2;
+          if (pg.berryFly.progress >= 1) {
+            pg.berryFly = null;
+            pg.berryActive = true;
+            addPogoParticles(pg, targetX, baseTargetY - 12, 12, '#ec4899', 110, 'heart');
+            addPogoPopup(pg, targetX, baseTargetY - 56, '🍓 好開心！更好收服了！', '#ec4899', 18);
+            playCorrectSound();
+            renderPogoControls();
+          }
+        }
+
+        // 更新飛行中的精靈球物理
+        if (pg.phase === 'flying') {
+          const b = pg.ball;
+          const gravity = 820;
+          b.vx += b.spin * dt;
+          b.vy += gravity * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.z += b.vz * dt;
+          b.rot += (b.isCurve ? 18 : 10) * dt;
+          b.scale = Math.max(0.46, 1 - b.z * 0.52);
+
+          if (Math.random() < 0.65) {
+            const st = POGO_BALL_STYLES[b.ballId] || POGO_BALL_STYLES.pokeball;
+            addPogoParticles(pg, b.x, b.y, 1, b.isCurve ? '#facc15' : st.trail, 35, b.isCurve ? 'star' : 'dot');
+          }
+
+          if (b.z >= 1.0) {
+            // 判定是否命中寶可夢
+            const curTargetY = baseTargetY - pg.hopY;
+            const dist = Math.hypot(b.x - targetX, b.y - curTargetY);
+            const ballStyle = POGO_BALL_STYLES[b.ballId] || POGO_BALL_STYLES.pokeball;
+            if (dist <= 95 || ballStyle.guaranteed) {
+              // 命中！依命中瞬間圈圈大小計算 Nice / Great / Excellent
+              let ringBonus = 0;
+              let label = '';
+              if (ballStyle.guaranteed) {
+                label = '✨ 大師球必中！';
+              } else if (pg.ringRatio <= 0.36) {
+                ringBonus = 0.30;
+                label = '🌟 Excellent! 太棒了！';
+              } else if (pg.ringRatio <= 0.64) {
+                ringBonus = 0.18;
+                label = '✨ Great! 很棒！';
+              } else if (pg.ringRatio <= 0.90) {
+                ringBonus = 0.10;
+                label = '👍 Nice! 好球！';
+              }
+              if (b.isCurve && !ballStyle.guaranteed) {
+                ringBonus += 0.12;
+                label = (label ? label + ' ＋ 曲球！' : '🌀 曲球！');
+              }
+              if (label) addPogoPopup(pg, targetX, curTargetY - 62, label, '#facc15', 22);
+
+              const finalRate = ballStyle.guaranteed
+                ? 1
+                : Math.min(0.96, pg.wildDifficulty * ballStyle.mult + ringBonus + (pg.berryActive ? 0.25 : 0));
+              pg.willCatch = Math.random() <= finalRate;
+              pg.shakeTarget = pg.willCatch ? 3 : (1 + Math.floor(Math.random() * 2));
+              pg.shakeCount = 0;
+
+              addPogoParticles(pg, targetX, curTargetY, 18, '#ffffff', 160, 'star');
+              playSelectSound();
+              pg.phase = 'sucking';
+              pg.phaseTime = 0;
+              b.x = targetX;
+              b.y = curTargetY - 22;
+              b.scale = 0.56;
+            } else {
+              // 偏太多沒打中
+              addPogoPopup(pg, b.x, b.y - 20, '哎呀！偏了一點！', '#f97316', 18);
+              playWrongSound();
+              pg.phase = 'ready';
+              pg.phaseTime = 0;
+              renderPogoControls();
+            }
+          }
+        } else if (pg.phase === 'sucking') {
+          if (pg.phaseTime >= 0.45) {
+            pg.phase = 'bouncing';
+            pg.phaseTime = 0;
+          }
+        } else if (pg.phase === 'bouncing') {
+          const p = Math.min(1, pg.phaseTime / 0.65);
+          // 兩段落地彈跳弧線
+          const bounce = p < 0.6 ? Math.abs(Math.sin((p / 0.6) * Math.PI)) * 68 : Math.abs(Math.sin(((p - 0.6) / 0.4) * Math.PI)) * 22;
+          pg.ball.y = groundY - bounce;
+          if (pg.phaseTime >= 0.65) {
+            pg.phase = 'shaking';
+            pg.phaseTime = 0;
+            pg.ball.y = groundY;
+            pg.ball.rot = 0;
+          }
+        } else if (pg.phase === 'shaking') {
+          const cycle = 0.72;
+          const idx = Math.floor(pg.phaseTime / cycle);
+          const local = (pg.phaseTime % cycle) / cycle;
+          if (idx > pg.shakeCount) {
+            pg.shakeCount = idx;
+            playTone(440 + idx * 80, 0.09, 'sine', 0, 0.12);
+          }
+          if (pg.shakeCount >= pg.shakeTarget) {
+            if (pg.willCatch) {
+              pg.phase = 'caught';
+              pg.phaseTime = 0;
+              pg.ball.rot = 0;
+              if (!pg.caughtList.some(p => p.id === pg.wild.id)) {
+                pg.caughtList.push(pg.wild);
+              }
+              addPogoParticles(pg, targetX, groundY - 24, 24, '#facc15', 180, 'star');
+              addPogoPopup(pg, targetX, groundY - 68, '★ ★ ★ Gotcha！收服成功！', '#22c55e', 24);
+              playCorrectSound();
+              launchConfetti();
+              speakText(`太棒了！收服了 ${pg.wild.name}`);
+              updateLabHud();
+              renderPogoControls();
+            } else {
+              // 跳出來，不逃跑！
+              pg.phase = 'ready';
+              pg.phaseTime = 0;
+              pg.berryActive = false;
+              addPogoParticles(pg, targetX, groundY - 12, 16, '#ef4444', 150, 'dot');
+              addPogoPopup(pg, targetX, baseTargetY - 58, '呀！跳出來了！再丟一次！', '#ef4444', 20);
+              playWrongSound();
+              renderPogoControls();
+            }
+          } else {
+            pg.ball.rot = local < 0.55 ? Math.sin(local / 0.55 * Math.PI * 2) * 0.42 : 0;
+          }
+        }
+
+        // 更新粒子與浮字
+        pg.particles = pg.particles.filter(pt => {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 180 * dt;
+          pt.life -= dt;
+          return pt.life > 0;
+        });
+        pg.popups = pg.popups.filter(pp => {
+          pp.y -= 28 * dt;
+          pp.life -= dt;
+          return pp.life > 0;
+        });
+
+        // ======================== 繪製 2.5D 寶可夢 GO 場景 ========================
+        // 1. 天空漸層
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+        skyGrad.addColorStop(0, '#38bdf8');
+        skyGrad.addColorStop(0.65, '#bae6fd');
+        skyGrad.addColorStop(1, '#fef9c3');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h * 0.55);
+
+        // 2. 緩慢飄動白雲
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        for (let i = 0; i < 3; i++) {
+          const cx = ((pg.t * (10 + i * 4) + i * (w * 0.38)) % (w + 120)) - 60;
+          const cy = 26 + i * 24;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+          ctx.arc(cx + 18, cy - 5, 22, 0, Math.PI * 2);
+          ctx.arc(cx + 38, cy, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. 遠方山丘
+        ctx.fillStyle = '#86efac';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.52);
+        ctx.quadraticCurveTo(w * 0.25, h * 0.36, w * 0.55, h * 0.49);
+        ctx.quadraticCurveTo(w * 0.80, h * 0.39, w, h * 0.50);
+        ctx.lineTo(w, h * 0.6);
+        ctx.lineTo(0, h * 0.6);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. 草地原野
+        const grassGrad = ctx.createLinearGradient(0, h * 0.48, 0, h);
+        grassGrad.addColorStop(0, '#4ade80');
+        grassGrad.addColorStop(0.5, '#22c55e');
+        grassGrad.addColorStop(1, '#15803d');
+        ctx.fillStyle = grassGrad;
+        ctx.fillRect(0, h * 0.48, w, h * 0.52);
+
+        // 5. 頂部野生寶可夢 CP 名牌（不劇透名字，維持未知神秘感直到收服）
+        ctx.save();
+        ctx.fillStyle = 'rgba(15,23,42,0.62)';
+        const badgeW = 196;
+        const badgeH = 30;
+        ctx.beginPath();
+        ctx.roundRect(w * 0.5 - badgeW / 2, 10, badgeW, badgeH, 14);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`野生寶可夢  CP ${pg.wildCp}${pg.berryActive ? '  🍓' : ''}`, w * 0.5, 25);
+        ctx.restore();
+
+        // 6. 寶可夢地面陰影與立繪
+        const showPokemon = (pg.phase === 'ready' || pg.phase === 'dragging' || pg.phase === 'flying' || pg.phase === 'sucking');
+        if (showPokemon) {
+          const bob = Math.sin(pg.t * 3.0) * 4;
+          const curY = baseTargetY - pg.hopY + bob;
+          const suckScale = pg.phase === 'sucking' ? Math.max(0.05, 1 - pg.phaseTime / 0.42) : 1;
+
+          // 陰影
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath();
+          ctx.ellipse(targetX, groundY + 4, 48 * (1 - pg.hopY / 110) * suckScale, 12 * suckScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (pg.pokeImg && pg.pokeImg.complete) {
+            const drawSize = 136 * suckScale;
+            ctx.drawImage(pg.pokeImg, targetX - drawSize / 2, curY - drawSize / 2, drawSize, drawSize);
+          }
+
+          // 經典 Pokémon GO 雙層目標圈（白外圈＋彩色內縮圈）
+          if (pg.phase === 'ready' || pg.phase === 'dragging') {
+            const outerR = 54;
+            const ringColor = getPogoRingColor(pg);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(targetX, curY, outerR, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(targetX, curY, outerR * pg.ringRatio, 0, Math.PI * 2);
+            ctx.strokeStyle = ringColor;
+            ctx.lineWidth = 4.5;
+            ctx.shadowColor = ringColor;
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 7. 飛行中的蔓莓果
+        if (pg.berryFly) {
+          const p = pg.berryFly.progress;
+          const bx = homeX + (targetX - homeX) * p;
+          const by = homeY + (baseTargetY - homeY) * p - Math.sin(p * Math.PI) * 90;
+          ctx.font = `${Math.round(32 * (1 - p * 0.35))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🍓', bx, by);
+        }
+
+        // 8. 精靈球繪製（依狀態：手中 / 拖曳中 / 飛行中 / 落地搖晃 / 收服成功）
+        const activeBallId = (pg.phase === 'ready' || pg.phase === 'dragging') ? getPogoBallId() : (pg.ball.ballId || getPogoBallId());
+        const totalBalls = Object.values(pg.bag).reduce((a, b) => a + b, 0);
+        if (pg.phase === 'ready' && totalBalls > 0) {
+          // 往上滑動提示箭頭
+          const hintAlpha = 0.45 + Math.sin(pg.t * 4) * 0.25;
+          ctx.save();
+          ctx.fillStyle = `rgba(255,255,255,${hintAlpha.toFixed(2)})`;
+          ctx.font = '900 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('▲ 往上滑丟球（轉圈可丟曲球！）', homeX, homeY - 46);
+          ctx.restore();
+
+          drawPogoPokeball(ctx, homeX, homeY, 30, activeBallId, Math.sin(pg.t * 2.2) * 0.08);
+        } else if (pg.phase === 'dragging') {
+          drawPogoPokeball(ctx, pg.ball.x, pg.ball.y, 32, activeBallId, pg.ball.rot);
+        } else if (pg.phase === 'flying' || pg.phase === 'sucking' || pg.phase === 'bouncing' || pg.phase === 'shaking' || pg.phase === 'caught') {
+          // 球落地陰影
+          const shadowY = pg.phase === 'flying' ? (homeY + (groundY - homeY) * Math.min(1, pg.ball.z)) : (groundY + 12);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.beginPath();
+          ctx.ellipse(pg.ball.x, shadowY, 20 * pg.ball.scale, 6 * pg.ball.scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawPogoPokeball(ctx, pg.ball.x, pg.ball.y, 30 * pg.ball.scale, activeBallId, pg.ball.rot);
+        }
+
+        // 9. 粒子與浮字（Nice / Great / Excellent / 曲球 / Gotcha）
+        pg.particles.forEach(pt => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          if (pt.shape === 'heart') {
+            ctx.font = `${Math.round(pt.size * 3)}px sans-serif`;
+            ctx.fillText('💖', pt.x, pt.y);
+          } else if (pt.shape === 'star') {
+            ctx.font = `${Math.round(pt.size * 3)}px sans-serif`;
+            ctx.fillText('★', pt.x, pt.y);
+          } else {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        pg.popups.forEach(pp => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, pp.life * 1.4));
+          ctx.font = `900 ${pp.size}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+          ctx.lineWidth = 4;
+          ctx.strokeText(pp.text, pp.x, pp.y);
+          ctx.fillStyle = pp.color;
+          ctx.fillText(pp.text, pp.x, pp.y);
+          ctx.restore();
+        });
+
+        pg.rafId = requestAnimationFrame(loop);
+      };
+      pg.rafId = requestAnimationFrame(loop);
+    }
+
     function loadNextLabTurn() {
       labState.busy = false;
       labState.enemyHp = 100;
@@ -5691,7 +6561,15 @@
       const mode = labState.modeId;
 
       // -----------------------------------------------------------------------
-      // Mode 0: 🌿 草叢投球捕獲（方案一實驗：搖草叢＋發光圈投球）
+      // Mode 0A: 🎯 寶可夢 GO 擬真滑動投球捕獲（2.5D Canvas 拋物線＋曲球＋蔓莓果）
+      // -----------------------------------------------------------------------
+      if (mode === 'pogo_catch') {
+        renderPogoUI();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Mode 0B: 🌿 草叢投球捕獲（方案一舊版保留）
       // -----------------------------------------------------------------------
       if (mode === 'safari_catch') {
         renderSafariStage();
