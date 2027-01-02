@@ -559,10 +559,10 @@ async function runSuite() {
         const retryVisible = !document.getElementById('btn-retry-wrong').classList.contains('hidden');
         const wrongCardsCount = document.getElementById('wrong-review-grid').children.length;
 
-        // 檢查訓練家檔案已記錄精靈球與最常搞錯的國字
+        // 檢查訓練家檔案已記錄 20 顆精靈球（兩次闖關各 10 顆）與最常搞錯的國字
         document.getElementById('btn-open-profile').click();
         const profileText = document.getElementById('profile-body').textContent;
-        const profileHasBallAndWrong = profileText.includes('共 2 顆') && profileText.includes('錯 ');
+        const profileHasBallAndWrong = profileText.includes('共 20 顆') && profileText.includes('錯 ');
         document.getElementById('btn-close-profile').click();
 
         // 成績單頁開啟圖鑑，確認已答對的寶可夢已點亮（有 data-dex-speak）
@@ -572,15 +572,56 @@ async function runSuite() {
         document.getElementById('btn-close-dex').click();
         const dexClosedOnResult = document.getElementById('dex-modal').classList.contains('hidden');
 
-        // 測試錯題重考
+        // 開始錯誤重考（共 1 題）
         document.getElementById('btn-retry-wrong').click();
         const retryStarted = !document.getElementById('view-game').classList.contains('hidden');
+        return {
+          inResult, ballCountText, retryVisible, wrongCardsCount,
+          profileHasBallAndWrong, dexOpenedOnResult, dexClosedOnResult,
+          caughtInDex, retryStarted
+        };
+      `);
+      assert(resultCheck.inResult, 'Should transition to result screen after last question');
+      assert(resultCheck.ballCountText === '20', `Expected 20 collected Pokéballs after 2 challenges (10 each), got ${resultCheck.ballCountText}`);
+      assert(resultCheck.profileHasBallAndWrong, `Profile should record 20 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
+      assert(resultCheck.retryVisible && resultCheck.wrongCardsCount >= 1,
+        `Wrong review/retry should appear: ${JSON.stringify(resultCheck)}`);
+      assert(resultCheck.dexOpenedOnResult && resultCheck.dexClosedOnResult,
+        'Pokédex should open and close cleanly from result screen');
+      assert(resultCheck.retryStarted, 'Retry wrong should start game');
 
-        // 返回首頁並切換至第二位訓練家「小霞」，驗證兩位訓練家的難度解鎖進度各自獨立
-        document.getElementById('btn-back-setup').click();
-        if (!document.getElementById('view-setup').classList.contains('hidden')) {
-          document.getElementById('btn-setup-home').click();
+      // 完成全部錯題重考，驗證：不評分、給予鼓勵、贈送 1 顆紀念球（20 -> 21）
+      await sleep(350);
+      const retryFinishCheck = await evalJS(`
+        const tapCard = el => {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, isPrimary: true }));
+          window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 1, isPrimary: true }));
+        };
+        const ids = [...document.querySelectorAll('#left-column [id^="left-card-"]')].map(c => c.id.replace('left-card-', ''));
+        for (const id of ids) {
+          tapCard(document.getElementById('left-card-' + id));
+          tapCard(document.getElementById('right-card-' + id));
         }
+        document.getElementById('btn-next-round').click();
+
+        const inResultAgain = !document.getElementById('view-result').classList.contains('hidden');
+        const scoreHidden = document.getElementById('result-score-wrap').classList.contains('hidden');
+        const tiersHidden = document.getElementById('result-tiers-grid').classList.contains('hidden');
+        const retryHeadlineVisible = !document.getElementById('result-retry-headline').classList.contains('hidden');
+        const rewardText = document.getElementById('result-reward-pill').textContent;
+        const ballCountAfterRetry = document.getElementById('star-count').textContent.trim();
+
+        // 檢查個人檔案已有紀念球且總計 21 顆
+        document.getElementById('btn-open-profile').click();
+        const profileAfterRetry = document.getElementById('profile-body').textContent;
+        const hasPremierInProfile = profileAfterRetry.includes('共 21 顆') && profileAfterRetry.includes('紀念球');
+        document.getElementById('btn-close-profile').click();
+
+        // 回到首頁並切換至第二位訓練家「小霞」，驗證兩位訓練家進度獨立並測試刪除訓練家
+        document.getElementById('btn-result-home').click();
         const backHome = !document.getElementById('view-home').classList.contains('hidden');
         document.getElementById('btn-open-profile').click();
         document.getElementById('btn-switch-trainer').click();
@@ -601,25 +642,21 @@ async function runSuite() {
         const remainingTrainers = document.querySelectorAll('#trainer-cards-grid button[data-select-trainer]').length;
 
         return {
-          inResult, ballCountText, retryVisible, wrongCardsCount,
-          profileHasBallAndWrong, dexOpenedOnResult, dexClosedOnResult,
-          caughtInDex, retryStarted, backHome, secondTrainerTierFlags,
+          inResultAgain, scoreHidden, tiersHidden, retryHeadlineVisible,
+          rewardText, ballCountAfterRetry, hasPremierInProfile,
+          backHome, secondTrainerTierFlags,
           deleteGateOpened, returnedToTrainerAfterDelete, remainingTrainers
         };
       `);
-      assert(resultCheck.inResult, 'Should transition to result screen after last question');
-      assert(resultCheck.ballCountText === '2', `Expected 2 collected Pokéballs after Tier 0 + custom challenge, got ${resultCheck.ballCountText}`);
-      assert(resultCheck.profileHasBallAndWrong, `Profile should record 2 balls and wrong chars: ${JSON.stringify(resultCheck)}`);
-      assert(resultCheck.retryVisible && resultCheck.wrongCardsCount >= 1,
-        `Wrong review/retry should appear: ${JSON.stringify(resultCheck)}`);
-      assert(resultCheck.dexOpenedOnResult && resultCheck.dexClosedOnResult,
-        'Pokédex should open and close cleanly from result screen');
-      assert(resultCheck.retryStarted && resultCheck.backHome,
-        `Retry wrong / return home failed: ${JSON.stringify(resultCheck)}`);
-      assert(JSON.stringify(resultCheck.secondTrainerTierFlags) === JSON.stringify(['0', '1', '1', '1']),
-        `Second trainer should still have Tier 1..3 locked independently, got ${JSON.stringify(resultCheck.secondTrainerTierFlags)}`);
-      assert(resultCheck.deleteGateOpened && resultCheck.returnedToTrainerAfterDelete && resultCheck.remainingTrainers === 1,
-        `Delete trainer via Parental Gate failed: ${JSON.stringify(resultCheck)}`);
+      assert(retryFinishCheck.inResultAgain && retryFinishCheck.scoreHidden && retryFinishCheck.tiersHidden && retryFinishCheck.retryHeadlineVisible,
+        `Retry finish should hide numeric score/tiers and show encouragement: ${JSON.stringify(retryFinishCheck)}`);
+      assert(retryFinishCheck.rewardText.includes('紀念球') && retryFinishCheck.ballCountAfterRetry === '21' && retryFinishCheck.hasPremierInProfile,
+        `Retry finish should award 1 Premier Ball (20 -> 21): ${JSON.stringify(retryFinishCheck)}`);
+      assert(retryFinishCheck.backHome, 'Should return to home cleanly');
+      assert(JSON.stringify(retryFinishCheck.secondTrainerTierFlags) === JSON.stringify(['0', '1', '1', '1']),
+        `Second trainer should still have Tier 1..3 locked independently, got ${JSON.stringify(retryFinishCheck.secondTrainerTierFlags)}`);
+      assert(retryFinishCheck.deleteGateOpened && retryFinishCheck.returnedToTrainerAfterDelete && retryFinishCheck.remainingTrainers === 1,
+        `Delete trainer via Parental Gate failed: ${JSON.stringify(retryFinishCheck)}`);
     });
 
     assert(pageErrors.length === 0, `Uncaught page errors detected: ${pageErrors.join(' | ')}`);

@@ -805,9 +805,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <span id="result-rank-badge" class="px-3 py-1 rounded-full text-sm font-extrabold">大師球</span>
             <span id="result-mode-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">10 題挑戰</span>
           </div>
-          <div class="flex items-baseline justify-center sm:justify-start gap-2">
+          <div id="result-score-wrap" class="flex items-baseline justify-center sm:justify-start gap-2">
             <span id="result-score" class="text-4xl sm:text-5xl font-black tabular-nums">100</span>
             <span class="text-lg font-bold text-[var(--muted-foreground)]">分</span>
+          </div>
+          <div id="result-retry-headline" class="hidden text-2xl sm:text-3xl font-black tracking-tight text-[var(--primary)]">
+            🌟 錯題全部複習完成！
+          </div>
+          <div id="result-reward-pill" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--card)] border-2 border-[var(--primary)]/50 text-sm sm:text-base font-black text-[var(--primary)] shadow-xs">
+            🎉 獲得 10 顆大師球！
           </div>
           <p id="result-message" class="text-sm font-semibold"></p>
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1 text-xs font-bold text-[var(--muted-foreground)] tabular-nums">
@@ -819,7 +825,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
 
       <!-- 四等級分數對照條 -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+      <div id="result-tiers-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <div id="tier-pokeball" class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center gap-2">
           <span class="text-base">🔴</span>
           <div><div class="font-extrabold">精靈球</div><div class="text-[var(--muted-foreground)]">0–59 分</div></div>
@@ -1506,6 +1512,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     const getRankForScore = score => BALL_RANKS.find(r => score >= r.minScore) || BALL_RANKS[BALL_RANKS.length - 1];
 
+    // 紀念球（Premier Ball）：完成全部答錯重來複習時的專屬鼓勵獎勵
+    const PREMIER_BALL_META = {
+      id: 'premierball',
+      name: '紀念球',
+      badgeStyle: 'background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #dc2626; border: 2px solid #ef4444;',
+      message: '太棒了！你把所有答錯的寶可夢都重新認出來了！努力複習最值得拍拍手，送你 1 顆特別的「紀念球」喔！',
+      svg: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+          <circle cx="60" cy="60" r="52" fill="#ffffff" stroke="#334155" stroke-width="5"/>
+          <path d="M8 60 A52 52 0 0 0 112 60 Z" fill="#f1f5f9" stroke="#334155" stroke-width="5"/>
+          <line x1="8" y1="60" x2="112" y2="60" stroke="#ef4444" stroke-width="8"/>
+          <circle cx="60" cy="60" r="15" fill="#ffffff" stroke="#ef4444" stroke-width="5"/>
+          <circle cx="60" cy="60" r="6" fill="#fecaca"/>
+          <ellipse cx="40" cy="36" rx="11" ry="6" transform="rotate(-25 40 36)" fill="#ffffff" opacity="0.9"/>
+        </svg>`
+    };
+
     // =========================================================================
     // 4. 進階自訂選項
     // =========================================================================
@@ -1983,7 +2006,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       resultBallSvg: document.getElementById('result-ball-svg'),
       resultRankBadge: document.getElementById('result-rank-badge'),
       resultModeBadge: document.getElementById('result-mode-badge'),
+      resultScoreWrap: document.getElementById('result-score-wrap'),
       resultScore: document.getElementById('result-score'),
+      resultRetryHeadline: document.getElementById('result-retry-headline'),
+      resultRewardPill: document.getElementById('result-reward-pill'),
+      resultTiersGrid: document.getElementById('result-tiers-grid'),
       resultMessage: document.getElementById('result-message'),
       statPerfect: document.getElementById('stat-perfect'),
       statMistakes: document.getElementById('stat-mistakes'),
@@ -2638,6 +2665,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       // 結算成績單恢復開啟注音，方便小朋友看答錯字卡複習
       setZhuyin(true);
 
+      const isRetry = Boolean(ch.isRetry);
       const score = ch.totalPairs > 0 ? Math.round((ch.perfectPairs / ch.totalPairs) * 100) : 0;
       const rank = getRankForScore(score);
       const elapsed = Date.now() - ch.startTime;
@@ -2645,17 +2673,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const tierPrefix = state.activeTier ? `${state.activeTier.name}・` : `${DIFFICULTIES[state.difficultyIndex].label}・`;
       if (typeof recordTrainerChallengeFinish === 'function') {
         recordTrainerChallengeFinish({
-          rankId: rank.id,
-          rankName: rank.name,
-          score,
+          rankId: isRetry ? PREMIER_BALL_META.id : rank.id,
+          rankName: isRetry ? PREMIER_BALL_META.name : rank.name,
+          score: isRetry ? null : score,
           label: `${tierPrefix}${ch.totalQuestions} 題`,
           region: state.activeRegion,
-          isRetry: Boolean(ch.isRetry)
+          isRetry
         });
       }
 
       let unlockOutcome = { unlockedNow: false, nextTierName: '', needsHigherScore: false };
-      if (state.activeTier && typeof evaluateTierUnlock === 'function') {
+      if (!isRetry && state.activeTier && typeof evaluateTierUnlock === 'function') {
         const tierIdx = typeof state.activeTierIndex === 'number' ? state.activeTierIndex : 0;
         unlockOutcome = evaluateTierUnlock(state.activeRegion, tierIdx, score);
       }
@@ -2663,10 +2691,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       showScreen('result', 'right');
 
       if (els.tierUnlockBanner) {
-        if (unlockOutcome.unlockedNow) {
+        if (!isRetry && unlockOutcome.unlockedNow) {
           els.tierUnlockBanner.textContent = `🔓 恭喜通關！已解鎖下一關「${unlockOutcome.nextTierName}」挑戰！`;
           els.tierUnlockBanner.classList.remove('hidden');
-        } else if (unlockOutcome.needsHigherScore) {
+        } else if (!isRetry && unlockOutcome.needsHigherScore) {
           els.tierUnlockBanner.textContent = `💪 拿到 60 分以上（超級球）就能解鎖下一關喔，再試一次吧！`;
           els.tierUnlockBanner.classList.remove('hidden');
         } else {
@@ -2674,35 +2702,58 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       }
 
-      els.resultBallSvg.innerHTML = rank.svg;
-      els.resultRankBadge.textContent = rank.name;
-      els.resultRankBadge.setAttribute('style', rank.badgeStyle);
-      els.resultModeBadge.textContent = ch.isRetry
-        ? `${tierPrefix}錯誤重考（${ch.totalQuestions} 題）`
-        : `${tierPrefix}${ch.totalQuestions} 題挑戰`;
-      els.resultScore.textContent = String(score);
-      els.resultMessage.textContent = rank.message;
-      els.statPerfect.textContent = `一次連對：${ch.perfectPairs} / ${ch.totalPairs}`;
-      els.statMistakes.textContent = `失誤次數：${ch.mistakeCount}`;
-      els.statTime.textContent = `花費時間：${formatDuration(elapsed)}`;
+      if (isRetry) {
+        // 答錯重來完成：不評分、給予鼓勵，完成全部重考贈送 1 顆紀念球
+        els.resultBallSvg.innerHTML = PREMIER_BALL_META.svg;
+        els.resultRankBadge.textContent = `✨ ${PREMIER_BALL_META.name}`;
+        els.resultRankBadge.setAttribute('style', PREMIER_BALL_META.badgeStyle);
+        els.resultModeBadge.textContent = `${tierPrefix}錯題複習完成（${ch.totalQuestions} 題）`;
+        els.resultScoreWrap.classList.add('hidden');
+        els.resultRetryHeadline.classList.remove('hidden');
+        els.resultTiersGrid.classList.add('hidden');
+        els.resultRewardPill.textContent = IS_DEV_FLAVOR
+          ? '🎁 全部答錯重來都完成了！你超棒的！'
+          : '🎁 努力獎勵：獲得 1 顆紀念球！';
+        els.resultMessage.textContent = PREMIER_BALL_META.message;
+        els.statPerfect.textContent = `完成複習：${ch.totalQuestions} / ${ch.totalQuestions} 題`;
+        els.statMistakes.textContent = '🌟 不計分・鼓勵複習';
+        els.statTime.textContent = `花費時間：${formatDuration(elapsed)}`;
+      } else {
+        // 正式闖關完成：顯示評分並贈送 10 顆最終分數等級的球
+        els.resultBallSvg.innerHTML = rank.svg;
+        els.resultRankBadge.textContent = rank.name;
+        els.resultRankBadge.setAttribute('style', rank.badgeStyle);
+        els.resultModeBadge.textContent = `${tierPrefix}${ch.totalQuestions} 題挑戰`;
+        els.resultScoreWrap.classList.remove('hidden');
+        els.resultRetryHeadline.classList.add('hidden');
+        els.resultTiersGrid.classList.remove('hidden');
+        els.resultScore.textContent = String(score);
+        els.resultRewardPill.textContent = IS_DEV_FLAVOR
+          ? `🎉 獲得評級：${rank.name}！`
+          : `🎉 闖關獎勵：獲得 10 顆${rank.name}！`;
+        els.resultMessage.textContent = rank.message;
+        els.statPerfect.textContent = `一次連對：${ch.perfectPairs} / ${ch.totalPairs}`;
+        els.statMistakes.textContent = `失誤次數：${ch.mistakeCount}`;
+        els.statTime.textContent = `花費時間：${formatDuration(elapsed)}`;
 
-      BALL_RANKS.forEach(r => {
-        const el = document.getElementById(r.tierElId);
-        if (!el) return;
-        if (r.id === rank.id) {
-          el.classList.add('ring-2', 'ring-[var(--primary)]', 'bg-[var(--secondary)]');
-          el.classList.remove('bg-[var(--background)]');
-        } else {
-          el.classList.remove('ring-2', 'ring-[var(--primary)]', 'bg-[var(--secondary)]');
-          el.classList.add('bg-[var(--background)]');
-        }
-      });
+        BALL_RANKS.forEach(r => {
+          const el = document.getElementById(r.tierElId);
+          if (!el) return;
+          if (r.id === rank.id) {
+            el.classList.add('ring-2', 'ring-[var(--primary)]', 'bg-[var(--secondary)]');
+            el.classList.remove('bg-[var(--background)]');
+          } else {
+            el.classList.remove('ring-2', 'ring-[var(--primary)]', 'bg-[var(--secondary)]');
+            el.classList.add('bg-[var(--background)]');
+          }
+        });
+      }
 
       const wrongEntries = Array.from(ch.wrongMap.entries())
         .map(([id, count]) => ({ pokemon: POKEMON_BY_ID.get(id), count }))
         .filter(e => e.pokemon);
 
-      if (wrongEntries.length > 0) {
+      if (!isRetry && wrongEntries.length > 0) {
         els.perfectBanner.classList.add('hidden');
         els.wrongReviewSection.classList.remove('hidden');
         els.btnRetryWrong.classList.remove('hidden');
@@ -2737,11 +2788,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       } else {
         els.wrongReviewSection.classList.add('hidden');
         els.btnRetryWrong.classList.add('hidden');
+        els.perfectBanner.textContent = isRetry
+          ? '🏅 全部答錯的寶可夢都複習完畢！永不放棄的你最棒了，收下這顆紀念球吧！'
+          : '🌟 零失誤完美通關！沒有任何答錯的寶可夢，太佩服你了！';
         els.perfectBanner.classList.remove('hidden');
       }
 
       playFanfareSound();
-      if (score >= 60) launchConfetti();
+      if (isRetry || score >= 60) launchConfetti();
     }
 
     // =========================================================================
@@ -5822,7 +5876,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function createEmptyStats() {
       return {
         caughtIds: [],
-        balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 },
         unlockedTierByRegion: DEFAULT_UNLOCKED_TIERS(),
         completedChallenges: 0,
         totalAnswered: 0,
@@ -5870,7 +5924,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         name: t.name,
         avatarType: t.avatarType,
         avatarId: t.avatarId,
-        balls: t.balls || { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        balls: t.balls || { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 },
         caughtCount: t.caughtCount || 0,
         createdAt: t.createdAt
       }));
@@ -5892,7 +5946,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         try {
           const parsed = JSON.parse(raw);
           Object.assign(base, parsed);
-          base.balls = Object.assign({ pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 }, parsed.balls || {});
+          base.balls = Object.assign({ pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 }, parsed.balls || {});
           base.unlockedTierByRegion = Object.assign(DEFAULT_UNLOCKED_TIERS(), parsed.unlockedTierByRegion || {});
         } catch (e) {}
       }
@@ -5920,7 +5974,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function getTrainerTotalBalls(ballsObj) {
       const b = ballsObj || activeTrainerStats.balls || {};
-      return (b.pokeball || 0) + (b.greatball || 0) + (b.ultraball || 0) + (b.masterball || 0);
+      return (b.pokeball || 0) + (b.greatball || 0) + (b.ultraball || 0) + (b.masterball || 0) + (b.premierball || 0);
     }
 
     function getTrainerUnlockedTier(regionId) {
@@ -6013,16 +6067,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function recordTrainerChallengeFinish({ rankId, rankName, score, label, region, isRetry }) {
-      if (!activeTrainerId) return;
+      if (IS_DEV_FLAVOR || !activeTrainerId) return;
       const today = getTodayDateStr();
       if (!activeTrainerStats.studyDays.includes(today)) {
         activeTrainerStats.studyDays.push(today);
       }
-      // 以第一次完成的分數為主：非錯誤重考才計入精靈球收集
-      if (!isRetry) {
+      if (!activeTrainerStats.balls) {
+        activeTrainerStats.balls = { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 };
+      }
+      if (isRetry) {
+        // 答錯重來全部做完：不評分，送 1 顆紀念球作為鼓勵
+        activeTrainerStats.balls.premierball = (activeTrainerStats.balls.premierball || 0) + 1;
+      } else {
+        // 每次闖關完成（以首次分數為主）：獲得 10 顆最後分數等級的球
         activeTrainerStats.completedChallenges += 1;
         if (activeTrainerStats.balls[rankId] !== undefined) {
-          activeTrainerStats.balls[rankId] += 1;
+          activeTrainerStats.balls[rankId] += 10;
         }
       }
       const regMeta = REGIONS.find(r => r.id === region);
@@ -6211,7 +6271,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .map(([id, cnt]) => ({ p: POKEMON_BY_ID.get(id), cnt }))
         .filter(x => x.p);
 
-      const ballCardsHtml = BALL_RANKS.map(r => `
+      const allBallsDisplay = [...BALL_RANKS, PREMIER_BALL_META];
+      const ballCardsHtml = allBallsDisplay.map(r => `
         <div class="p-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] flex flex-col items-center gap-1.5 text-center">
           <div class="w-10 h-10">${r.svg}</div>
           <div class="text-xs font-extrabold text-[var(--foreground)]/75">${r.name}</div>
@@ -6220,13 +6281,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       `).join('');
 
       els.profileBody.innerHTML = `
-        <!-- 1. 收集精靈球（以首次完成分數為主） -->
+        <!-- 1. 收集精靈球（每次闖關＋10顆、全部答錯重來完成＋1顆紀念球） -->
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-1">
             <h3 class="text-base sm:text-lg font-black">🔴 收集到的精靈球（共 ${totalBalls} 顆）</h3>
-            <span class="text-xs font-bold text-[var(--foreground)]/65">以首次完成挑戰分數計算</span>
+            <span class="text-xs font-bold text-[var(--foreground)]/65">闖關＋10顆・錯題重來＋1顆紀念球</span>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${ballCardsHtml}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">${ballCardsHtml}</div>
         </div>
 
         <!-- 2. 答題表現與學習紀錄 -->
@@ -6318,8 +6379,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="space-y-1.5">
               ${st.recentHistory.slice(0, 5).map(h => `
                 <div class="px-3 py-2 rounded-xl bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
-                  <span>${escapeHtmlSimple(h.date)}・${escapeHtmlSimple(h.regionName)}・${escapeHtmlSimple(h.label)}${h.isRetry ? '（重考）' : ''}</span>
-                  <span class="font-black text-[var(--primary)]">${h.score} 分・${escapeHtmlSimple(h.rankName)}</span>
+                  <span>${escapeHtmlSimple(h.date)}・${escapeHtmlSimple(h.regionName)}・${escapeHtmlSimple(h.label)}${h.isRetry ? '（錯題複習）' : ''}</span>
+                  <span class="font-black text-[var(--primary)]">${h.isRetry ? `✨ ${escapeHtmlSimple(h.rankName)} ×1` : `${h.score} 分・${escapeHtmlSimple(h.rankName)} ×10`}</span>
                 </div>
               `).join('')}
             </div>
@@ -6414,7 +6475,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         name,
         avatarType: creatorSelectedAvatar.type,
         avatarId: creatorSelectedAvatar.id,
-        balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0 },
+        balls: { pokeball: 0, greatball: 0, ultraball: 0, masterball: 0, premierball: 0 },
         caughtCount: 0,
         createdAt: getTodayDateStr()
       };

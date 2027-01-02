@@ -27,13 +27,13 @@
 | `setup` | 進階自訂精靈（3 步驟） | `#view-setup` | 否（顯示 `#app-header`） | `dex`, `profile` | 需通過家長鎖進入；自由練習 / 題數挑戰、連線數、字數、自動跳題 |
 | `preview` | 考前全螢幕閃卡預習 | `#view-preview` | 是（隱藏 `#app-header`） | 無 | 逐張預習本回合寶可夢國字＋注音＋語音，支援上下張與跳過 |
 | `game` | 全螢幕連連看答題舞台 | `#view-game` | 是（隱藏 `#app-header`） | `wrongCard`, `parental`（關聲音時） | 兩點點擊＋拖曳連線、答對自動跳題、答錯跳出錯誤選項寶可夢介紹卡；右上顯示已收集精靈球數 |
-| `result` | 挑戰成績單與錯題複習 | `#view-result` | 否（顯示 `#app-header`） | `dex`, `profile`, `parental`（進自訂設定時） | 精靈球四階評分（首次完成計入訓練家收集球數）、答錯複習卡片、錯題重考、再玩一次 |
+| `result` | 挑戰成績單與錯題複習 | `#view-result` | 否（顯示 `#app-header`） | `dex`, `profile`, `parental`（進自訂設定時） | 正式闖關依分數贈送 **10 顆**對應精靈球；答錯重來完成後**不顯示分數**、給予鼓勵並贈送 **1 顆紀念球** |
 | `dex`（彈窗） | 506 寶可夢國字圖鑑 | `#dex-modal` | 覆蓋層（鎖定 body 捲軸） | 互斥（關閉其他彈窗） | 分批渲染（40 隻/批）、未收服寶可夢僅顯示黑影與 `？？？`（不顯示名字、搜尋不洩漏名字）、已收服顯示彩圖與注音並可點卡發音 |
-| `profile`（彈窗） | 訓練家個人檔案 | `#trainer-profile-modal` | 覆蓋層（鎖定 body 捲軸） | 互斥（關閉其他彈窗） | 顯示四種精靈球收集數（首次完成分數）、首次答對率、總答對數、最高連勝、打卡天數、各地區圖鑑進度、最常搞錯的國字與寶可夢、最熟練寶可夢、最近紀錄、「🔄 切換訓練家」與家長鎖保護的「🗑️ 刪除訓練家」 |
+| `profile`（彈窗） | 訓練家個人檔案 | `#trainer-profile-modal` | 覆蓋層（鎖定 body 捲軸） | 互斥（關閉其他彈窗） | 顯示 **5 種精靈球**（精靈球／超級球／高級球／大師球各闖關＋10顆、紀念球錯題重來＋1顆）、首次答對率、總答對數、最高連勝、打卡天數、各地區圖鑑進度、最常搞錯的國字與寶可夢、最熟練寶可夢、最近紀錄、「🔄 切換訓練家」與家長鎖保護的「🗑️ 刪除訓練家」 |
 | `parental`（彈窗） | 家長鎖驗證 | `#parental-gate-modal` | 覆蓋層 | 互斥（關閉其他彈窗） | 簡單加法 3 選 1，保護「進階自訂設定」、「關閉聲音」與「刪除訓練家」 |
 | `wrongCard`（彈窗） | 答錯寶可夢介紹閃卡 | `#wrong-card-modal` | 覆蓋層 | 互斥（關閉其他彈窗） | 答錯時顯示誤點寶可夢大圖與直式注音，**僅以語音**提示「真可惜，我不是ooo，我是xxx」（畫面不顯示正解文字，避免劇透） |
 
-> **排除項目**：首頁 `#experimental-lab-section` 及 `#view-battle-lab`（回合制戰鬥認字實驗區）屬實驗性質，不納入本路線表與發布閘門必測項目。
+> **排除項目**：首頁 `#experimental-lab-section` 及 `#view-battle-lab`（回合制戰鬥認字實驗區）屬實驗性質，僅存在於 `dev.html`，不納入正式版發布閘門必測項目。
 
 ---
 
@@ -57,11 +57,11 @@
 | F-09 | `preview` | 點擊左上「✕」（`#btn-preview-exit`） | `screen = preview` | `home` 或 `setup` | 取消挑戰並回到入口畫面，恢復頁面捲軸 | `ExitPreview` | `T04_QuickPlayPreviewAndGame` |
 | F-10 | `game` | 兩點配對正確（`leftId === rightId`） | `modal = none` | `game` | 畫出連線、收服該寶可夢點亮圖鑑、記錄連勝與熟練度、朗讀名字；全數配對完成觸發過關鼓勵條 | `ClearRound` | `T04_QuickPlayPreviewAndGame` |
 | F-11 | `game` | 兩點配對錯誤（`leftId !== rightId`） | `modal = none` | `wrongCard`（彈窗） | 記錄錯題與最常搞錯的國字、晃動後跳出誤點寶可夢介紹閃卡，僅以語音提示「真可惜，我不是ooo，我是xxx」 | `MatchWrong` / `CloseWrongCard` | `T04_QuickPlayPreviewAndGame` |
-| F-12 | `game` | 點擊「下一題 / 看成績單」（`#btn-next-round`） | `roundCleared = true` | `game` 或 `result` | 尚有題數則出下一題；最後一題完成進入 `result`，**首次完成挑戰**計入訓練家精靈球收集數；快速難度達 **60 分（超級球）以上**自動解鎖該地區下一關難度 | `NextRound` | `T04_QuickPlayPreviewAndGame`, `T06_ChallengeResultAndRetry` |
+| F-12 | `game` | 點擊「下一題 / 看成績單」（`#btn-next-round`） | `roundCleared = true` | `game` 或 `result` | 尚有題數則出下一題；最後一題完成進入 `result`，正式闖關贈送 **10 顆**最終分數對應精靈球並於 ≥60 分解鎖下一關；答錯重來全部完成則**不計分給予鼓勵＋贈送 1 顆紀念球** | `NextRound` | `T04_QuickPlayPreviewAndGame`, `T06_ChallengeResultAndRetry` |
 | F-13 | `game` | 點擊左上返回鈕（`#btn-back-setup`） | `screen = game` | `home` 或 `setup` | 取消自動跳題與彈窗，回到來源畫面 | `ExitGame` | `T04_QuickPlayPreviewAndGame` |
 | F-14 | `home` / `result` | 點擊「⚙️ 進階自訂設定」（`#btn-open-custom` / `#btn-result-setup`） | 無彈窗開啟 | `parental` → `setup` | 必須通過家長鎖加法驗證才能進入 3 步驟自訂精靈 | `RequestCustomSetup` / `SolveParentalGate` | `T05_ParentalGateAndCustomSetup` |
 | F-15 | `setup` | 切換 3 步驟並點「開始遊戲」（`#btn-start-game`） | `screen = setup` | `preview` 或 `game` | 支援自由練習與自訂題數挑戰（1～50 題）、連線數與字數篩選 | `LaunchCustomGame` | `T05_ParentalGateAndCustomSetup` |
-| F-16 | `result` | 點擊「錯題重考 / 再玩一次 / 回首頁」（`#btn-retry-wrong`, `#btn-play-again`, `#btn-result-home`） | `screen = result` | `preview` / `game` / `home` | 有錯題時可針對錯題重考；無錯題顯示滿分零失誤賀卡 | `RetryWrong` / `PlayAgain` / `ReturnHome` | `T06_ChallengeResultAndRetry` |
+| F-16 | `result` | 點擊「錯題重考 / 再玩一次 / 回首頁」（`#btn-retry-wrong`, `#btn-play-again`, `#btn-result-home`） | `screen = result` | `preview` / `game` / `home` | 有錯題時可針對錯題重考，全數做完不評分、給予鼓勵並贈送 1 顆紀念球 | `RetryWrong` / `PlayAgain` / `ReturnHome` | `T06_ChallengeResultAndRetry` |
 
 ---
 
