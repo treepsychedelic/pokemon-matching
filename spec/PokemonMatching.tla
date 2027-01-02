@@ -16,7 +16,7 @@ CONSTANTS
 VARIABLES
   screen,          \* 目前核心畫面："trainer" | "home" | "setup" | "preview" | "game" | "result"
   hasTrainer,      \* 是否已選擇／建立目前訓練家：BOOLEAN
-  unlockedTier,    \* 目前地區已解鎖最高難度索引：0..MaxTier（初始 0，通關 60 分以上逐級解鎖）
+  unlockedTier,    \* 目前地區已解鎖最高難度索引：0..MaxTier（初始 0，通關 80 分／高級球以上逐級解鎖）
   activeTierIdx,   \* 目前挑戰的快速難度索引：0..MaxTier
   modal,           \* 目前彈窗："none" | "dex" | "profile" | "parental" | "wrongCard"（天生互斥）
   gateAction,      \* 家長鎖待解鎖動作："none" | "open_setup" | "mute_sound"

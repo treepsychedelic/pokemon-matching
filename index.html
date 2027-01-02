@@ -2389,7 +2389,7 @@
                 <span>${tier.name}</span>
               </div>
               <div class="text-sm font-black text-[var(--primary)]">${tier.spec}</div>
-              <p class="text-sm font-semibold text-[var(--foreground)]/80 leading-relaxed">${locked && prevTier ? `請先通關「${prevTier.name}」（60分以上）即可解鎖！` : tier.desc}</p>
+              <p class="text-sm font-semibold text-[var(--foreground)]/80 leading-relaxed">${locked && prevTier ? `請先通關「${prevTier.name}」（80分以上・高級球）即可解鎖！` : tier.desc}</p>
               <div class="pt-1.5">
                 ${locked ? `
                   <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--secondary)] border-2 border-[var(--border)] text-sm font-black text-[var(--foreground)]/70">
@@ -2712,7 +2712,7 @@
           els.tierUnlockBanner.textContent = `🔓 恭喜通關！已解鎖下一關「${unlockOutcome.nextTierName}」挑戰！`;
           els.tierUnlockBanner.classList.remove('hidden');
         } else if (!isRetry && unlockOutcome.needsHigherScore) {
-          els.tierUnlockBanner.textContent = `💪 拿到 60 分以上（超級球）就能解鎖下一關喔，再試一次吧！`;
+          els.tierUnlockBanner.textContent = `💪 拿到 80 分以上（高級球）就能解鎖下一關喔，再試一次吧！`;
           els.tierUnlockBanner.classList.remove('hidden');
         } else {
           els.tierUnlockBanner.classList.add('hidden');
@@ -5930,7 +5930,7 @@
       return null;
     }
 
-    const TIER_PASS_SCORE = 60;
+    const TIER_PASS_SCORE = 80;
     const DEFAULT_UNLOCKED_TIERS = () => ({ kanto: 0, johto: 0, hoenn: 0, paldea: 0, all: 0 });
 
     function createEmptyStats() {

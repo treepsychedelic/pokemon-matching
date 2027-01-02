@@ -13,7 +13,7 @@
 
 | Flavor | 產出檔案與線上網址 | 實驗功能區 | 訓練家 ID 與個人紀錄 | 難度逐級解鎖 | 506 圖鑑 |
 |---|---|---|---|---|---|
-| **`prod`（主要正式版）** | `index.html`（`/`） | ❌ 無（已移除） | ✅ 有（Cookie＋localStorage、重整優先選擇頁） | ✅ 有（每地區滿 60 分逐級解鎖） | ✅ 未收服黑影＋答對點亮 |
+| **`prod`（主要正式版）** | `index.html`（`/`） | ❌ 無（已移除） | ✅ 有（Cookie＋localStorage、重整優先選擇頁） | ✅ 有（每地區滿 80 分／高級球以上逐級解鎖） | ✅ 三狀態區分（未捕獲前不標記已捕獲） |
 | **`dev`（實驗開發版）** | `dev.html`（`/dev.html`） | ✅ 有（11 種實驗戰鬥模式） | ❌ 無（直接進首頁、不寫入任何紀錄） | ❌ 不鎖（4 關全解鎖） | ✅ 506 隻全部彩圖解鎖 |
 
 ---
@@ -57,7 +57,7 @@
 | F-09 | `preview` | 點擊左上「✕」（`#btn-preview-exit`） | `screen = preview` | `home` 或 `setup` | 取消挑戰並回到入口畫面，恢復頁面捲軸 | `ExitPreview` | `T04_QuickPlayPreviewAndGame` |
 | F-10 | `game` | 兩點配對正確（`leftId === rightId`） | `modal = none` | `game` | 畫出連線、標記為「看過未捕獲」（不標記已捕獲）、記錄連勝與熟練度、朗讀名字；全數配對完成觸發過關鼓勵條 | `ClearRound` | `T04_QuickPlayPreviewAndGame` |
 | F-11 | `game` | 兩點配對錯誤（`leftId !== rightId`） | `modal = none` | `wrongCard`（彈窗） | 記錄錯題與最常搞錯的國字、晃動後跳出誤點寶可夢介紹閃卡，僅以語音提示「真可惜，我不是ooo，我是xxx」 | `MatchWrong` / `CloseWrongCard` | `T04_QuickPlayPreviewAndGame` |
-| F-12 | `game` | 點擊「下一題 / 看成績單」（`#btn-next-round`） | `roundCleared = true` | `game` 或 `result` | 尚有題數則出下一題；最後一題完成進入 `result`，正式闖關依難度關卡贈送 **1／2／3／4 顆**最終分數對應精靈球並於 ≥60 分解鎖下一關；答錯重來全部完成則**不計分給予鼓勵＋贈送 1 顆紀念球** | `NextRound` | `T04_QuickPlayPreviewAndGame`, `T06_ChallengeResultAndRetry` |
+| F-12 | `game` | 點擊「下一題 / 看成績單」（`#btn-next-round`） | `roundCleared = true` | `game` 或 `result` | 尚有題數則出下一題；最後一題完成進入 `result`，正式闖關依難度關卡贈送 **1／2／3／4 顆**最終分數對應精靈球並於 ≥80 分（高級球以上）解鎖下一關；答錯重來全部完成則**不計分給予鼓勵＋贈送 1 顆紀念球** | `NextRound` | `T04_QuickPlayPreviewAndGame`, `T06_ChallengeResultAndRetry` |
 | F-13 | `game` | 點擊左上返回鈕（`#btn-back-setup`） | `screen = game` | `home` 或 `setup` | 取消自動跳題與彈窗，回到來源畫面 | `ExitGame` | `T04_QuickPlayPreviewAndGame` |
 | F-14 | `home` / `result` | 點擊「⚙️ 進階自訂設定」（`#btn-open-custom` / `#btn-result-setup`） | 無彈窗開啟 | `parental` → `setup` | 必須通過家長鎖加法驗證才能進入 3 步驟自訂精靈 | `RequestCustomSetup` / `SolveParentalGate` | `T05_ParentalGateAndCustomSetup` |
 | F-15 | `setup` | 切換 3 步驟並點「開始遊戲」（`#btn-start-game`） | `screen = setup` | `preview` 或 `game` | 支援自由練習與自訂題數挑戰（1～50 題）、連線數與字數篩選 | `LaunchCustomGame` | `T05_ParentalGateAndCustomSetup` |
@@ -68,7 +68,7 @@
 ## 3. 核心安全不變量（Invariants）
 
 1. **訓練家前置不變量（Trainer Required Before Play）**：重整啟動必先進入 `trainer` 畫面；未選定訓練家前不可進入 `home` / `setup` / `preview` / `game` / `result`。
-2. **依序解鎖不變量（Progressive Tier Lock）**：快速開玩永遠僅允許進入 `tierIdx <= unlockedTier[region]` 的關卡；新訓練家各地區初始皆為第 1 關（`0`），需達 60 分以上通關才逐級解鎖下一關，避免跳級直衝傳說難度。
+2. **依序解鎖不變量（Progressive Tier Lock）**：快速開玩永遠僅允許進入 `tierIdx <= unlockedTier[region]` 的關卡；新訓練家各地區初始皆為第 1 關（`0`），需達 80 分以上（高級球以上）通關才逐級解鎖下一關，避免跳級直衝傳說難度。
 3. **彈窗互斥（Modal Exclusivity）**：任一時刻最多只能有一個彈窗開啟（`dex`, `profile`, `parental`, `wrongCard` 四者互斥）。
 4. **圖鑑與檔案全螢幕隔離（Header-Only Modals）**：`dex` 與 `profile` 僅能在有頂部工具列的畫面（`home`, `setup`, `result`）開啟；切換畫面（`showScreen`）必定自動關閉所有彈窗。
 5. **答錯閃卡範圍與防劇透（WrongCard Game-Only & No Spoiler）**：`wrongCard` 僅允許在 `screen = game` 且回合尚未過關時出現，且畫面不顯示正解國字。
