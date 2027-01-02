@@ -5,13 +5,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "pokemon_506_full.json"
 TRAINER_AVATARS_PATH = ROOT / "data" / "trainer_avatars.json"
 HTML_PATH = ROOT / "index.html"
+DEV_HTML_PATH = ROOT / "dev.html"
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>寶可夢國字連連看（關都＋城都＋豐緣＋帕底亞 506 全收錄）</title>
+  <title>__APP_TITLE__</title>
   <meta name="description" content="專為小朋友設計的寶可夢國字連連看互動學習遊戲，完整收錄關都、城都、豐緣與帕底亞共 506 隻寶可夢。" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script>
@@ -485,6 +486,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <!-- 大圖示高對比工具按鈕群 -->
       <div class="flex flex-wrap items-center gap-2">
+        <span id="dev-flavor-badge" class="hidden min-h-[48px] items-center gap-1.5 px-3.5 py-2 rounded-2xl border-2 border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 text-sm sm:text-base font-black">
+          🧪 DEV 實驗版
+        </span>
+
         <button id="btn-open-profile" type="button" title="訓練家檔案與切換"
           class="min-h-[48px] pl-2 pr-3.5 py-1.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)] hover:border-[var(--primary)] text-sm sm:text-base font-black transition cursor-pointer flex items-center gap-2 shadow-xs">
           <span id="header-trainer-avatar" class="w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden flex items-center justify-center shrink-0"></span>
@@ -1239,6 +1244,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   </section>
 
   <script>
+    const APP_FLAVOR = "__APP_FLAVOR__"; // 'prod'（正式版） | 'dev'（實驗版）
+    const IS_DEV_FLAVOR = (APP_FLAVOR === 'dev');
+
     // =========================================================================
     // 1. 初代 001-151 寶可夢資料
     // =========================================================================
@@ -2824,7 +2832,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const totalBalls = typeof getTrainerTotalBalls === 'function' ? getTrainerTotalBalls() : state.stars;
       els.starCount.textContent = String(totalBalls);
       els.gameStarCount.textContent = String(totalBalls);
-      els.caughtBadge.textContent = `${state.caughtIds.size}/506`;
+      els.caughtBadge.textContent = IS_DEV_FLAVOR ? '506/506' : `${state.caughtIds.size}/506`;
     }
 
     function renderBoard() {
@@ -3278,7 +3286,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let dexRenderedCount = 0;
 
     function createDexCardHtml(p) {
-      const caught = state.caughtIds.has(p.id);
+      const caught = IS_DEV_FLAVOR || state.caughtIds.has(p.id);
       const regTag = p.region === 'kanto' ? '關都' : (p.region === 'johto' ? '城都' : (p.region === 'hoenn' ? '豐緣' : '帕底亞'));
       if (!caught) {
         return `
@@ -3300,7 +3308,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
           <div class="w-full flex items-center justify-between text-xs font-mono font-bold text-[var(--foreground)]/70">
             <span>${p.code}</span>
-            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">🔴 ${regTag}</span>
+            <span class="font-sans text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)]">${IS_DEV_FLAVOR ? '' : '🔴 '}${regTag}</span>
           </div>
           <img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="poke-img w-20 h-20 object-contain" />
           <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(p, true)}</div>
@@ -3331,11 +3339,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderDexGrid() {
-      const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
-      const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
-      const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
-      const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
-      els.dexSummary.textContent = `已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）｜答對即可點亮圖鑑！`;
+      if (IS_DEV_FLAVOR) {
+        els.dexSummary.textContent = '🧪 DEV 實驗版：全部 506 隻寶可夢圖鑑已解鎖，點擊卡片可聽發音！（不寫入個人紀錄）';
+      } else {
+        const kantoCaught = Array.from(state.caughtIds).filter(id => Number(id) <= 151).length;
+        const johtoCaught = Array.from(state.caughtIds).filter(id => Number(id) > 151 && Number(id) <= 251).length;
+        const hoennCaught = Array.from(state.caughtIds).filter(id => Number(id) > 251 && Number(id) <= 386).length;
+        const paldeaCaught = Array.from(state.caughtIds).filter(id => Number(id) > 386).length;
+        els.dexSummary.textContent = `已收服 ${state.caughtIds.size} / 506 隻（關都 ${kantoCaught}/151・城都 ${johtoCaught}/100・豐緣 ${hoennCaught}/135・帕底亞 ${paldeaCaught}/120）｜答對即可點亮圖鑑！`;
+      }
 
       const q = state.dexQuery.trim();
       dexFilteredCache = POKEMON_LIST.filter(p => {
@@ -3343,7 +3355,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (state.dexFilterLen !== 'all' && p.len !== Number(state.dexFilterLen)) return false;
         if (q) {
           const codeMatch = p.code.includes(q) || String(p.num).includes(q);
-          const nameMatch = state.caughtIds.has(p.id) && p.name.includes(q);
+          const nameMatch = (IS_DEV_FLAVOR || state.caughtIds.has(p.id)) && p.name.includes(q);
           if (!codeMatch && !nameMatch) return false;
         }
         return true;
@@ -5833,6 +5845,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let creatorSelectedAvatar = { type: 'pokemon', id: '1' };
 
     function loadTrainerIndex() {
+      if (IS_DEV_FLAVOR) return;
       let raw = getCookie(COOKIE_TRAINERS_KEY);
       if (!raw) {
         try { raw = localStorage.getItem(COOKIE_TRAINERS_KEY); } catch (e) {}
@@ -5851,6 +5864,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function saveTrainerIndex() {
+      if (IS_DEV_FLAVOR) return;
       const compact = trainerIndex.map(t => ({
         id: t.id,
         name: t.name,
@@ -5886,7 +5900,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function saveActiveTrainerStats() {
-      if (!activeTrainerId) return;
+      if (IS_DEV_FLAVOR || !activeTrainerId) return;
       activeTrainerStats.caughtIds = Array.from(state.caughtIds);
       const meta = trainerIndex.find(t => t.id === activeTrainerId);
       if (meta) {
@@ -5910,12 +5924,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function getTrainerUnlockedTier(regionId) {
+      if (IS_DEV_FLAVOR) return 3;
       const map = activeTrainerStats.unlockedTierByRegion || DEFAULT_UNLOCKED_TIERS();
       const val = Number(map[regionId] ?? 0);
       return Math.max(0, Math.min(3, Number.isFinite(val) ? val : 0));
     }
 
     function evaluateTierUnlock(regionId, tierIdx, score) {
+      if (IS_DEV_FLAVOR) return { unlockedNow: false, nextTierName: '', needsHigherScore: false };
       const currentUnlocked = getTrainerUnlockedTier(regionId);
       const tiers = getQuickTiers(regionId);
       if (score >= TIER_PASS_SCORE) {
@@ -6421,28 +6437,65 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       showScreen('trainer', 'left');
     });
 
-    // 啟動：先載入訓練家清單，重整網站時優先跳出訓練家選擇頁面
+    // 啟動：依 flavor 切換正式版（prod）與實驗版（dev）行為
     renderRegionTabs();
-    renderQuickTiers();
-    renderLabModesGrid();
     renderStep1UI();
     renderDifficultyCards();
     renderLengthCards();
     renderAutoDelayBtns();
-    loadTrainerIndex();
-    renderTrainerScreen();
-    showScreen('trainer', 'right');
+
+    if (IS_DEV_FLAVOR) {
+      // 🧪 DEV 實驗版：無訓練家 ID、無紀錄、不鎖難度、全圖鑑解鎖、開放實驗功能區
+      els.btnOpenProfile?.classList.add('hidden');
+      els.btnBallCounter?.classList.add('hidden');
+      const devBadge = document.getElementById('dev-flavor-badge');
+      if (devBadge) {
+        devBadge.classList.remove('hidden');
+        devBadge.classList.add('inline-flex');
+      }
+      renderQuickTiers();
+      renderLabModesGrid();
+      updateStatusUI();
+      showScreen('home', 'right');
+    } else {
+      // 正式版（prod）：移除實驗功能區，啟動優先進入訓練家選擇頁
+      document.getElementById('experimental-lab-section')?.remove();
+      renderQuickTiers();
+      loadTrainerIndex();
+      renderTrainerScreen();
+      showScreen('trainer', 'right');
+    }
   </script>
 </body>
 </html>
 """
 
+def build_flavor(raw_json: str, trainers_json: str, flavor: str, title: str, out_path: Path):
+    html = (
+        HTML_TEMPLATE
+        .replace("__APP_FLAVOR__", flavor)
+        .replace("__APP_TITLE__", title)
+        .replace("__POKEMON_JSON__", raw_json)
+        .replace("__TRAINER_AVATARS_JSON__", trainers_json)
+    )
+    out_path.write_text(html, encoding="utf-8")
+    print(f"Wrote {out_path} [{flavor}] ({len(html)/1024:.1f} KB)")
+
 def main():
     raw_json = DATA_PATH.read_text(encoding="utf-8")
     trainers_json = TRAINER_AVATARS_PATH.read_text(encoding="utf-8")
-    html = HTML_TEMPLATE.replace("__POKEMON_JSON__", raw_json).replace("__TRAINER_AVATARS_JSON__", trainers_json)
-    HTML_PATH.write_text(html, encoding="utf-8")
-    print(f"Wrote {HTML_PATH} ({len(html)/1024:.1f} KB)")
+    build_flavor(
+        raw_json, trainers_json,
+        flavor="prod",
+        title="寶可夢國字連連看（關都＋城都＋豐緣＋帕底亞 506 全收錄）",
+        out_path=HTML_PATH,
+    )
+    build_flavor(
+        raw_json, trainers_json,
+        flavor="dev",
+        title="🧪 [DEV] 寶可夢國字連連看（全解鎖實驗開發版）",
+        out_path=DEV_HTML_PATH,
+    )
 
 if __name__ == "__main__":
     main()

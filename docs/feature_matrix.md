@@ -1,11 +1,20 @@
 # 寶可夢國字連連看 — 核心功能路線表（Feature & Route Matrix）
 
-> **維護規範**：本表涵蓋所有**正式核心功能**（**排除實驗功能區 `#experimental-lab-section` 與 `#view-battle-lab`**）。
+> **維護規範**：本表涵蓋**正式版（`prod` → `index.html`）**所有核心功能。
 > 每次新增、修改或刪除**非實驗性功能**時，**必須同步檢查並更新**：
 > 1. 本功能路線表（`docs/feature_matrix.md`）
 > 2. TLA+ 正式規格模型（`spec/PokemonMatching.tla` / `spec/PokemonMatching.cfg`）
-> 3. 自動化 E2E 測試（`scripts/test_e2e.mjs`）
+> 3. 自動化 E2E 測試（`scripts/test_e2e.mjs` 與 `scripts/test_e2e_dev.mjs`）
 > 4. 發布前執行 `bash scripts/verify_release.sh` 全數通過後才能推送上線。
+
+---
+
+## 0. 發行版本（Flavors）對照
+
+| Flavor | 產出檔案與線上網址 | 實驗功能區 | 訓練家 ID 與個人紀錄 | 難度逐級解鎖 | 506 圖鑑 |
+|---|---|---|---|---|---|
+| **`prod`（主要正式版）** | `index.html`（`/`） | ❌ 無（已移除） | ✅ 有（Cookie＋localStorage、重整優先選擇頁） | ✅ 有（每地區滿 60 分逐級解鎖） | ✅ 未收服黑影＋答對點亮 |
+| **`dev`（實驗開發版）** | `dev.html`（`/dev.html`） | ✅ 有（11 種實驗戰鬥模式） | ❌ 無（直接進首頁、不寫入任何紀錄） | ❌ 不鎖（4 關全解鎖） | ✅ 506 隻全部彩圖解鎖 |
 
 ---
 

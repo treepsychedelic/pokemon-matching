@@ -179,11 +179,12 @@ async function runSuite() {
     });
 
     // -----------------------------------------------------------------------
-    // T01: 首頁與五大地區切換（關都/城都/豐緣/帕底亞/全部）
+    // T01: 首頁與五大地區切換（關都/城都/豐緣/帕底亞/全部）＋ 正式版絕不含實驗功能區
     // -----------------------------------------------------------------------
     await runTest('T01_HomeAndRegions', async () => {
       const info = await evalJS(`
         const homeVisible = !document.getElementById('view-home').classList.contains('hidden');
+        const hasExperimentalSection = !!document.getElementById('experimental-lab-section');
         const regionBtns = [...document.querySelectorAll('#region-tabs button')];
         const tierCounts = [];
         for (const b of regionBtns) {
@@ -191,9 +192,10 @@ async function runSuite() {
           tierCounts.push(document.querySelectorAll('#quick-tier-grid button').length);
         }
         regionBtns[0].click();
-        return { homeVisible, regionCount: regionBtns.length, tierCounts };
+        return { homeVisible, hasExperimentalSection, regionCount: regionBtns.length, tierCounts };
       `);
       assert(info.homeVisible, 'Home view should be visible');
+      assert(!info.hasExperimentalSection, 'Main prod flavor (index.html) must NOT contain #experimental-lab-section');
       assert(info.regionCount === 5, `Expected 5 region tabs, got ${info.regionCount}`);
       assert(info.tierCounts.every(c => c === 4), `Every region should have 4 quick tiers: ${info.tierCounts}`);
     });
