@@ -1714,25 +1714,58 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) audioCtx = new AudioContextClass();
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       return audioCtx;
     }
 
-    function playTone(freq, duration = 0.12, type = 'sine', offset = 0, vol = 0.14) {
+    // 確保在手機 Safari / Chrome 任何第一次觸控或點擊時就徹底解鎖 AudioContext
+    function unlockAudioOnGesture() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (e) {}
+    }
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, unlockAudioOnGesture, { passive: true });
+    });
+
+    function withAudioReady(fn) {
       if (!state.soundEnabled) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
-      const now = ctx.currentTime + offset;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration);
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => {
+          try { fn(ctx); } catch (e) {}
+        }).catch(() => {});
+      } else {
+        try { fn(ctx); } catch (e) {}
+      }
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', offset = 0, vol = 0.24) {
+      withAudioReady(ctx => {
+        const now = ctx.currentTime + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(Math.max(0.001, vol), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      });
     }
 
     // 防止小朋友連續誤觸（防抖鎖）
@@ -1745,106 +1778,102 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    const playSelectSound = () => playTone(520, 0.08, 'sine', 0, 0.1);
+    const playSelectSound = () => playTone(560, 0.09, 'triangle', 0, 0.20);
     const playStartSound = () => {
-      playTone(440, 0.1, 'triangle', 0, 0.14);
-      playTone(554.37, 0.1, 'triangle', 0.08, 0.14);
-      playTone(659.25, 0.22, 'triangle', 0.16, 0.16);
+      playTone(440, 0.11, 'triangle', 0, 0.24);
+      playTone(554.37, 0.11, 'triangle', 0.08, 0.24);
+      playTone(659.25, 0.22, 'triangle', 0.16, 0.26);
     };
     const playCorrectSound = () => {
-      playTone(523.25, 0.14, 'triangle', 0, 0.16);
-      playTone(659.25, 0.16, 'triangle', 0.09, 0.16);
-      playTone(783.99, 0.22, 'triangle', 0.18, 0.16);
+      playTone(523.25, 0.14, 'triangle', 0, 0.26);
+      playTone(659.25, 0.16, 'triangle', 0.09, 0.26);
+      playTone(783.99, 0.24, 'triangle', 0.18, 0.28);
     };
     // 溫和鼓勵式錯誤提示音（圓潤正弦波，不使用刺耳蜂鳴）
     const playWrongSound = () => {
-      playTone(320, 0.14, 'sine', 0, 0.11);
-      playTone(250, 0.18, 'sine', 0.11, 0.11);
+      playTone(340, 0.15, 'sine', 0, 0.22);
+      playTone(260, 0.20, 'sine', 0.11, 0.22);
     };
     const playFanfareSound = () => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, 'triangle', i * 0.1, 0.16));
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, 'triangle', i * 0.1, 0.26));
     };
 
-    // 寶可夢 GO 捕獲專屬音效（丟球呼嘯、命中吸入、球扭動、確認捕獲喀答＋勝利旋律、圖鑑點亮）
+    // 寶可夢 GO 捕獲專屬音效（高清晰度音量＋自動 resume，確保手機與電腦皆清楚聽見）
     function playThrowWhooshSound(isCurve = false) {
-      if (!state.soundEnabled) return;
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = isCurve ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(isCurve ? 320 : 220, now);
-      osc.frequency.exponentialRampToValueAtTime(isCurve ? 860 : 620, now + 0.22);
-      gain.gain.setValueAtTime(0.01, now);
-      gain.gain.linearRampToValueAtTime(0.16, now + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.27);
-      if (isCurve) {
-        playTone(980, 0.12, 'sine', 0.08, 0.09);
-      }
+      withAudioReady(ctx => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isCurve ? 380 : 280, now);
+        osc.frequency.exponentialRampToValueAtTime(isCurve ? 1120 : 780, now + 0.24);
+        gain.gain.setValueAtTime(0.02, now);
+        gain.gain.linearRampToValueAtTime(0.36, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.30);
+        if (isCurve) {
+          playTone(1180, 0.14, 'triangle', 0.07, 0.22);
+          playTone(1480, 0.14, 'sine', 0.14, 0.18);
+        }
+      });
     }
 
     function playBallImpactSound() {
-      if (!state.soundEnabled) return;
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(480, now);
-      osc.frequency.exponentialRampToValueAtTime(920, now + 0.14);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.19);
+      withAudioReady(ctx => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(540, now);
+        osc.frequency.exponentialRampToValueAtTime(1080, now + 0.16);
+        gain.gain.setValueAtTime(0.38, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      });
     }
 
     function playBallWobbleSound(shakeIdx = 1) {
-      if (!state.soundEnabled) return;
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const base = 260 + Math.min(3, shakeIdx) * 32;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(base, now);
-      osc.frequency.linearRampToValueAtTime(base - 48, now + 0.09);
-      osc.frequency.linearRampToValueAtTime(base + 38, now + 0.20);
-      gain.gain.setValueAtTime(0.01, now);
-      gain.gain.linearRampToValueAtTime(0.17, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.26);
+      withAudioReady(ctx => {
+        const now = ctx.currentTime;
+        const base = 360 + Math.min(3, shakeIdx) * 48;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.linearRampToValueAtTime(base - 65, now + 0.10);
+        osc.frequency.linearRampToValueAtTime(base + 55, now + 0.22);
+        gain.gain.setValueAtTime(0.02, now);
+        gain.gain.linearRampToValueAtTime(0.36, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.30);
+      });
     }
 
     function playCatchClickFanfareSound() {
-      if (!state.soundEnabled) return;
-      // 1. 精靈球鎖定「喀答！」聲
-      playTone(880, 0.07, 'triangle', 0, 0.18);
-      playTone(1318.5, 0.11, 'sine', 0.06, 0.16);
-      // 2. 經典收服成功旋律
+      // 1. 精靈球鎖定「喀答！」清脆雙音
+      playTone(987.77, 0.09, 'triangle', 0, 0.38);
+      playTone(1318.5, 0.14, 'triangle', 0.07, 0.36);
+      // 2. 經典收服成功旋律（登登登～登！）
       const notes = [
-        [523.25, 0.14, 0.22],
-        [659.25, 0.14, 0.35],
-        [783.99, 0.14, 0.48],
-        [1046.5, 0.34, 0.62]
+        [523.25, 0.16, 0.24],
+        [659.25, 0.16, 0.38],
+        [783.99, 0.16, 0.52],
+        [1046.5, 0.42, 0.68]
       ];
-      notes.forEach(([f, dur, off]) => playTone(f, dur, 'triangle', off, 0.17));
+      notes.forEach(([f, dur, off]) => playTone(f, dur, 'triangle', off, 0.34));
     }
 
     function playDexFillSound() {
-      if (!state.soundEnabled) return;
-      [587.33, 739.99, 880, 1174.66].forEach((f, i) => playTone(f, 0.18, 'sine', i * 0.075, 0.13));
+      [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => playTone(f, 0.22, 'triangle', i * 0.08, 0.28));
     }
 
     // 確保瀏覽器中文語音與台灣標準注音完全一致（修正破音字，如「彈」讀 ㄉㄢˋ 飛彈的彈）
@@ -6120,94 +6149,191 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       renderPogoControls();
     }
 
-    // 抓到後跳出圖鑑登錄畫面：陰影 → 填滿全彩圖案 → 展開顯示完整資料
+    // 抓到後完整圖鑑登錄演出：
+    // 1. 顯示圖鑑列表 → 2. 平滑滑動到該寶可夢位置並停留看清原本陰影狀態 → 3. 陰影實心填滿成全彩 → 4. 開啟該寶可夢詳細頁面
     function showPogoDexReveal(wild, onNext) {
       document.getElementById('pogo-dex-reveal')?.remove();
       const regName = wild.region === 'kanto' ? '關都地區' : (wild.region === 'johto' ? '城都地區' : (wild.region === 'hoenn' ? '豐緣地區' : '帕底亞地區'));
+      const regList = POKEMON_LIST.filter(p => p.region === wild.region);
+      const targetIdx = Math.max(0, regList.findIndex(p => p.id === wild.id));
+
+      // 取包含目標在內的圖鑑視窗（目標前方至少保留 12～18 隻，讓「滑動尋找位置」的過程清楚有感）
+      const startIdx = Math.max(0, targetIdx - 15);
+      const endIdx = Math.min(regList.length, Math.max(startIdx + 24, targetIdx + 9));
+      const sliceList = regList.slice(startIdx, endIdx);
+
+      // 本次遊玩已收服過的其他寶可夢（不包含剛抓到這隻，讓目標先維持原本未捕獲狀態）
+      const prevCaughtIds = new Set((labState.pogo?.caughtList || []).map(p => p.id).filter(id => id !== wild.id));
 
       const overlay = document.createElement('div');
       overlay.id = 'pogo-dex-reveal';
-      overlay.className = 'fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4';
+      overlay.className = 'fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4';
       overlay.innerHTML = `
-        <div class="hc-surface max-w-md w-full rounded-3xl border-4 border-[var(--primary)] bg-[var(--card)] overflow-hidden shadow-2xl animate-pop">
+        <div class="hc-surface max-w-lg w-full rounded-3xl border-4 border-[var(--primary)] bg-[var(--card)] overflow-hidden shadow-2xl animate-pop">
           <!-- 圖鑑紅白頂部欄 -->
-          <div class="px-5 py-3 bg-gradient-to-r from-red-600 to-rose-500 text-white flex items-center justify-between">
-            <div class="flex items-center gap-2 font-black text-base sm:text-lg">
-              <span class="w-4 h-4 rounded-full bg-sky-300 border-2 border-white shadow-inner inline-block"></span>
-              <span id="pogo-dex-title">📖 圖鑑登錄中…</span>
+          <div class="px-5 py-3 bg-gradient-to-r from-red-600 to-rose-500 text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-black text-base sm:text-lg min-w-0">
+              <span class="w-4 h-4 rounded-full bg-sky-300 border-2 border-white shadow-inner shrink-0"></span>
+              <span id="pogo-dex-title" class="truncate">📖 開啟${regName}圖鑑…</span>
             </div>
-            <span class="font-mono font-black text-sm px-2.5 py-0.5 rounded-lg bg-black/25">${wild.code}</span>
+            <span class="font-mono font-black text-sm px-2.5 py-0.5 rounded-lg bg-black/25 shrink-0">${wild.code}</span>
           </div>
 
-          <!-- 寶可夢剪影 → 填滿全彩舞台 -->
-          <div class="relative px-6 pt-6 pb-4 flex flex-col items-center justify-center overflow-hidden"
-            style="background: radial-gradient(circle at center, ${wild.bgTint || 'rgba(59,130,246,0.16)'}, transparent 72%);">
-            <!-- 掃描光條 -->
-            <div id="pogo-dex-scan" class="pogo-dex-scanbar absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-transparent via-sky-300/60 to-transparent pointer-events-none z-20"></div>
-            <div class="relative flex items-center justify-center">
-              <img id="pogo-dex-art" src="${wild.img}" alt="新登錄寶可夢"
-                class="pogo-dex-art is-silhouette w-40 h-40 sm:w-44 sm:h-44 object-contain relative z-10 pointer-events-none" />
+          <!-- 階段 1～3：圖鑑列表（先滑動到目標位置 → 看清原本陰影 → 實心填滿全彩） -->
+          <div id="pogo-dex-list-stage" class="p-3 sm:p-4 space-y-2.5">
+            <div id="pogo-dex-step-hint" class="text-center text-sm sm:text-base font-black text-[var(--primary)]">
+              🔎 正在滑動尋找 ${wild.code} 的圖鑑位置…
             </div>
-            <div id="pogo-dex-mystery" class="mt-2 text-2xl font-black tracking-widest text-[var(--foreground)]/50">？？？</div>
-            <div id="pogo-dex-stamp" class="hidden mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--secondary)] border-2 border-[var(--success)] text-xs sm:text-sm font-black text-[var(--success)] animate-pop">
-              ${POKEBALL_BADGE_SVG}<span>已登錄至寶可夢圖鑑！</span>
+            <div id="pogo-dex-scroll" class="h-[320px] sm:h-[360px] overflow-y-auto rounded-2xl border-2 border-[var(--border)] bg-[var(--background)]/75 p-2.5">
+              <div class="grid grid-cols-3 gap-2.5">
+                ${sliceList.map(p => {
+                  const isTarget = p.id === wild.id;
+                  const alreadyCaught = prevCaughtIds.has(p.id);
+                  if (isTarget) {
+                    return `
+                      <div id="pogo-dex-target-card"
+                        class="relative flex flex-col items-center gap-1 p-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)]/85 transition-all duration-700 overflow-hidden">
+                        <div id="pogo-dex-target-scan" class="hidden absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-amber-300/75 to-transparent pointer-events-none z-20"></div>
+                        <div class="w-full flex items-center justify-between text-[11px] font-mono font-bold text-[var(--foreground)]/60">
+                          <span>${p.code}</span>
+                          <span id="pogo-dex-target-badge" class="font-sans">🔒</span>
+                        </div>
+                        <img id="pogo-dex-target-img" src="${p.img}" alt="尚未捕獲的寶可夢"
+                          class="pogo-dex-art is-silhouette w-16 h-16 sm:w-20 sm:h-20 object-contain pointer-events-none" />
+                        <div id="pogo-dex-target-name" class="text-xs sm:text-sm font-black tracking-widest text-[var(--foreground)]/50 truncate max-w-full">？？？</div>
+                      </div>`;
+                  }
+                  if (alreadyCaught) {
+                    return `
+                      <div class="flex flex-col items-center gap-1 p-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)]"
+                        style="background-image: linear-gradient(180deg, ${p.bgTint}, transparent 65%);">
+                        <div class="w-full flex items-center justify-between text-[11px] font-mono font-bold text-[var(--foreground)]/65">
+                          <span>${p.code}</span>
+                          <span class="inline-flex items-center">${POKEBALL_BADGE_SVG}</span>
+                        </div>
+                        <img src="${p.img}" alt="${p.name}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain pointer-events-none" />
+                        <div class="text-xs font-black truncate max-w-full">${p.name}</div>
+                      </div>`;
+                  }
+                  return `
+                    <div class="flex flex-col items-center gap-1 p-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--secondary)]/55 opacity-75">
+                      <div class="w-full flex items-center justify-between text-[11px] font-mono font-bold text-[var(--foreground)]/45">
+                        <span>${p.code}</span>
+                        <span>🔒</span>
+                      </div>
+                      <img src="${p.img}" alt="尚未遇見" class="w-16 h-16 sm:w-20 sm:h-20 object-contain pointer-events-none" style="filter: brightness(0) opacity(0.68);" />
+                      <div class="text-xs font-black tracking-widest text-[var(--foreground)]/40">？？？</div>
+                    </div>`;
+                }).join('')}
+              </div>
             </div>
           </div>
 
-          <!-- 第三階段：平滑展開完整資料卡片 -->
-          <div id="pogo-dex-drawer" class="pogo-dex-drawer px-5 border-t-2 border-[var(--border)] bg-[var(--background)]/65">
-            <div class="py-4 space-y-3.5">
-              <div class="flex flex-col items-center gap-1.5">
-                <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(wild, false)}</div>
-                <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-extrabold text-[var(--foreground)]/75">
-                  <span class="px-2.5 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">🗺️ ${regName}</span>
-                  <span class="px-2.5 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">🔢 圖鑑編號 ${wild.code}</span>
-                  <span class="px-2.5 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">✏️ ${wild.len} 個字</span>
-                </div>
+          <!-- 階段 4：開啟這隻寶可夢的完整圖鑑詳細頁面 -->
+          <div id="pogo-dex-detail-stage" class="hidden animate-pop">
+            <div class="px-6 pt-6 pb-4 flex flex-col items-center justify-center gap-2"
+              style="background: radial-gradient(circle at center, ${wild.bgTint || 'rgba(59,130,246,0.18)'}, transparent 72%);">
+              <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--secondary)] border-2 border-[var(--success)] text-xs sm:text-sm font-black text-[var(--success)]">
+                ${POKEBALL_BADGE_SVG}<span>已登錄至寶可夢圖鑑！</span>
               </div>
-              <div class="flex items-center justify-center gap-2.5 pt-1">
-                <button id="btn-pogo-dex-speak" type="button"
-                  class="min-h-[64px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-base font-black cursor-pointer">
-                  🔊 再聽一次
-                </button>
-                <button id="btn-pogo-dex-next" type="button"
-                  class="min-h-[64px] flex-1 px-5 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-base sm:text-lg font-black cursor-pointer shadow-md">
-                  🌿 繼續抓下一隻！
-                </button>
+              <img src="${wild.img}" alt="${wild.name}" class="poke-img w-40 h-40 sm:w-44 sm:h-44 object-contain" />
+              <div class="flex items-center justify-center flex-wrap">${renderWordWithZhuyin(wild, false)}</div>
+              <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-extrabold text-[var(--foreground)]/75 pt-1">
+                <span class="px-2.5 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">🗺️ ${regName}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">🔢 圖鑑編號 ${wild.code}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">✏️ ${wild.len} 個字</span>
               </div>
+            </div>
+            <div class="px-5 py-4 border-t-2 border-[var(--border)] bg-[var(--background)]/70 flex items-center justify-center gap-2.5">
+              <button id="btn-pogo-dex-speak" type="button"
+                class="min-h-[64px] px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-base font-black cursor-pointer">
+                🔊 再聽一次
+              </button>
+              <button id="btn-pogo-dex-next" type="button"
+                class="min-h-[64px] flex-1 px-5 py-2 rounded-2xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 text-base sm:text-lg font-black cursor-pointer shadow-md">
+                🌿 繼續抓下一隻！
+              </button>
             </div>
           </div>
         </div>`;
 
       els.viewBattleLab.appendChild(overlay);
 
-      // 階段 2 (700ms)：陰影填滿成全彩圖案＋蓋上已捕獲章
+      // 階段 1 (250ms ～ 1400ms)：自訂緩動平滑捲動圖鑑列表到該寶可夢的位置
+      const tScroll = setTimeout(() => {
+        const scrollBox = document.getElementById('pogo-dex-scroll');
+        const targetCard = document.getElementById('pogo-dex-target-card');
+        if (!scrollBox || !targetCard) return;
+        const startTop = 0;
+        const desiredTop = Math.max(0, targetCard.offsetTop - (scrollBox.clientHeight - targetCard.offsetHeight) / 2);
+        const duration = 1150;
+        const startTs = performance.now();
+        const stepScroll = (now) => {
+          if (!document.getElementById('pogo-dex-reveal')) return;
+          const p = Math.min(1, (now - startTs) / duration);
+          // easeInOutCubic
+          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          scrollBox.scrollTop = startTop + (desiredTop - startTop) * ease;
+          if (p < 1) {
+            requestAnimationFrame(stepScroll);
+          } else {
+            // 捲動定位完成：框出目標，停留 1 秒看清原本陰影狀態
+            targetCard.classList.add('ring-4', 'ring-amber-400', 'scale-[1.04]', 'z-10');
+            const hint = document.getElementById('pogo-dex-step-hint');
+            if (hint) hint.textContent = `👀 找到 ${wild.code} 囉！原本還是黑影狀態…`;
+            playSelectSound();
+          }
+        };
+        requestAnimationFrame(stepScroll);
+      }, 250);
+
+      // 階段 2 (2500ms)：把黑影實心填滿成全彩圖案＋蓋上寶貝球印章
       const tFill = setTimeout(() => {
         if (!document.getElementById('pogo-dex-reveal')) return;
-        const art = document.getElementById('pogo-dex-art');
+        const card = document.getElementById('pogo-dex-target-card');
+        const img = document.getElementById('pogo-dex-target-img');
+        const scan = document.getElementById('pogo-dex-target-scan');
+        const badge = document.getElementById('pogo-dex-target-badge');
+        const nameEl = document.getElementById('pogo-dex-target-name');
         const title = document.getElementById('pogo-dex-title');
-        const myst = document.getElementById('pogo-dex-mystery');
-        const stamp = document.getElementById('pogo-dex-stamp');
-        if (art) {
-          art.classList.remove('is-silhouette');
-          art.classList.add('is-filled');
-          art.setAttribute('alt', wild.name);
+        const hint = document.getElementById('pogo-dex-step-hint');
+
+        if (scan) {
+          scan.classList.remove('hidden');
+          scan.classList.add('pogo-dex-scanbar');
         }
-        if (title) title.textContent = '✨ 新寶可夢登錄成功！';
-        if (myst) myst.classList.add('hidden');
-        if (stamp) stamp.classList.remove('hidden');
+        if (card) {
+          card.style.backgroundImage = `linear-gradient(180deg, ${wild.bgTint || 'rgba(59,130,246,0.18)'}, var(--card) 75%)`;
+          card.classList.remove('ring-amber-400', 'bg-[var(--secondary)]/85');
+          card.classList.add('ring-[var(--success)]', 'bg-[var(--card)]', 'scale-[1.08]');
+        }
+        if (img) {
+          img.classList.remove('is-silhouette');
+          img.classList.add('is-filled');
+          img.setAttribute('alt', wild.name);
+        }
+        if (badge) badge.innerHTML = POKEBALL_BADGE_SVG;
+        if (nameEl) {
+          nameEl.textContent = wild.name;
+          nameEl.className = 'text-xs sm:text-sm font-black text-[var(--foreground)] truncate max-w-full';
+        }
+        if (title) title.textContent = `✨ ${wild.name} 登錄圖鑑成功！`;
+        if (hint) hint.textContent = `🎨 色彩填滿完成！即將打開 ${wild.name} 的圖鑑頁面…`;
         playDexFillSound();
-      }, 700);
+      }, 2500);
 
-      // 階段 3 (1500ms)：展開圖鑑資料抽屜＋朗讀名稱
-      const tOpen = setTimeout(() => {
+      // 階段 3 (4200ms)：開啟該寶可夢的完整圖鑑資料頁面並朗讀名字
+      const tDetail = setTimeout(() => {
         if (!document.getElementById('pogo-dex-reveal')) return;
-        const drawer = document.getElementById('pogo-dex-drawer');
-        if (drawer) drawer.classList.add('is-open');
+        document.getElementById('pogo-dex-list-stage')?.classList.add('hidden');
+        document.getElementById('pogo-dex-detail-stage')?.classList.remove('hidden');
+        const title = document.getElementById('pogo-dex-title');
+        if (title) title.textContent = `📖 圖鑑資料・${wild.name}`;
+        playStartSound();
         speakText(wild.name);
-      }, 1500);
+      }, 4200);
 
-      labState.dialogueTimers.push(tFill, tOpen);
+      labState.dialogueTimers.push(tScroll, tFill, tDetail);
 
       document.getElementById('btn-pogo-dex-speak')?.addEventListener('click', () => speakText(wild.name));
       document.getElementById('btn-pogo-dex-next')?.addEventListener('click', () => {
@@ -6563,11 +6689,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             pg.phaseTime = 0;
           }
         } else if (pg.phase === 'bouncing') {
-          const p = Math.min(1, pg.phaseTime / 0.65);
+          const p = Math.min(1, pg.phaseTime / 0.80);
           // 兩段落地彈跳弧線
           const bounce = p < 0.6 ? Math.abs(Math.sin((p / 0.6) * Math.PI)) * 68 : Math.abs(Math.sin(((p - 0.6) / 0.4) * Math.PI)) * 22;
           pg.ball.y = groundY - bounce;
-          if (pg.phaseTime >= 0.65) {
+          if (pg.phaseTime >= 0.80) {
             pg.phase = 'shaking';
             pg.phaseTime = 0;
             pg.ball.y = groundY;
@@ -6576,7 +6702,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             playBallWobbleSound(1);
           }
         } else if (pg.phase === 'shaking') {
-          const cycle = 0.72;
+          const cycle = 0.92;
           const idx = Math.floor(pg.phaseTime / cycle);
           const local = (pg.phaseTime % cycle) / cycle;
           if (idx > pg.shakeCount) {
@@ -6599,13 +6725,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               launchConfetti();
               updateLabHud();
               renderPogoControls();
-              // 確認捕獲後跳出圖鑑登錄畫面（陰影 → 填滿全彩 → 展開資料）
+              // 確認捕獲後充裕停留 1.8 秒，再跳出圖鑑列表滑動登錄演出
               const caughtPoke = pg.wild;
               const tid = setTimeout(() => {
                 if (labState.pogo && labState.modeId === 'pogo_catch') {
                   showPogoDexReveal(caughtPoke, () => spawnPogoNextWild());
                 }
-              }, 950);
+              }, 1800);
               labState.dialogueTimers.push(tid);
             } else {
               // 跳出來，不逃跑，且累計溫和保底好感度（避免 5–6 歲卡關）
