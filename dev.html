@@ -5698,12 +5698,57 @@
     // 18-0B. 🎯 寶可夢 GO 擬真滑動投球捕獲（2.5D Canvas 拋物線＋曲球＋蔓莓果，僅 dev.html）
     // =========================================================================
     const POGO_BALL_STYLES = {
-      pokeball:    { top: '#ef4444', bottom: '#ffffff', band: '#1f2937', btn: '#ffffff', mult: 1.0,  name: '精靈球', trail: '#fca5a5' },
-      greatball:   { top: '#2563eb', bottom: '#ffffff', band: '#1f2937', btn: '#dbeafe', mult: 1.5,  name: '超級球', trail: '#93c5fd', accent: '#ef4444' },
-      ultraball:   { top: '#374151', bottom: '#ffffff', band: '#1f2937', btn: '#fef08a', mult: 2.0,  name: '高級球', trail: '#fde047', accent: '#facc15' },
-      masterball:  { top: '#7c3aed', bottom: '#ffffff', band: '#1f2937', btn: '#e9d5ff', mult: 99,   name: '大師球', trail: '#d8b4fe', accent: '#ec4899', guaranteed: true },
-      premierball: { top: '#f8fafc', bottom: '#f1f5f9', band: '#ef4444', btn: '#fecaca', mult: 1.75, name: '紀念球', trail: '#fda4af' }
+      pokeball:    { top: '#ef4444', bottom: '#ffffff', band: '#1f2937', btn: '#ffffff', mult: 1.0, name: '精靈球', trail: '#fca5a5' },
+      greatball:   { top: '#2563eb', bottom: '#ffffff', band: '#1f2937', btn: '#dbeafe', mult: 1.5, name: '超級球', trail: '#93c5fd', accent: '#ef4444' },
+      ultraball:   { top: '#374151', bottom: '#ffffff', band: '#1f2937', btn: '#fef08a', mult: 2.0, name: '高級球', trail: '#fde047', accent: '#facc15' },
+      masterball:  { top: '#7c3aed', bottom: '#ffffff', band: '#1f2937', btn: '#e9d5ff', mult: 99,  name: '大師球', trail: '#d8b4fe', accent: '#ec4899', guaranteed: true },
+      premierball: { top: '#f8fafc', bottom: '#f1f5f9', band: '#ef4444', btn: '#fecaca', mult: 1.5, name: '紀念球', trail: '#fda4af' }
     };
+
+    // 依寶可夢本傳／GO 稀有度與進化階級分類（4 階真實基礎捕獲率 BCR）
+    const POGO_LEGENDARY_IDS = new Set([
+      144,145,146,150,151,
+      243,244,245,249,250,251,
+      377,378,379,380,381,382,383,384,385,386,
+      1001,1002,1003,1004,1007,1008,1009,1010,1014,1015,1016,1017,1020,1021,1022,1023,1024,1025
+    ]);
+    const POGO_RARE_FINAL_IDS = new Set([
+      3,6,9,59,65,68,76,94,130,131,134,135,136,142,143,149,
+      154,157,160,181,196,197,208,212,214,229,230,233,242,248,
+      254,257,260,282,289,306,330,350,359,373,376,
+      908,911,914,936,937,959,979,983,984,985,986,987,988,989,990,991,992,993,994,995,998,1000,1005,1006,1018,1019
+    ]);
+    const POGO_MID_STARTER_IDS = new Set([
+      1,2,4,5,7,8,18,25,26,38,55,78,103,105,112,115,123,125,126,127,128,133,137,139,141,147,148,
+      152,153,155,156,158,159,169,172,175,176,184,186,199,202,215,217,227,232,246,247,
+      252,253,255,256,258,259,281,286,297,303,305,310,319,321,329,334,335,336,342,344,346,348,354,356,365,371,372,374,375,
+      906,907,909,910,912,913,923,934,935,939,941,943,945,949,952,956,964,966,970,972,977,978,980,996,997
+    ]);
+
+    function getPogoSpeciesTier(p) {
+      const num = Number(p?.num || p?.id || 0);
+      if (POGO_LEGENDARY_IDS.has(num)) {
+        return { key: 'legendary', label: '🌟 傳說級', bcr: 0.05, cpRange: [1850, 2950] };
+      }
+      if (POGO_RARE_FINAL_IDS.has(num)) {
+        return { key: 'rare_final', label: '🔥 稀有進化', bcr: 0.15, cpRange: [1100, 2250] };
+      }
+      if (POGO_MID_STARTER_IDS.has(num)) {
+        return { key: 'mid_starter', label: '⭐ 人氣中階', bcr: 0.30, cpRange: [480, 1350] };
+      }
+      return { key: 'common', label: '🌿 常見', bcr: 0.55, cpRange: [120, 680] };
+    }
+
+    // Pokémon GO 真實乘法捕獲率公式：P = 1 - (1 - BCR)^(M_ball * M_berry * M_throw * M_curve * M_pity)
+    function calcPogoCatchProb(pg, { ballId, berryActive, throwMult = 1.0, curveMult = 1.0, includePity = true } = {}) {
+      const st = POGO_BALL_STYLES[ballId || getPogoBallId()] || POGO_BALL_STYLES.pokeball;
+      if (st.guaranteed) return 1.0;
+      const bcr = Math.max(0.02, Math.min(0.85, pg.wildBcr || 0.35));
+      const berryMult = berryActive ? 1.5 : 1.0;
+      const pityMult = includePity ? (1.0 + (pg.escapeCount || 0) * 0.25) : 1.0;
+      const totalMult = st.mult * berryMult * throwMult * curveMult * pityMult;
+      return Math.min(0.98, 1 - Math.pow(1 - bcr, totalMult));
+    }
 
     function stopPogoLoop() {
       if (labState.pogo && labState.pogo.rafId) {
@@ -5723,13 +5768,16 @@
     function initPogoCatch() {
       stopPogoLoop();
       const firstWild = pickPogoWild([]);
+      const tier = getPogoSpeciesTier(firstWild);
       const pg = {
         bag: { pokeball: 10, greatball: 6, ultraball: 4, masterball: 2, premierball: 3 },
         berries: 10,
         selectedBallId: 'pokeball',
         wild: firstWild,
-        wildCp: 120 + Math.floor(Math.random() * 1400),
-        wildDifficulty: 0.35 + Math.random() * 0.45, // 基礎收服率
+        wildTier: tier,
+        wildBcr: tier.bcr,
+        wildCp: tier.cpRange[0] + Math.floor(Math.random() * (tier.cpRange[1] - tier.cpRange[0])),
+        escapeCount: 0,
         berryActive: false,
         caughtList: [],
         phase: 'ready', // 'ready' | 'dragging' | 'flying' | 'sucking' | 'bouncing' | 'shaking' | 'caught'
@@ -5768,8 +5816,10 @@
       const pg = labState.pogo;
       if (!pg) return;
       pg.wild = pickPogoWild(pg.caughtList);
-      pg.wildCp = 120 + Math.floor(Math.random() * 1400);
-      pg.wildDifficulty = 0.35 + Math.random() * 0.45;
+      pg.wildTier = getPogoSpeciesTier(pg.wild);
+      pg.wildBcr = pg.wildTier.bcr;
+      pg.wildCp = pg.wildTier.cpRange[0] + Math.floor(Math.random() * (pg.wildTier.cpRange[1] - pg.wildTier.cpRange[0]));
+      pg.escapeCount = 0;
       pg.berryActive = false;
       pg.phase = 'ready';
       pg.phaseTime = 0;
@@ -5795,13 +5845,14 @@
     }
 
     function getPogoRingColor(pg) {
-      const st = POGO_BALL_STYLES[getPogoBallId()] || POGO_BALL_STYLES.pokeball;
+      const ballId = getPogoBallId();
+      const st = POGO_BALL_STYLES[ballId] || POGO_BALL_STYLES.pokeball;
       if (st.guaranteed) return '#a855f7';
-      const eff = Math.min(0.95, pg.wildDifficulty * st.mult + (pg.berryActive ? 0.25 : 0));
-      if (eff >= 0.78) return '#22c55e'; // 綠：容易
-      if (eff >= 0.56) return '#facc15'; // 黃：中等
-      if (eff >= 0.38) return '#f97316'; // 橘：稍難
-      return '#ef4444';                  // 紅：困難
+      const baseProb = calcPogoCatchProb(pg, { ballId, berryActive: pg.berryActive, throwMult: 1.0, curveMult: 1.0, includePity: true });
+      if (baseProb >= 0.65) return '#22c55e'; // 綠：容易
+      if (baseProb >= 0.40) return '#facc15'; // 黃：中等
+      if (baseProb >= 0.20) return '#f97316'; // 橘：稍難
+      return '#ef4444';                       // 紅：困難（神獸／稀有）
     }
 
     function drawPogoPokeball(ctx, x, y, r, ballId, rot = 0) {
@@ -6269,30 +6320,34 @@
             const dist = Math.hypot(b.x - targetX, b.y - curTargetY);
             const ballStyle = POGO_BALL_STYLES[b.ballId] || POGO_BALL_STYLES.pokeball;
             if (dist <= 95 || ballStyle.guaranteed) {
-              // 命中！依命中瞬間圈圈大小計算 Nice / Great / Excellent
-              let ringBonus = 0;
+              // 命中！依 Pokémon GO 連續投球倍率 (2 - ringRatio) 與曲球倍率 (×1.7) 計算最終捕獲率
+              let throwMult = 1.0;
               let label = '';
               if (ballStyle.guaranteed) {
                 label = '✨ 大師球必中！';
               } else if (pg.ringRatio <= 0.36) {
-                ringBonus = 0.30;
+                throwMult = 2.0 - pg.ringRatio; // ~1.64–1.84x
                 label = '🌟 Excellent! 太棒了！';
               } else if (pg.ringRatio <= 0.64) {
-                ringBonus = 0.18;
+                throwMult = 2.0 - pg.ringRatio; // ~1.36–1.64x
                 label = '✨ Great! 很棒！';
               } else if (pg.ringRatio <= 0.90) {
-                ringBonus = 0.10;
+                throwMult = 2.0 - pg.ringRatio; // ~1.10–1.36x
                 label = '👍 Nice! 好球！';
               }
-              if (b.isCurve && !ballStyle.guaranteed) {
-                ringBonus += 0.12;
+              const curveMult = (b.isCurve && !ballStyle.guaranteed) ? 1.7 : 1.0;
+              if (curveMult > 1.0) {
                 label = (label ? label + ' ＋ 曲球！' : '🌀 曲球！');
               }
               if (label) addPogoPopup(pg, targetX, curTargetY - 62, label, '#facc15', 22);
 
-              const finalRate = ballStyle.guaranteed
-                ? 1
-                : Math.min(0.96, pg.wildDifficulty * ballStyle.mult + ringBonus + (pg.berryActive ? 0.25 : 0));
+              const finalRate = calcPogoCatchProb(pg, {
+                ballId: b.ballId,
+                berryActive: pg.berryActive,
+                throwMult,
+                curveMult,
+                includePity: true
+              });
               pg.willCatch = Math.random() <= finalRate;
               pg.shakeTarget = pg.willCatch ? 3 : (1 + Math.floor(Math.random() * 2));
               pg.shakeCount = 0;
@@ -6353,7 +6408,8 @@
               updateLabHud();
               renderPogoControls();
             } else {
-              // 跳出來，不逃跑！
+              // 跳出來，不逃跑，且累計溫和保底好感度（避免 5–6 歲卡關）
+              pg.escapeCount = (pg.escapeCount || 0) + 1;
               pg.phase = 'ready';
               pg.phaseTime = 0;
               pg.berryActive = false;
@@ -6421,19 +6477,28 @@
         ctx.fillStyle = grassGrad;
         ctx.fillRect(0, h * 0.48, w, h * 0.52);
 
-        // 5. 頂部野生寶可夢 CP 名牌（不劇透名字，維持未知神秘感直到收服）
+        // 5. 頂部野生寶可夢階級、CP 與即時基礎捕獲率名牌（不劇透名字）
+        const liveBasePct = Math.round(calcPogoCatchProb(pg, {
+          ballId: getPogoBallId(),
+          berryActive: pg.berryActive,
+          throwMult: 1.0,
+          curveMult: 1.0,
+          includePity: true
+        }) * 100);
+        const tierLbl = pg.wildTier ? pg.wildTier.label : '🌿 常見';
+        const hudText = `${tierLbl}  CP ${pg.wildCp}  ｜  基礎率 ${liveBasePct}%${pg.berryActive ? '  🍓' : ''}`;
         ctx.save();
-        ctx.fillStyle = 'rgba(15,23,42,0.62)';
-        const badgeW = 196;
+        ctx.font = '800 12.5px sans-serif';
+        const badgeW = Math.min(w - 16, Math.max(248, ctx.measureText(hudText).width + 28));
         const badgeH = 30;
+        ctx.fillStyle = 'rgba(15,23,42,0.68)';
         ctx.beginPath();
         ctx.roundRect(w * 0.5 - badgeW / 2, 10, badgeW, badgeH, 14);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`野生寶可夢  CP ${pg.wildCp}${pg.berryActive ? '  🍓' : ''}`, w * 0.5, 25);
+        ctx.fillText(hudText, w * 0.5, 25);
         ctx.restore();
 
         // 6. 寶可夢地面陰影與立繪
